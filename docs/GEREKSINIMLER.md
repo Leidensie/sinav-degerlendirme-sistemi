@@ -1,0 +1,302 @@
+# SDS – Sınav Değerlendirme Sistemi: Gereksinim Dokümanı
+
+> Kaynak: Hocanın verdiği sunum (SDS-sunum_1) + mevcut sistemin 5,5 dk'lık ekran kaydı + öğrencinin cevapları.
+> Bu doküman projenin "tek doğru kaynağı"dır. Bir kural değişirse önce burası güncellenir, sonra kod.
+> `[AÇIK]` ile işaretli maddeler henüz netleşmedi; varsayılan davranış yanında yazılı, ayarlanabilir yapılmalı.
+
+---
+
+## 1. Amaç ve kapsam
+
+Selçuk Üniversitesi Teknoloji Fakültesi'nde şu an kullanılan sınav değerlendirme sistemi **sıfırdan yeniden yazılacak**.
+Öğretim üyesi yalnızca optik okuyucu dosyasını (.txt) ve sınıf listesini (.xlsx) yükler; eşleştirme, puanlama, harf notu,
+öğrenme çıktısı analizi ve resmi raporlar sistemde adım adım üretilir.
+
+- Hedef ortam: geliştiricinin kendi bilgisayarında çalışan demo (Docker Compose ile tek komut).
+- Sistem **arşivli, yıllarca kullanılan** bir sistem gibi tasarlanır: geçmiş akademik yıl/dönem verileri saklanır ve görüntülenebilir.
+- **Yapay zeka modülü**: API'yi okul daha sonra verecek. Şimdilik yalnızca arayüzü (interface) ve "Yakında" yer tutucusu yapılır.
+
+## 2. Teknoloji yığını (sunumdaki ile aynı)
+
+| Katman | Teknoloji |
+|---|---|
+| Sunucu | ASP.NET Core 8 Web API (C#), Entity Framework Core, PostgreSQL, JWT |
+| Arayüz | React + TypeScript, Vite, Tailwind CSS, TanStack Query, React Router |
+| Excel | ClosedXML (okuma + yazma) |
+| Grafik | Recharts |
+| Dağıtım | Docker + Docker Compose (+ Nginx), GitHub Actions (CI) |
+| Test | xUnit (backend), Vitest (frontend, kritik yardımcılar için) |
+
+Not: .NET 8'in resmi desteği Kasım 2026'da bitiyor. Demo için sorun değil; sunumla birebir aynı olsun diye 8 kullanılır.
+Geçiş gerekirse .NET 10 LTS'ye yükseltmek tek satırlık hedef çerçeve değişikliğidir.
+
+## 3. Roller ve yetkiler
+
+| Rol | Yetki |
+|---|---|
+| **Admin** | Sistemi yönetir. Öğretim üyesi ekler, yönetici yetkisi verir/alır. Kendi dersi yoktur. |
+| **Admin + Öğretim Üyesi** | Kendi derslerine ek olarak yönetim paneline erişir: şifre sıfırlama, kullanıcı işlemleri, notlandırma kuralları, optik form ayarları. |
+| **Öğretim Üyesi** | Yalnızca eğitmen olarak tanımlı olduğu derslerde sınav girer, not düzenler, rapor görür. |
+
+- Ders erişim kontrolü **backend'de tek bir yerde** (policy/handler) yapılır ve her sınav/not uç noktasında uygulanır.
+
+## 4. Kimlik doğrulama
+
+- E-posta + şifre ile giriş, JWT (access token; demo için refresh token opsiyonel).
+- Admin kullanıcı eklerken varsayılan şifre atanır. **İlk girişte ya da şifre sıfırlandıktan sonra** kullanıcı şifresini değiştirmeden sisteme giremez (`MustChangePassword` bayrağı).
+- **Şifremi unuttum** → talep oluşur (Bekleyen). Yönetici onaylar ya da reddeder (Bekleyen / Onaylanan / Reddedilen sekmeleri).
+  Onaylanınca şifre şu kurala döner: `e-postanın @ öncesi + personel numarası + *` (örn. ali@selcuk.edu.tr, 12345 → `ali12345*`). `MustChangePassword = true`.
+- Rolüne göre yönlendirme: admin → yönetim paneli, öğretim üyesi → ders panosu.
+- Şifreler hash'lenerek saklanır (ASP.NET Identity PasswordHasher veya BCrypt).
+
+## 5. Akademik yıl, dönem ve arşiv
+
+- Her ders bir **akademik yıl** (örn. 2026-2027) ve **dönem** (Güz / Bahar) ile ilişkilidir.
+- Ders panosunda üstte akademik yıl seçici vardır; geçmiş yıllar seçilip eski sınavlar ve raporlar görüntülenebilir.
+- **Kural anlık görüntüsü (snapshot):** Bir sınav/dönem değerlendirmesi hesaplandığında kullanılan harf notu şeması ve ağırlıklar o kayda kopyalanır.
+  Admin sonradan kuralları değiştirse bile eski raporlar değişmez.
+
+## 6. Ders panosu ve ders sayfası
+
+- Öğretim üyesi seçili yıla ait derslerini kart olarak görür (ders kodu + ad).
+- "Yeni Ders Ekle": ders kodu ve ad girilerek ders oluşturulur; oluşturan kişi eğitmen olur.
+- Ders sayfasında 4 kart: **Vize, Final, Bütünleme, Dönem Değerlendirme**.
+  - Vize/Final/Bütünleme kartının menüsü: *Yeni Sınav Girişi*, *Sınavı Düzenle*, *Analiz*.
+  - Yeni sınav girişinde önce tür sorulur: **Çoktan Seçmeli** veya **Açık Uçlu**.
+  - **Dönem Değerlendirme**, en az iki sınav (vize + final ya da vize + bütünleme) girilmeden açılmaz (devre dışı görünür).
+- Her ders + sınav türü için tek aktif sınav kaydı olur. Silinebilir ("Sınavı Sil", onaylı).
+
+## 7. Çoktan seçmeli sınav girişi (5 adımlı sihirbaz)
+
+Üstte adım göstergesi bulunur. Bir adım tamamlanmadan sonrakine geçilmez. Her adımda "Sıfırla" vardır.
+Sihirbazın durumu sunucuda taslak olarak saklanır; sayfa yenilense de kaybolmaz.
+
+### 7.1 Adım 1 – Dosya yükleme
+- **Optik dosyası (.txt)**: tek dosya. **Sınıf listesi (.xlsx)**: 1 veya 2 dosya (iki şube), sayaç "1/2" biçiminde.
+- İkisi de yüklenmeden "İleri" pasiftir.
+- Uyarı kutusu: "Sistem yöneticisi tarafından girilmiş güncel optik format kullanılmaktadır."
+- "Sınıf Listesi Formatı Nasıl Olmalı?" açılır yardım kutusu.
+- Yüklemede dosyalar ayrıştırılır. Hatalar satır numarasıyla gösterilir.
+- **Numarası boş optik kayıtları** tespit edilir ve geçici numara verilir (bildirim: "2 adet numarası boş kayıt tespit edildi ve otomatik olarak tanımlandı"). Bunlar eşleştirme adımında elle eşleştirilir.
+
+#### Optik .txt formatı
+Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | AD SOYAD | boşluk | KİTAPÇIK | CEVAPLAR`, örn.:
+```
+233301014AHMET YILMAZ         A AAEEEABCDD...
+```
+- Alanların yeri **kodda sabit değildir**; admin'in "Optik Form Ayarları"ndan okunur (0 tabanlı, bitiş dahil):
+  öğrenci no, ad soyad, kitapçık türü, sınav türü (opsiyonel), cevapların başlangıç indisi (ve opsiyonel bitiş).
+- Varsayılan ayar (değiştirilebilir): no 0–8, ad 10–30, kitapçık 31–31, sınav türü 9–9, cevaplar 32'den satır sonuna.
+- **Karakter kodlaması** otomatik algılanır: UTF-8 (BOM'lu/BOM'suz) ve Windows-1254 (Türkçe). Ç, Ğ, İ, Ö, Ş, Ü doğru okunmalı.
+- Cevap karakterleri: A–E geçerli. Boşluk, `*` ve diğer karakterler boş/geçersiz sayılır (puan 0). Küçük harf büyüğe çevrilir.
+- **Cevap anahtarı satırı**: Hocalar bazen cevap anahtarını da bu dosyaya bir satır olarak koyar. Bu satır öğrenci olarak sayılmamalıdır.
+  Tüm satırlar adım 2'deki "Optikten seç" listesinde gösterilir; seçilen satır anahtar olur ve öğrenci listesinden çıkarılır.
+  Otomatik tanıma yapılmaz; **hoca listeden kendisi seçer** (karar verildi).
+- Ayrıştırıcı `IOptikParser` arayüzü arkasındadır; format değişirse yalnızca ayar veya bu sınıf değişir.
+
+#### Sınıf listesi .xlsx (OBİS çıktısı)
+- En azından öğrenci no ve ad soyad sütunları. Başlık satırı otomatik bulunur (ilk 15 satırda "No"/"Numara" ve "Ad"/"Adı Soyadı" içeren satır).
+- Ad ve soyad ayrı sütunlardaysa birleştirilir. Boş satırlar atlanır. Numaralar metin olarak tutulur (baştaki sıfırlar korunur).
+- `[AÇIK]` Gerçek OBİS dosyası gelince başlık eşleme kuralları güncellenecek.
+
+### 7.2 Adım 2 – Cevap anahtarı
+- Üst satır: **Maksimum Puan** (varsayılan 100), **Kitapçık Sayısı** (1 = A, 2 = A,B, ... en fazla 4), **Puanları Dinamik Dağıt** (açık: max/soru sayısı eşit dağıtılır; kapalı: her sorunun puanı elle girilir ve toplam max'a eşit olmalı), **Birden fazla şıkkı doğru kabul et**.
+- Soru sayısı, optik cevap alanının uzunluğundan önerilir; değiştirilebilir.
+- Her kitapçık için ayrı panel ve **üç giriş yolu** (hepsi aynı veriyi düzenler, biri değişince diğerleri güncellenir):
+  1. **Optikten seç**: optik dosyasının satırlarından biri seçilir ve onun cevapları anahtar olur.
+  2. **Şık şık işaretleme**: her soru için A–E butonları. Çoklu doğru açıksa birden fazla şık seçilebilir. Soru başına puan alanı.
+  3. **Metin olarak yapıştırma**: `ABCDEEDCDE...` gibi tek satır. Uzunluk soru sayısıyla eşleşmezse uyarı verilir.
+     Çoklu doğru için soru içinde köşeli parantez: `AB[CD]E` (3. soru C veya D). Boş geçilecek soru için `-`.
+- **İptal edilen soru**: birden fazla şıkkı (veya tüm şıkları) doğru kabul ederek ifade edilir.
+- Her kitapçık panelinin altında "Düzenle" ile tekrar açılabilir.
+
+### 7.3 Adım 3 – Veri eşleştirme
+- Sınıf listesindeki her öğrenci, optik kaydıyla öğrenci numarasından eşleştirilir.
+- **Tam eşleşme** yoksa **benzer numara** önerilir: aynı uzunlukta ve tek hanesi farklı (örn. `003311079` ↔ `203311079`), özellikle baştaki hane farkı. Öneri kullanıcı onayı ister.
+- İki liste yan yana: "Optik Verisi (N eşleşmemiş)" ve "Sınıf Listesi (N eşleşmemiş)". Arama kutuları, çoklu seçim, **Seçili Kayıtları Eşleştir**, **Göz ardı et** (tekil ve toplu).
+- **Bekleyen Eşleştirmeler** paneli: yapılan eşleştirmeler listelenir, "Geri Al" ile çözülebilir, "İleri"de kaydedilir.
+- Herkes eşleştiyse büyük onay ekranı: "Optik verilerinize göre sınava herkes katılmış ve bilgilerini doğru girmiş".
+- "Renk Kodları" açıklaması (eşleşti / öneri / eşleşmedi / göz ardı).
+- Sınıf listesinde olup optikte olmayan öğrenci **sınava girmemiş** sayılır: puanı `-1` olarak saklanır ve istatistiklere katılmaz ("Toplam / Giren" ayrımı).
+
+### 7.4 Adım 4 – Not düzenleme
+- Tablo sütunları: seçim kutusu, Öğrenci No, Ad Soyad, **Ham Puan**, **Eklemeler**, **Düzeltilmiş Puan**, (dönem kuralı varsa) **Harf Notu**. Sıralanabilir, aranabilir.
+- Ham puan = Σ (doğru cevaplanan sorunun puanı). Kitapçığa göre doğru anahtar kullanılır.
+- Ham ya da düzeltilmiş puan elle değiştirilebilir (itiraz vb.). Değişiklik kaydı tutulur (kim, ne zaman, eski/yeni).
+- **Ek not kalemleri** (karar verildi): Hoca bir sınava istediği kadar **ayrı adlı kalem** ekleyebilir (Proje, Sunum, Ödev, Bonus veya kendi verdiği ad). Her kalem tabloda **ayrı sütun** olarak görünür, her öğrenciye farklı değer girilebilir.
+  Her kalemin iki türü olabilir:
+  - **Ek puan**: değer doğrudan puana eklenir (örn. Bonus +5, Sunum +10).
+  - **Ağırlıklı not**: 0–100 arası bir not ve bir ağırlık (örn. Proje %30). O zaman düzeltilmiş puan = sınav puanı × (100 − Σ ağırlık)% + Σ (kalem notu × ağırlık%). Ağırlıklar toplamı %100'ü geçemez.
+  Değerler üç yoldan girilir: tablodan tek tek, "herkese aynı değer" (seçili öğrencilere toplu) ve **Excel'den yükleme** (`OGRENCINO`, `ADSOYAD`, `SINAVNOTU`; numaraya göre eşleşir, eşleşmeyen satırlar raporlanır). Pencerede örnek tablo ve kurallar gösterilir.
+  Kalemlerin her biri ve kim tarafından ne zaman girildiği saklanır; raporlarda ve Excel çıktısında ayrı sütun olarak çıkar.
+- Düzeltilmiş puan = önce ağırlıklı kalemler uygulanır, sonra ek puanlar eklenir; sonuç [0, Maks] aralığına kırpılır. Elle düzeltme en son uygulanır ve önceliklidir.
+- **Özet istatistikler** (canlı): Toplam / Giren, Ortalama, Medyan, Std. Sapma, En Yüksek, En Düşük.
+- **Excel'e Aktar** (bu tablo).
+
+### 7.5 Adım 5 – Öğrenme çıktıları
+- **Kitapçık Soru Eşleştirme (zorunlu, birden fazla kitapçık varsa)**: B (C, D) kitapçığındaki her sorunun A kitapçığındaki karşılığı seçilir (açılır listeden; seçilen numara diğer hücrelerde tekrar seçilemez). "Tüm hücreleri doldurun" uyarısı, sıfırla, **Kaydet**. Kaydedilmeden çıktı girişi açılmaz.
+  Analizler her zaman **A kitapçığı soru numarasına** göre yapılır.
+- **Yeni Öğrenme Çıktısı Ekle**: açıklama metni + "Öğrenme Çıktısı Ekle".
+- **Öğrenme Çıktılarını Getir**: aynı ders kodunun daha önce (önceki sınav veya yıllarda) sistemde tanımlanmış çıktıları getirilir.
+  (Bologna sistemine gerçek bağlantı yok; ileride eklenebilsin diye `IOgrenmeCiktisiKaynagi` arayüzü kullanılır.)
+- **Öğrenme Çıktıları – Soru İlişkilendirmesi** matrisi: satırlar çıktılar, sütunlar soru numaraları, onay kutuları. Çıktı silinebilir.
+- En az bir çıktı yoksa "Analiz için en az bir öğrenme çıktısı eklemelisiniz" uyarısı.
+- **Kaydet ve Analizi Gör** → sınav tamamlanır, analiz raporu açılır.
+
+### 7.6 Öğrenme çıktısı – soru ilişkilendirme kuralları (kritik bölüm)
+Bu bölüm akreditasyon (AMÜDEK) belgeleri için kullanılır. Mevcut sistemde hatalı çalışıyor; yeni sistemde doğru ve açıkça tanımlı olmalı.
+
+**Mevcut sistemde gözlenen sorunlar (tekrarlanmayacak):**
+- Çoktan seçmeli vizede çıktının "başarı oranı" Excel'de %2,78 çıkmış. Bu değer, sınavın genel başarı oranıyla (%2,8) aynı. Yani çıktıya özgü bir hesap yapılmıyor.
+- Açık uçlu finalde çıktının başarı oranı %0 görünüyor, çünkü soru bazlı puan olmadan hesaplanamıyor.
+
+**Matris arayüzü:**
+- Satırlar çıktılar (ÖÇ1, ÖÇ2, ...), sütunlar **A kitapçığına göre** soru numaraları. 25+ soruda yatay kaydırma olur. Çıktı adı sütunu ve başlık satırı sabit kalır.
+- Hızlı işaretleme: satıra tıklayıp sürükleyerek aralık seçme, "satırı temizle", "tüm sorular" düğmesi. Bir soru **birden fazla çıktıya** bağlanabilir.
+- Her sütunun altında, soru hiçbir çıktıya bağlı değilse uyarı ikonu. Her satırın sonunda bağlı soru sayısı ve toplam puan.
+- Uyarılar (kaydetmeyi engellemez): "3 soru hiçbir çıktıya bağlı değil", "ÖÇ4'e hiç soru bağlanmadı".
+- Çıktı metni düzenlenebilir, sıralanabilir, silinebilir. Silinen çıktının eşleşmeleri de silinir (onay ister).
+- **Önceki sınavdan kopyala**: aynı dersin (bu yıl veya geçmiş yıllar) başka bir sınavındaki eşleştirmeyi, soru sayısı uyuyorsa tek tıkla getirir.
+
+**Hesap tanımları** (Domain'de saf fonksiyon, birim testli):
+- Çıktının soru kümesi S, her sorunun puanı p(s), öğrencinin o sorudan aldığı puan a(i,s).
+- **Öğrenci çıktı başarısı** = Σ a(i,s) / Σ p(s) × 100 (s ∈ S).
+- **Çıktı başarı oranı (sınıf)** = sınava girenlerin öğrenci çıktı başarılarının ortalaması (%).
+- **Çıktıya ulaşan öğrenci oranı** = öğrenci çıktı başarısı ≥ eşik (varsayılan %50, ayar) olan öğrencilerin yüzdesi.
+- Çoktan seçmelide a(i,s) = doğruysa p(s), değilse 0.
+- Raporlarda iki değer birlikte gösterilir: "ÖÇ2: ortalama %64 · ulaşan öğrenci %71".
+- **Dönem düzeyi**: Aynı çıktı (aynı ders kodu ve metin, ID ile) vize, final ve bütünlemede kullanıldıysa sınav ağırlıklarıyla birleştirilmiş başarı da gösterilir (dönem raporu ve dönem Excel'inin "Öğrenme Çıktıları" sayfası).
+
+**Açık uçlu sınavlarda soru bazlı puan:**
+- Çıktı analizi için soru başına puan gerekir. Hocanın yüklediği listede `S1..Sn` (veya `1..n`) sütunları varsa sistem bunları okur. Toplam = soru puanları toplamı; dosyadaki toplamla uyuşmazsa uyarı verilir.
+- Sistem, sınıf listesinden **doldurulacak şablon Excel** üretir (No, Ad Soyad, S1..Sn, Toplam). Hoca bunu indirip doldurur.
+- Yalnızca toplam puan verilirse çıktı analizi yapılamaz. Arayüz bunu açıkça söyler ("Soru bazlı puan olmadığı için öğrenme çıktısı başarısı hesaplanamadı"); %0 gösterilmez.
+
+## 8. Açık uçlu sınav girişi (5 adımlı sihirbaz)
+
+1. **Sınıf Listesi**: hocanın hazırladığı Excel. Öğrenci no + ad soyad + **puan** içerir (OBİS listesine puan sütunu eklenmiş hali). Uyarı: "Lütfen OBİS sisteminden temin ettiğiniz orijinal sınıf listesi dosyasını yükleyin. Dosyada öğrenci bilgileri eksiksiz bulunmalıdır."
+2. **Soru Sayısı**: soru sayısı + maksimum puan. Bilgi: "10 soru, maksimum 100 puan olarak tanımlandı".
+3. **Not Yükleme**: 1. adımdaki dosyadaki puanlar otomatik alınır. Puan sütunu bulunamazsa burada ayrı puan dosyası yüklenir veya elle girilir.
+   - Puan sütunu algılama: başlıkta "PUAN", "NOT", "SINAVNOTU" geçen sütun. Bulamazsa kullanıcıya sütun seçtirilir.
+   - Soru bazlı sütunlar (S1..Sn) varsa okunur ve soru bazlı analiz yapılır (bkz. 7.6). Bu adımda "Şablon indir" düğmesi bulunur.
+4. **Not Düzenleme**: çoktan seçmelideki tabloyla aynı bileşen (+ Harf Notu sütunu, Proje Notları Yükle, Bonus Ekle, Excel'e Aktar, Sınavı Sil).
+5. **Öğrenme Çıktıları**: aynı bileşen (kitapçık eşleştirmesi yok).
+
+Sınav sonradan "Açık Uçlu Sınavı Düzenle" sayfasından düzenlenebilir.
+
+## 9. Raporlar
+
+### 9.1 Sınav Başarı Analiz Raporu (çoktan seçmeli)
+- Kartlar: Toplam Öğrenci, Ortalama Puan, **Başarı Oranı**, Medyan, Standart Sapma, Min/Maks.
+  - **Başarı oranı** = sınava girenler içinde geçme eşiği ve üzerinde puan alanların yüzdesi. Eşik admin ayarıdır (varsayılan 60).
+- Genel Bilgiler: ders adı, kodu, sınav türü, sınav formatı, soru sayısı, maks puan.
+- **Öğrenci Performans İncelemesi**: öğrenci seçilir; her soruda verdiği cevap, doğru cevap, doğru/yanlış gösterilir.
+- **Puan Dağılımı Grafiği**: 0–10 ... 90–100 aralıklarında öğrenci sayısı (çubuk). Altta Min, Maks, Medyan, Std Sapma.
+- **Soru Bazlı Başarı Analizi**: her soru için doğru yüzdesi (halka grafik; kırmızı < %50 ≤ sarı < %70 ≤ yeşil).
+- **Şık Bazlı Seçenek Dağılımı**: her soru için A–E ve boş seçilme oranları.
+- **Yazdır** (yazdırma için ayrı CSS) ve **Excel İndir**.
+
+### 9.2 Açık Uçlu Sınav Analizi
+- Kartlar: Toplam Öğrenci, Ortalama, Başarı Oranı, Soru Sayısı. Öğrenci seçince ham/düzeltilmiş puan ve harf notu.
+- Puan dağılımı, **Harf Notu Dağılımı** (tooltip: "FF count: 97"), **Öğrenim Çıktıları ve Soru Eşleşmeleri** tablosu (çıktı, eşleşen sorular, başarı oranı). Yazdır, "Derse Geri Dön".
+
+### 9.3 Sınav Excel çıktısı (resmi form)
+Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu"** biçiminde, 3 sayfa:
+1. **Analiz**: başlık bloğu (T.C. Selçuk Üniversitesi, Bilgisayar Mühendisliği Bölümü, ders adı (NÖ+İÖ), form adı; sağda Doküman No, Revizyon Tarihi, Revizyon No, Sayfa No);
+   Ders Bilgileri (adı, öğretim türü, kodu, öğretim yılı, sınıfı, dönemi, öğretim elemanı, öğrenci sayısı); Sınav Bilgileri (türü, tarihi, grup sayısı, soru sayısı, öğrenci sayısı, girmeyen öğrenci sayısı, std sapma, ortalama (0–15 dahil/hariç));
+   puan aralığı tablosu (88–100, 80–87, 73–79, 66–72, 60–65, 55–59, 50–54, 16–49, 0–15: öğrenci sayısı ve yüzde);
+   Öğrenme Çıktıları listesi; "Sınavın Değerlendirmesi" metin kutusu; **Soruların Ders Öğrenme Çıktıları ile İlişkilendirilmesi** matrisi (x işaretli);
+   soru başına Puan, Sınıf Ortalaması, **Zorluk Derecesi** (1 Çok Kolay ... 5 Çok Zor); "Sorulara Göre Ortalama Puanlar" ve "Tüm Notlar için Histogram" grafikleri.
+2. **Liste**: sıra no, öğrenci no, ad soyad, puan ve soru soru alınan puanlar (S1..Sn); üstte "Sorulara göre ort. puanlar" satırı.
+3. **İOK Kağıt** (İyi / Orta / Kötü kağıt): en yüksek, ortalamaya en yakın ve en düşük puanlı öğrencilerin soru bazlı puanları; başlıkta puan değeri yazılır.
+   Not: Mevcut sistemin çıktısında "Orta" ve "Kötü" başlıklarında **#DEĞER! hatası** var. Yeni sistemde bu başlıklar formülle değil, hesaplanmış değerle yazılmalı.
+- `[AÇIK]` Gerçek şablon gelince hücre yerleşimi ona birebir uydurulacak. O zamana kadar bu açıklamaya göre üretilir. Üretici `IRaporOlusturucu` arkasındadır.
+- Zorluk derecesi eşikleri (soru doğru oranına göre): ≥ %80 → 1, %60–79 → 2, %40–59 → 3, %20–39 → 4, < %20 → 5 (ayarlanabilir sabitler).
+
+### 9.4 Dönem Analiz Raporu
+- Üstte: Toplam Öğrenci, **Ağırlıklı Ortalama**, **Başarı Oranı**, **Sınav Ağırlığı** ("Vize %40 · Final %60"). Kısayol butonları: Vize, Final, Excel İndir.
+- **Sınav Ortalamaları Karşılaştırması** (yatay çubuklar: Vize, Final, Ağırlıklı Ortalama; parantezde öğrenci sayısı) ve ağırlıklı ortalama detayları (min, maks, medyan, std sapma).
+- **Dönem Başarı Özeti**: başarılı / başarısız halkaları, toplam; her sınavın kısa istatistikleri.
+- **Harf Notu Dağılımı**: çubuğa tıklayınca alttaki liste o harfe filtrelenir. Lejant: "FF: 79, DC: 23, ...".
+- **Ağırlıklı Puan Dağılımı** histogramı (ortalamanın bulunduğu aralık vurgulu).
+- **Tüm Öğrenci Listesi**: Öğrenci No, Ad Soyad, Vize, Final, Büt, **Etkin Sınav** (final veya bütünleme, hangisi lehine ise), Ağırlıklı Ort., Harf, **Durum** (Geçti / Şartlı / Kaldı), GANO (girildiyse). Harf ve durum filtre düğmeleri (Tümü, AA, ..., FF; Şartlı), arama, sıralama. "GANO Yükle" düğmesi.
+- **Excel İndir** → 4 sayfa: **Kurs Özeti** (kod, ad, akademik yıl, toplam sınav sayısı, kayıtlı öğrenci), **Öğrenci Puanları** (no, ad, her sınav için puan + harf), **Sınav İstatistikleri**, **Öğrenme Çıktıları** (sınav türü, çıktı, başarı oranı %).
+
+## 10. Not hesaplama kuralları
+
+- Ağırlıklar admin ayarıdır: vize %40, final %60 (toplam 100 olmalı, arayüz kontrol eder).
+- **Bütünleme**: finalin yerine geçer ve aynı ağırlığı taşır. Öğrencinin lehine olan kullanılır: Etkin Sınav = max(final, bütünleme), bütünlemeye girdiyse.
+- Ağırlıklı ortalama = vize × 0,40 + etkin sınav × 0,60. Girmediği sınav 0 sayılır (ağırlıklıda), raporlarda "-" gösterilir.
+- **Geçme kuralı (karar verildi)**: Öğrencinin dersteki durumu üç değerden biridir:
+  - **Geçti**: ağırlıklı ortalama ≥ 60 (CC ve üstü).
+  - **Şartlı (DC)**: harf notu DC. Öğrenci, **genel not ortalaması (GANO) 2,50 ve üzeri** ise geçer, altındaysa kalır.
+  - **Kaldı**: FF (ve DC alıp GANO'su 2,50'nin altında olanlar).
+  Eşikler (60, şartlı harf(ler)i, 2,50) admin ayarıdır.
+  - GANO bu sistemde bulunmaz. Bu yüzden DC alanlar varsayılan olarak **"Şartlı"** gösterilir. Hoca isterse GANO bilgisini girebilir: Excel ile (`OGRENCINO`, `GANO`) veya tabloda tek tek. GANO girilen DC'liler otomatik "Geçti" ya da "Kaldı" olur.
+  - Raporlardaki **başarı oranı** = Geçti / Giren. Şartlılar ayrı gösterilir ("Başarılı 8 · Şartlı 23 · Başarısız 79"). Mevcut sistemdeki gibi DC'lileri doğrudan başarılı saymayız.
+  - Final/bütünleme için ayrıca minimum puan şartı yok; ileride gerekirse ayar olarak eklenebilir.
+- **Harf notu şeması**: admin tanımlar. Birden fazla şema olabilir. Her harf için alt sınır. Şemanın sürümü tutulur (bkz. arşiv/snapshot).
+  - Sınav bazında da harf notu gösterilir (aynı şema düzeltilmiş puana uygulanır).
+  - Varsayılan şema, mevcut sistemdeki gibi 7 harf: **AA-BA-BB-CB-CC-DC-FF**. Alt sınırlar admin tarafından girilir. Varsayılan değerler (değiştirilebilir): AA 90, BA 85, BB 80, CB 70, CC 60, DC 50, FF 0. DC'nin 60 altında kalması geçme kuralıyla tutarlıdır.
+
+## 11. Yönetim paneli (Admin ve Admin + Öğretim Üyesi)
+
+Sol menü: **Şifre Sıfırlama**, **Kullanıcı İşlemleri**, **Notlandırma Yönetmeliği**, **Optik Form Ayarları**. "Geri Dön" ile panoya.
+- **Şifre Sıfırlama**: sekmeler Bekleyenler / Onaylananlar / Reddedilenler. Tablo: Ad Soyad, E-posta, Tarih, Durum, İşlem. Altta şifre kuralını anlatan bilgi kutusu.
+- **Kullanıcı İşlemleri**: öğretim üyesi ekle (ad soyad, e-posta, personel no, unvan), yönetici yetkisi ver/al, derslere eğitmen ata/çıkar, pasifleştir.
+- **Notlandırma Yönetmeliği**: şema seçimi, not ölçeği önizlemesi, harf alt sınırları; Vize/Final ağırlığı (toplam %100 kontrolü ✓), Bütünleme ağırlığı (finale bağlı, salt okunur, not: "Bütünleme, final sınavının yerini alır ve aynı ağırlığa sahiptir."), geçme eşiği.
+- **Optik Form Ayarları**: her alan için başlangıç ve bitiş indisi (0 tabanlı, bitiş dahil). Açıklama: "Örneğin bir alan 0'da başlayıp 8'de bitiyorsa Başlangıç: 0, Bitiş: 8 giriniz." Kaydetmeden önce örnek bir .txt satırı üzerinde **canlı önizleme** (alanlar renkli işaretlenir).
+
+## 12. Yapay zeka modülü (yer tutucu)
+
+- Backend: `IYapayZekaServisi` arayüzü (örn. `SinavYorumuUret(sinavAnalizi)`), şimdilik `BosYapayZekaServisi` döner: "Yapay zeka servisi henüz yapılandırılmadı".
+- Ayar: `appsettings` → `YapayZeka:ApiUrl`, `YapayZeka:ApiKey` (boş).
+- Arayüz: analiz raporunda "Yapay Zeka Yorumu" kartı, servis yoksa "Yakında" rozeti.
+
+## 13. Görsel tasarım
+
+- Mevcut sistemle aynı dil: açık gri arka plan, beyaz kartlar, **sarı vurgu rengi** (Selçuk sarısı, butonlar ve aktif adım), yeşil = tamamlandı, kırmızı = hata/FF.
+- Üst çubuk: logo + "Sınav Değerlendirme Sistemi / Selçuk Üniversitesi", sağda kullanıcı menüsü (avatar baş harfleri, ad, çıkış). Admin + Öğretim Üyesi için "Admin Yönetimi" düğmesi.
+- Breadcrumb: Sınav Değerlendirme Sistemi › Ders › Sınav Türü › Sayfa.
+- Giriş ekranı: solda logo ve sarı-siyah degrade panel, sağda form, altta "© Selçuk Üniversitesi. Tüm hakları saklıdır."
+- Bildirimler sağ üstte toast ("Dosya yüklendi", "Proje notları başarıyla yüklendi").
+- Tüm arayüz metinleri Türkçe. Yükleme durumlarında iskelet veya spinner ("Analiz verileri yükleniyor...").
+
+## 14. Veri modeli (taslak)
+
+`Kullanici`(Id, AdSoyad, Eposta, PersonelNo, Unvan, SifreHash, Roller, MustChangePassword, Aktif)
+`SifreSifirlamaTalebi`(Id, KullaniciId, Tarih, Durum, IsleyenId)
+`AkademikDonem`(Id, Yil "2026-2027", Donem Güz/Bahar)
+`Ders`(Id, Kod, Ad, AkademikDonemId, OgretimTuru, Sinif) · `DersEgitmen`(DersId, KullaniciId)
+`Sinav`(Id, DersId, Tur Vize/Final/Butunleme, Format CoktanSecmeli/AcikUclu, Durum Taslak/Tamamlandi, SoruSayisi, MaksPuan, KitapcikSayisi, Tarih, KuralSnapshotJson, SihirbazAdimi)
+`CevapAnahtari`(SinavId, Kitapcik, SoruNo, DogruSiklar "A" | "CD", Puan)
+`KitapcikSoruEslesme`(SinavId, Kitapcik, SoruNo, ASoruNo)
+`SinavOgrencisi`(Id, SinavId, OgrenciNo, AdSoyad, Kitapcik, Cevaplar, HamPuan, Durum Girdi/Girmedi/GozArdi, OptikSatirNo)
+`EkNotKalemi`(Id, SinavId, Ad "Proje"/"Sunum"/..., Tur EkPuan/AgirlikliNot, Agirlik, Sira)
+`OgrenciEkNot`(EkNotKalemiId, SinavOgrencisiId, Deger, KullaniciId, Tarih)
+`ElleDuzeltme`(Id, SinavOgrencisiId, EskiPuan, YeniPuan, Aciklama, KullaniciId, Tarih)
+`OgrenciGano`(DersId, OgrenciNo, Gano) (DC şartlı geçme için; opsiyonel)
+`SoruPuani`(SinavOgrencisiId, SoruNo, Puan) (açık uçlu soru bazlı veriler için)
+`OgrenmeCiktisi`(Id, DersKodu, Aciklama, Sira) · `SinavCiktiSoru`(SinavId, OgrenmeCiktisiId, SoruNo)
+`HarfNotuSemasi`(Id, Ad, Surum, Aktif) · `HarfAraligi`(SemaId, Harf, AltSinir)
+`SistemAyari`(Anahtar, DegerJson): ağırlıklar, geçme eşiği, optik format, zorluk eşikleri
+
+## 15. Örnek veri ve tohumlama (seed)
+
+- İlk çalıştırmada: admin hesabı (`admin@selcuk.edu.tr`), bir "Admin + Öğretim Üyesi" ve bir "Öğretim Üyesi" demo hesabı, varsayılan ayarlar ve harf şeması.
+- `tools/ornek-veri` altında **sahte veri üretici**: 110 öğrencilik sınıf listesi .xlsx, ona uygun optik .txt (A/B kitapçık, 25 soru, 2 numarası boş kayıt, 1 cevap anahtarı satırı, 1 hatalı numara, 2 sınava girmeyen öğrenci), proje notu .xlsx, soru bazlı (S1..S10) açık uçlu puan listesi .xlsx, GANO listesi .xlsx.
+  Gerçek okul dosyaları gelene kadar tüm geliştirme ve testler bunlarla yapılır. Gerçek kişi adı kullanılmaz.
+
+## 16. Kabul ölçütleri (demo senaryosu)
+
+1. `docker compose up` ile sistem ayağa kalkar, `http://localhost` açılır.
+2. Admin ile giriş → öğretim üyesi ekler → ders atar.
+3. Öğretim üyesi ilk girişte şifre değiştirir → ders ekler → Vize (çoktan seçmeli, A/B) sihirbazını örnek dosyalarla tamamlar → analiz raporu → resmi Excel'i indirir.
+4. Final (açık uçlu) puan listesiyle girilir → proje notu ve bonus eklenir → analiz.
+5. Dönem Değerlendirme açılır → harf dağılımına tıklayıp filtreler → Excel indirir.
+6. Admin ağırlık veya harf şemasını değiştirir → **eski dönem raporu değişmez**, yeni hesaplama yeni kuralı kullanır.
+7. Önceki akademik yıl seçilerek eski dersler görüntülenir.
+8. Öğrenme çıktısı başarıları elle hesaplanan küçük bir örnekle (3 öğrenci, 5 soru, 2 çıktı) birebir aynı çıkar; açık uçlu sınavda soru bazlı puanla çıktı başarısı hesaplanır.
+9. DC alan öğrenci "Şartlı" görünür; GANO 2,60 girilince "Geçti", 2,40 girilince "Kaldı" olur.
+10. Bir sınava "Proje (%30, ağırlıklı)" ve "Sunum (+ek puan)" kalemleri eklenir; her öğrenciye farklı değer girilir, ayrı sütunlarda görünür ve nota doğru yansır.
+11. Tüm backend testleri yeşil, CI geçer.
