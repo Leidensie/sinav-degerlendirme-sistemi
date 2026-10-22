@@ -1,0 +1,22 @@
+using Sds.Domain.Kullanicilar;
+
+namespace Sds.Application.Kullanicilar;
+
+public record KullaniciBilgisi(
+    Guid Id,
+    string AdSoyad,
+    string Eposta,
+    string? Unvan,
+    IReadOnlyList<string> Roller,
+    bool MustChangePassword)
+{
+    public static KullaniciBilgisi Olustur(Kullanici k) =>
+        new(k.Id, k.AdSoyad, k.Eposta, k.Unvan, RolAdlari(k.Roller), k.MustChangePassword);
+
+    /// <summary>Bayrak enum'unu tek tek rol adlarına açar (JWT rol claim'leri ve API yanıtı için).</summary>
+    public static IReadOnlyList<string> RolAdlari(Rol roller) =>
+        Enum.GetValues<Rol>()
+            .Where(r => r != Rol.Yok && roller.HasFlag(r))
+            .Select(r => r.ToString())
+            .ToList();
+}

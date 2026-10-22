@@ -1,0 +1,76 @@
+using Sds.Application.Auth;
+using Sds.Application.Kullanicilar;
+using Sds.Application.Ortak;
+using Sds.Domain.Kullanicilar;
+
+namespace Sds.UnitTests.Sahte;
+
+/// <summary>Servis testleri için bellek içi depolar ve öngörülebilir hash/token/saat.</summary>
+public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IBirimIs, ISifreHasher, ITokenUretici
+{
+    public List<Kullanici> Kullanicilar { get; } = [];
+    public List<SifreSifirlamaTalebi> Talepler { get; } = [];
+    public int KaydetSayisi { get; private set; }
+    public SabitSaat Saat { get; } = new(new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
+
+    public Kullanici KullaniciEkle(string eposta = "ali@selcuk.edu.tr", string sifre = "baslangic1", Rol rol = Rol.OgretimUyesi)
+    {
+        var k = new Kullanici("Ali Deneme", eposta, "12345", null, rol, Hashle(sifre));
+        Kullanicilar.Add(k);
+        return k;
+    }
+
+    // IKullaniciDeposu
+    public Task<Kullanici?> IdIleGetirAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(Kullanicilar.FirstOrDefault(k => k.Id == id));
+
+    public Task<Kullanici?> EpostaIleGetirAsync(string normalEposta, CancellationToken ct = default) =>
+        Task.FromResult(Kullanicilar.FirstOrDefault(k => k.Eposta == normalEposta));
+
+    public Task<bool> HerhangiBiriVarMiAsync(CancellationToken ct = default) => Task.FromResult(Kullanicilar.Count > 0);
+
+    public void Ekle(Kullanici kullanici) => Kullanicilar.Add(kullanici);
+
+    // ISifreTalebiDeposu (Kullanici gezinti özelliği EF'in Include'unu taklit etmek için yansımayla doldurulur)
+    public Task<SifreSifirlamaTalebi?> GetirAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(Talepler.Where(t => t.Id == id).Select(Doldur).FirstOrDefault());
+
+    public Task<bool> BekleyenVarMiAsync(Guid kullaniciId, CancellationToken ct = default) =>
+        Task.FromResult(Talepler.Any(t => t.KullaniciId == kullaniciId && t.Durum == TalepDurumu.Bekleyen));
+
+    public Task<IReadOnlyList<SifreSifirlamaTalebi>> ListeleAsync(TalepDurumu durum, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<SifreSifirlamaTalebi>>(
+            Talepler.Where(t => t.Durum == durum).OrderByDescending(t => t.Tarih).Select(Doldur).ToList());
+
+    public void Ekle(SifreSifirlamaTalebi talep) => Talepler.Add(talep);
+
+    private SifreSifirlamaTalebi Doldur(SifreSifirlamaTalebi t)
+    {
+        typeof(SifreSifirlamaTalebi).GetProperty(nameof(SifreSifirlamaTalebi.Kullanici))!
+            .SetValue(t, Kullanicilar.Single(k => k.Id == t.KullaniciId));
+        return t;
+    }
+
+    // IBirimIs
+    public Task KaydetAsync(CancellationToken ct = default)
+    {
+        KaydetSayisi++;
+        return Task.CompletedTask;
+    }
+
+    // ISifreHasher
+    public string Hashle(string sifre) => "hash:" + sifre;
+
+    public bool Dogrula(string hash, string sifre) => hash == Hashle(sifre);
+
+    // ITokenUretici
+    public TokenBilgisi Uret(Kullanici kullanici) =>
+        new($"token:{kullanici.Id}:{kullanici.MustChangePassword}", Saat.GetUtcNow().AddHours(8));
+}
+
+public class SabitSaat(DateTimeOffset simdi) : TimeProvider
+{
+    public DateTimeOffset Simdi { get; set; } = simdi;
+
+    public override DateTimeOffset GetUtcNow() => Simdi;
+}
