@@ -1,0 +1,33 @@
+# Gizli bilgiler
+.env
+.env.*
+!.env.example
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.received.*
+
+# Node / Vite
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+
+# Editör / işletim sistemi
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.swp
+
+# Loglar
+*.log
+npm-debug.log*
+
+# Örnek veri üreticisinin çıktıları
+tools/ornek-veri/cikti/
