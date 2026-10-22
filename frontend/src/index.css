@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+/* GEREKSINIMLER §13: açık gri zemin, beyaz kartlar, Selçuk sarısı vurgu. */
+@theme {
+  --color-vurgu-50: #fffbea;
+  --color-vurgu-100: #fff3c4;
+  --color-vurgu-400: #fcd34d;
+  --color-vurgu-500: #f5b800;
+  --color-vurgu-600: #d49b00;
+  --color-zemin: #f3f4f6;
+}
+
+body {
+  @apply bg-zemin text-gray-900 antialiased;
+}
