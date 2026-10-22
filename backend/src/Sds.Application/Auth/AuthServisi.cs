@@ -8,6 +8,8 @@ namespace Sds.Application.Auth;
 public class AuthServisi(
     IKullaniciDeposu kullanicilar,
     ISifreTalebiDeposu talepler,
+    IGirisDenemesiDeposu denemeler,
+    GirisKilidiKurali kilitKurali,
     IBirimIs birimIs,
     ISifreHasher hasher,
     ITokenUretici tokenUretici,
@@ -15,17 +17,49 @@ public class AuthServisi(
 {
     public const string HataliGirisMesaji = "E-posta veya şifre hatalı.";
 
+    /// <summary>
+    /// Aynı e-posta için art arda <see cref="GirisKilidiKurali.MaksHataliDeneme"/> hatalı denemeden sonra giriş
+    /// <see cref="GirisKilidiKurali.KilitSuresi"/> boyunca engellenir; kilitliyken şifre hiç denenmez.
+    /// </summary>
     public async Task<GirisYaniti> GirisYapAsync(GirisIstegi istek, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(istek.Eposta) || string.IsNullOrEmpty(istek.Sifre))
+        var eposta = (istek.Eposta ?? string.Empty).Trim().ToLowerInvariant();
+        if (eposta.Length == 0 || eposta.Length > 256 || string.IsNullOrEmpty(istek.Sifre))
         {
             throw new KimlikDogrulamaHatasi(HataliGirisMesaji);
         }
 
-        var kullanici = await kullanicilar.EpostaIleGetirAsync(istek.Eposta.Trim().ToLowerInvariant(), ct);
+        var simdi = saat.GetUtcNow();
+        var deneme = await denemeler.GetirAsync(eposta, ct);
+        if (deneme is not null && deneme.KilitliMi(simdi))
+        {
+            throw KilitHatasi(deneme.KalanKilitSuresi(simdi));
+        }
+
+        var kullanici = await kullanicilar.EpostaIleGetirAsync(eposta, ct);
         if (kullanici is null || !hasher.Dogrula(kullanici.SifreHash, istek.Sifre))
         {
-            throw new KimlikDogrulamaHatasi(HataliGirisMesaji);
+            if (deneme is null)
+            {
+                deneme = new GirisDenemesi(eposta);
+                denemeler.Ekle(deneme);
+            }
+
+            deneme.HataliDenemeKaydet(simdi, kilitKurali);
+            await birimIs.KaydetAsync(ct);
+
+            if (deneme.KilitliMi(simdi))
+            {
+                throw KilitHatasi(deneme.KalanKilitSuresi(simdi));
+            }
+
+            throw new KimlikDogrulamaHatasi($"{HataliGirisMesaji} Kalan deneme hakkınız: {deneme.KalanHak(kilitKurali)}.");
+        }
+
+        if (deneme is not null)
+        {
+            denemeler.Sil(deneme);
+            await birimIs.KaydetAsync(ct);
         }
 
         if (!kullanici.Aktif)
@@ -34,6 +68,21 @@ public class AuthServisi(
         }
 
         return Yanit(kullanici);
+    }
+
+    /// <summary>
+    /// Her istekte token doğrulandıktan sonra çağrılır: kullanıcı hâlâ aktif mi ve token'daki güvenlik damgası
+    /// güncel mi? Şifre değişmiş/sıfırlanmış ya da hesap pasifleşmişse false döner.
+    /// </summary>
+    public async Task<bool> OturumGecerliMiAsync(Guid kullaniciId, string? guvenlikDamgasi, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(guvenlikDamgasi))
+        {
+            return false;
+        }
+
+        var kullanici = await kullanicilar.IdIleGetirAsync(kullaniciId, ct);
+        return kullanici is not null && kullanici.Aktif && kullanici.GuvenlikDamgasi == guvenlikDamgasi;
     }
 
     public async Task<KullaniciBilgisi> BenAsync(Guid kullaniciId, CancellationToken ct = default)
@@ -94,6 +143,16 @@ public class AuthServisi(
         }
 
         return kullanici;
+    }
+
+    private GirisKilitliHatasi KilitHatasi(TimeSpan kalan)
+    {
+        var saniye = Math.Max(1, (int)Math.Ceiling(kalan.TotalSeconds));
+        var kalanMetni = saniye >= 60 ? $"{(int)Math.Ceiling(saniye / 60.0)} dakika" : $"{saniye} saniye";
+        return new GirisKilitliHatasi(
+            $"Çok fazla hatalı giriş denemesi yapıldı. Güvenliğiniz için bu e-posta adresiyle giriş "
+            + $"{kilitKurali.KilitSuresi.TotalMinutes:0} dakika süreyle engellendi. Lütfen {kalanMetni} sonra tekrar deneyin.",
+            kalan);
     }
 
     private GirisYaniti Yanit(Kullanici kullanici)

@@ -37,6 +37,7 @@ public static class KimlikKurulumu
                     RoleClaimType = SdsClaimTipleri.Rol,
                     ClockSkew = TimeSpan.FromMinutes(1),
                 };
+                o.Events = new JwtBearerEvents { OnTokenValidated = OturumuDogrulaAsync };
             });
 
         var varsayilan = new AuthorizationPolicyBuilder()
@@ -51,6 +52,22 @@ public static class KimlikKurulumu
             .AddPolicy(Politikalar.Yonetici, p => p.Combine(varsayilan).RequireRole(nameof(Rol.Admin)));
 
         return services;
+    }
+
+    /// <summary>
+    /// İmzası geçerli token'ı veritabanıyla karşılaştırır: şifre değişmiş/sıfırlanmış ya da hesap pasifleşmişse
+    /// güvenlik damgası tutmaz ve istek 401 alır.
+    /// </summary>
+    private static async Task OturumuDogrulaAsync(TokenValidatedContext context)
+    {
+        var principal = context.Principal!;
+        var gecerli = Guid.TryParse(principal.FindFirstValue(SdsClaimTipleri.KullaniciId), out var id)
+            && await context.HttpContext.RequestServices.GetRequiredService<AuthServisi>()
+                .OturumGecerliMiAsync(id, principal.FindFirstValue(SdsClaimTipleri.GuvenlikDamgasi), context.HttpContext.RequestAborted);
+        if (!gecerli)
+        {
+            context.Fail("Oturum artık geçerli değil.");
+        }
     }
 
     public static Guid KullaniciId(this ClaimsPrincipal user) =>

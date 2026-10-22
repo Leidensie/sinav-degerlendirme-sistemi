@@ -15,11 +15,17 @@ public class Kullanici
 
     public bool Aktif { get; private set; }
 
+    /// <summary>
+    /// Token'lara yazılır ve her istekte karşılaştırılır. Şifre değişince, sıfırlanınca ya da hesap
+    /// pasifleşince yenilenir; böylece önceden verilmiş tüm token'lar geçersiz olur.
+    /// </summary>
+    public string GuvenlikDamgasi { get; private set; } = string.Empty;
+
     private Kullanici()
     {
     }
 
-    public Kullanici(string adSoyad, string eposta, string personelNo, string? unvan, Rol roller, string sifreHash)
+    public Kullanici(string adSoyad, string eposta, string personelNo, string? unvan, Rol roller, string sifreHash, bool sifreDegistirmeli = true)
     {
         if (string.IsNullOrWhiteSpace(adSoyad))
         {
@@ -43,8 +49,9 @@ public class Kullanici
         Unvan = string.IsNullOrWhiteSpace(unvan) ? null : unvan.Trim();
         Roller = roller;
         SifreHash = sifreHash;
-        MustChangePassword = true;
+        MustChangePassword = sifreDegistirmeli;
         Aktif = true;
+        DamgayiYenile();
     }
 
     public bool RoluVar(Rol rol) => (Roller & rol) == rol;
@@ -54,6 +61,7 @@ public class Kullanici
     {
         SifreHash = yeniSifreHash;
         MustChangePassword = false;
+        DamgayiYenile();
     }
 
     /// <summary>Yönetici şifreyi sıfırladı; kullanıcı ilk girişte yeniden değiştirmek zorundadır.</summary>
@@ -61,5 +69,16 @@ public class Kullanici
     {
         SifreHash = yeniSifreHash;
         MustChangePassword = true;
+        DamgayiYenile();
     }
+
+    public void Pasiflestir()
+    {
+        Aktif = false;
+        DamgayiYenile();
+    }
+
+    public void Aktiflestir() => Aktif = true;
+
+    private void DamgayiYenile() => GuvenlikDamgasi = Guid.NewGuid().ToString("N");
 }

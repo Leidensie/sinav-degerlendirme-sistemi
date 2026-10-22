@@ -6,10 +6,11 @@ using Sds.Domain.Kullanicilar;
 namespace Sds.UnitTests.Sahte;
 
 /// <summary>Servis testleri için bellek içi depolar ve öngörülebilir hash/token/saat.</summary>
-public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IBirimIs, ISifreHasher, ITokenUretici
+public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IGirisDenemesiDeposu, IBirimIs, ISifreHasher, ITokenUretici
 {
     public List<Kullanici> Kullanicilar { get; } = [];
     public List<SifreSifirlamaTalebi> Talepler { get; } = [];
+    public List<GirisDenemesi> Denemeler { get; } = [];
     public int KaydetSayisi { get; private set; }
     public SabitSaat Saat { get; } = new(new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
 
@@ -50,6 +51,14 @@ public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IBirimIs, ISif
             .SetValue(t, Kullanicilar.Single(k => k.Id == t.KullaniciId));
         return t;
     }
+
+    // IGirisDenemesiDeposu
+    public Task<GirisDenemesi?> GetirAsync(string eposta, CancellationToken ct = default) =>
+        Task.FromResult(Denemeler.FirstOrDefault(d => d.Eposta == eposta));
+
+    public void Ekle(GirisDenemesi deneme) => Denemeler.Add(deneme);
+
+    public void Sil(GirisDenemesi deneme) => Denemeler.Remove(deneme);
 
     // IBirimIs
     public Task KaydetAsync(CancellationToken ct = default)

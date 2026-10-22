@@ -61,3 +61,32 @@ public class KullaniciTestleri
         talep.Durum.Should().Be(TalepDurumu.Onaylanan);
     }
 }
+
+public class GuvenlikDamgasiTestleri
+{
+    private static Kullanici Yeni() => new("Deneme Hoca", "d@selcuk.edu.tr", "1", null, Rol.OgretimUyesi, "hash");
+
+    [Fact]
+    public void Sifre_degisince_sifirlaninca_ve_pasiflesince_damga_degisir()
+    {
+        var k = Yeni();
+        var damgalar = new List<string> { k.GuvenlikDamgasi };
+
+        k.SifreyiDegistir("h1");
+        damgalar.Add(k.GuvenlikDamgasi);
+        k.SifreyiSifirla("h2");
+        damgalar.Add(k.GuvenlikDamgasi);
+        k.Pasiflestir();
+        damgalar.Add(k.GuvenlikDamgasi);
+
+        damgalar.Should().OnlyHaveUniqueItems().And.NotContain(string.Empty);
+        k.Aktif.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Ilk_giris_zorunlulugu_istenirse_kapatilabilir()
+    {
+        new Kullanici("Demo", "demo@selcuk.edu.tr", "1", null, Rol.Admin, "hash", sifreDegistirmeli: false)
+            .MustChangePassword.Should().BeFalse();
+    }
+}

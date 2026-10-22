@@ -54,3 +54,6 @@ app.MapControllers();
 app.MapHealthChecks("/api/saglik").AllowAnonymous();
 
 app.Run();
+
+/// <summary>Entegrasyon testlerindeki WebApplicationFactory için.</summary>
+public partial class Program;

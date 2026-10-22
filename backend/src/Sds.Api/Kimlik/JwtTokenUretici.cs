@@ -25,6 +25,7 @@ public class JwtTokenUretici(IOptions<JwtAyarlari> ayarlar, TimeProvider saat) :
             new(SdsClaimTipleri.Ad, kullanici.AdSoyad),
             new(SdsClaimTipleri.Eposta, kullanici.Eposta),
             new(SdsClaimTipleri.SifreDegistirmeli, kullanici.MustChangePassword ? "true" : "false"),
+            new(SdsClaimTipleri.GuvenlikDamgasi, kullanici.GuvenlikDamgasi),
         };
         claims.AddRange(KullaniciBilgisi.RolAdlari(kullanici.Roller).Select(r => new Claim(SdsClaimTipleri.Rol, r)));
 

@@ -8,6 +8,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
 {
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
     public DbSet<SifreSifirlamaTalebi> SifreSifirlamaTalepleri => Set<SifreSifirlamaTalebi>();
+    public DbSet<GirisDenemesi> GirisDenemeleri => Set<GirisDenemesi>();
 
     public Task KaydetAsync(CancellationToken ct = default) => SaveChangesAsync(ct);
 

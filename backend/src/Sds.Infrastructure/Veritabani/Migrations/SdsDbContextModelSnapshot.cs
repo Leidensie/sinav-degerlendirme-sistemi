@@ -22,6 +22,23 @@ namespace Sds.Infrastructure.Veritabani.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Sds.Domain.Kullanicilar.GirisDenemesi", b =>
+                {
+                    b.Property<string>("Eposta")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("HataliSayisi")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("KilitBitis")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Eposta");
+
+                    b.ToTable("giris_denemeleri", (string)null);
+                });
+
             modelBuilder.Entity("Sds.Domain.Kullanicilar.Kullanici", b =>
                 {
                     b.Property<Guid>("Id")
@@ -40,6 +57,11 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
+
+                    b.Property<string>("GuvenlikDamgasi")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<bool>("MustChangePassword")
                         .HasColumnType("boolean");

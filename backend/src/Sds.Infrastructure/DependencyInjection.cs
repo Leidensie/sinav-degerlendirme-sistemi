@@ -26,6 +26,7 @@ public static class DependencyInjection
 
         services.AddScoped<IKullaniciDeposu, KullaniciDeposu>();
         services.AddScoped<ISifreTalebiDeposu, SifreTalebiDeposu>();
+        services.AddScoped<IGirisDenemesiDeposu, GirisDenemesiDeposu>();
         services.AddSingleton<ISifreHasher, SifreHasher>();
 
         return services;

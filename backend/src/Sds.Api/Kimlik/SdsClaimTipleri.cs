@@ -10,4 +10,7 @@ public static class SdsClaimTipleri
 
     /// <summary>"true" ise kullanıcı yalnızca şifre değiştirme uçlarına erişebilir.</summary>
     public const string SifreDegistirmeli = "sifre_degistirmeli";
+
+    /// <summary>Kullanıcının güvenlik damgası; her istekte veritabanındakiyle karşılaştırılır.</summary>
+    public const string GuvenlikDamgasi = "damga";
 }

@@ -16,5 +16,6 @@ public class KullaniciYapilandirmasi : IEntityTypeConfiguration<Kullanici>
         b.Property(k => k.PersonelNo).HasMaxLength(50).IsRequired();
         b.Property(k => k.Unvan).HasMaxLength(100);
         b.Property(k => k.SifreHash).IsRequired();
+        b.Property(k => k.GuvenlikDamgasi).HasMaxLength(64).IsRequired();
     }
 }

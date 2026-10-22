@@ -11,7 +11,7 @@ public class AuthServisiTestleri
 {
     private readonly SahteAltyapi _a = new();
 
-    private AuthServisi Servis() => new(_a, _a, _a, _a, _a, _a.Saat);
+    private AuthServisi Servis() => new(_a, _a, _a, GirisKilidiKurali.Varsayilan, _a, _a, _a, _a.Saat);
 
     [Fact]
     public async Task Dogru_bilgilerle_giris_token_ve_kullanici_bilgisi_doner()
@@ -36,14 +36,13 @@ public class AuthServisiTestleri
 
         var islem = () => Servis().GirisYapAsync(new GirisIstegi(eposta, sifre));
 
-        (await islem.Should().ThrowAsync<KimlikDogrulamaHatasi>()).WithMessage(AuthServisi.HataliGirisMesaji);
+        (await islem.Should().ThrowAsync<KimlikDogrulamaHatasi>()).WithMessage(AuthServisi.HataliGirisMesaji + "*");
     }
 
     [Fact]
     public async Task Pasif_kullanici_giris_yapamaz()
     {
-        var k = _a.KullaniciEkle();
-        typeof(Kullanici).GetProperty(nameof(Kullanici.Aktif))!.SetValue(k, false);
+        _a.KullaniciEkle().Pasiflestir();
 
         var islem = () => Servis().GirisYapAsync(new GirisIstegi("ali@selcuk.edu.tr", "baslangic1"));
 
@@ -98,5 +97,107 @@ public class AuthServisiTestleri
         await Servis().SifremiUnuttumAsync(new SifremiUnuttumIstegi("yok@selcuk.edu.tr"));
 
         _a.Talepler.Should().BeEmpty();
+    }
+
+    private Task<GirisYaniti> Giris(string sifre, string eposta = "ali@selcuk.edu.tr") =>
+        Servis().GirisYapAsync(new GirisIstegi(eposta, sifre));
+
+    [Fact]
+    public async Task Hatali_giriste_kalan_deneme_hakki_soylenir()
+    {
+        _a.KullaniciEkle();
+
+        var islem = () => Giris("yanlis");
+
+        (await islem.Should().ThrowAsync<KimlikDogrulamaHatasi>()).WithMessage("*Kalan deneme hakkınız: 4.");
+    }
+
+    [Fact]
+    public async Task Bes_hatali_denemeden_sonra_dogru_sifre_de_bes_dakika_reddedilir()
+    {
+        _a.KullaniciEkle();
+        for (var i = 0; i < 4; i++)
+        {
+            await FluentActions.Awaiting(() => Giris("yanlis")).Should().ThrowAsync<KimlikDogrulamaHatasi>();
+        }
+
+        (await FluentActions.Awaiting(() => Giris("yanlis")).Should().ThrowAsync<GirisKilitliHatasi>())
+            .WithMessage("Çok fazla hatalı giriş denemesi*5 dakika*");
+
+        _a.Saat.Simdi = _a.Saat.Simdi.AddMinutes(4);
+        var kilitli = await FluentActions.Awaiting(() => Giris("baslangic1")).Should().ThrowAsync<GirisKilitliHatasi>();
+        kilitli.Which.KalanSure.Should().Be(TimeSpan.FromMinutes(1));
+        kilitli.WithMessage("*Lütfen 1 dakika sonra tekrar deneyin.");
+
+        _a.Saat.Simdi = _a.Saat.Simdi.AddMinutes(1);
+        (await Giris("baslangic1")).Token.Should().NotBeEmpty();
+        _a.Denemeler.Should().BeEmpty("başarılı giriş sayacı sıfırlar");
+    }
+
+    [Fact]
+    public async Task Kayitli_olmayan_eposta_da_ayni_sekilde_kilitlenir()
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            await FluentActions.Awaiting(() => Giris("x", "yok@selcuk.edu.tr")).Should().ThrowAsync<KimlikDogrulamaHatasi>();
+        }
+
+        await FluentActions.Awaiting(() => Giris("x", "yok@selcuk.edu.tr")).Should().ThrowAsync<GirisKilitliHatasi>();
+    }
+
+    [Fact]
+    public async Task Kilit_e_postaya_ozeldir()
+    {
+        _a.KullaniciEkle();
+        _a.KullaniciEkle("veli@selcuk.edu.tr");
+        for (var i = 0; i < 5; i++)
+        {
+            await FluentActions.Awaiting(() => Giris("yanlis")).Should().ThrowAsync<Exception>();
+        }
+
+        (await Giris("baslangic1", " VELI@selcuk.edu.tr")).Kullanici.Eposta.Should().Be("veli@selcuk.edu.tr");
+    }
+
+    [Fact]
+    public async Task Basarili_giris_onceki_hatali_denemeleri_sifirlar()
+    {
+        _a.KullaniciEkle();
+        for (var i = 0; i < 4; i++)
+        {
+            await FluentActions.Awaiting(() => Giris("yanlis")).Should().ThrowAsync<KimlikDogrulamaHatasi>();
+        }
+
+        await Giris("baslangic1");
+
+        (await FluentActions.Awaiting(() => Giris("yanlis")).Should().ThrowAsync<KimlikDogrulamaHatasi>())
+            .WithMessage("*Kalan deneme hakkınız: 4.");
+    }
+
+    [Fact]
+    public async Task Oturum_guncel_damgayla_gecerli_eski_damgayla_gecersizdir()
+    {
+        var k = _a.KullaniciEkle();
+        var eskiDamga = k.GuvenlikDamgasi;
+
+        (await Servis().OturumGecerliMiAsync(k.Id, eskiDamga)).Should().BeTrue();
+        (await Servis().OturumGecerliMiAsync(k.Id, null)).Should().BeFalse();
+        (await Servis().OturumGecerliMiAsync(Guid.NewGuid(), eskiDamga)).Should().BeFalse();
+
+        await Servis().SifreDegistirAsync(k.Id, new SifreDegistirIstegi("baslangic1", "yeniSifre9"));
+
+        (await Servis().OturumGecerliMiAsync(k.Id, eskiDamga)).Should().BeFalse();
+        (await Servis().OturumGecerliMiAsync(k.Id, k.GuvenlikDamgasi)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Pasiflesen_kullanicinin_oturumu_gecersizdir()
+    {
+        var k = _a.KullaniciEkle();
+        var damga = k.GuvenlikDamgasi;
+
+        k.Pasiflestir();
+
+        (await Servis().OturumGecerliMiAsync(k.Id, damga)).Should().BeFalse();
+        (await Servis().OturumGecerliMiAsync(k.Id, k.GuvenlikDamgasi)).Should().BeFalse();
     }
 }
