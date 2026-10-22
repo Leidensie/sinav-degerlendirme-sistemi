@@ -5,8 +5,9 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | Aşama | Durum |
 |---|---|
 | 0. Kurulum ve iskelet | ✅ Tamamlandı |
-| 1. Kimlik ve roller | ⏳ Sırada |
-| 2–11 | — |
+| 1. Kimlik ve roller | ✅ Tamamlandı |
+| 2. Örnek veri üretici + dosya okuyucular | ⏳ Sırada |
+| 3–11 | — |
 
 ---
 
@@ -38,3 +39,55 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 
 ### Sonraki adım
 Aşama 1 – Kimlik ve roller: `Kullanici` varlığı, ilk migration, JWT giriş, şifre değiştirme / sıfırlama talebi, seed hesaplar, giriş ekranı + layout.
+
+---
+
+## Aşama 1 – Kimlik ve roller (`asama-1-kimlik`)
+
+### Yapılanlar
+- **Domain** (`Sds.Domain/Kullanicilar`): `Kullanici` (bayrak enum `Rol`: `Admin`, `OgretimUyesi`; ikisi birlikte = "Admin + Öğretim Üyesi"),
+  `SifreSifirlamaTalebi` (Bekleyen → Onaylanan/Reddedilen, işlenmiş talep tekrar işlenemez), `EpostaKurali` (normalleştirme),
+  `SifreKurali` (sıfırlama şifresi `e-posta@ öncesi + personel no + *`; yeni şifre ≥ 8 karakter, en az bir harf ve rakam). `IsKuraliHatasi`.
+- **Application**: `AuthServisi` (giriş, `ben`, şifre değiştirme, şifremi unuttum), `SifreTalepServisi` (listele/onayla/reddet).
+  Veri erişimi arayüz arkasında (`IKullaniciDeposu`, `ISifreTalebiDeposu`, `IBirimIs`); `ISifreHasher`, `ITokenUretici`, `TimeProvider`.
+  "Şifremi unuttum" hesabın varlığını sızdırmaz (bilinmeyen/pasif e-posta ve zaten bekleyen talep sessizce yok sayılır).
+- **Infrastructure**: EF yapılandırmaları (`kullanicilar` tablosunda e-posta tekil), depolar, ASP.NET Identity `PasswordHasher` (PBKDF2).
+  İlk migration: `IlkKimlik`.
+- **API**:
+  - `POST /api/auth/giris`, `GET /api/auth/ben`, `POST /api/auth/sifre-degistir` (yeni token döner), `POST /api/auth/sifremi-unuttum` (her zaman 204).
+  - `GET /api/yonetim/sifre-talepleri?durum=Bekleyen|Onaylanan|Reddedilen`, `POST .../{id}/onayla`, `POST .../{id}/reddet`.
+  - JWT (HS256, 8 saat, `Jwt:SureDakika`). Varsayılan ve fallback politika: giriş yapmış **ve** `sifre_degistirmeli` claim'i `true` olmayan kullanıcı
+    (yani tüm uçlar varsayılan olarak korumalı). `SifreDegistirmeIzinli` politikası yalnızca `ben` ve `sifre-degistir` için. `Yonetici` politikası Admin rolü ister.
+  - Hatalar `ProblemDetails` (Türkçe mesaj `detail` alanında): iş kuralı 400, bulunamadı 404, kimlik 401.
+  - Başlangıçta migration'lar uygulanır; kullanıcı tablosu boşsa 3 demo hesabı eklenir (ilk şifre = sıfırlama kuralı, ilk girişte değiştirme zorunlu):
+
+    | Hesap | Rol | İlk şifre |
+    |---|---|---|
+    | `admin@selcuk.edu.tr` | Admin | `admin10001*` |
+    | `yonetici.hoca@selcuk.edu.tr` | Admin + Öğretim Üyesi | `yonetici.hoca10002*` |
+    | `hoca@selcuk.edu.tr` | Öğretim Üyesi | `hoca10003*` |
+- **Frontend**:
+  - Giriş ekranı (solda sarı-siyah degrade panel, sağda form, altta telif satırı), Şifremi Unuttum, Şifre Değiştir (zorunluysa başka sayfaya geçilemez).
+  - `OturumProvider` (token `localStorage`'da, sayfa yenilenince `/auth/ben` ile doğrulanır; 401'de otomatik çıkış), rota korumaları
+    `OturumGerekli` / `RolGerekli` / `MisafirGerekli`. Rol bazlı yönlendirme: yalnız admin → `/yonetim`, öğretim üyesi → `/dersler`.
+  - Üst çubuk: logo, kullanıcı menüsü (baş harf avatarı, ad, unvan, Şifre Değiştir, Çıkış), Admin + Öğretim Üyesi için "Admin Yönetimi" düğmesi.
+  - Yönetim paneli iskeleti (sol menü + "Geri Dön") ve **Şifre Sıfırlama** sayfası (Bekleyenler/Onaylananlar/Reddedilenler, Onayla/Reddet, kural bilgi kutusu).
+    Diğer menü öğeleri ve ders panosu yer tutucu.
+  - Ortak bileşenler: `Button`, `FormAlani`, `Uyari`, `Spinner`, `Toast` (sağ üst), `Logo`. React Hook Form + Zod eklendi.
+  - Vitest eklendi (`npm test`, CI'de çalışır): yönlendirme yardımcıları için 4 test.
+- **Testler**: backend 37 birim testi (domain kuralları + servisler, sahte depolarla). Ayrıca API curl ile ve arayüz Playwright ile
+  uçtan uca denendi (korumalı rota → giriş, hatalı giriş, zorunlu şifre değiştirme, yenilemede oturumun korunması, rol yönlendirmeleri,
+  şifremi unuttum → yönetici onayı → kural şifresiyle giriş).
+
+### Bilinen eksikler / notlar
+- Refresh token yok (gereksinimde opsiyonel). Token süresi dolunca kullanıcı giriş ekranına düşer.
+- Verilmiş token, şifre sıfırlansa veya kullanıcı pasifleştirilse bile süresi dolana kadar geçerli kalır (`ben` ve servisler pasif kullanıcıyı reddeder,
+  ama yetki politikası her istekte veritabanına bakmaz). Gerekirse Aşama 10'da güvenlik damgası (security stamp) eklenebilir.
+- Giriş denemelerinde hız sınırlama / kilitleme yok (yerel demo).
+- Kullanıcı ekleme, yönetici yetkisi verme/alma, pasifleştirme uçları ve sayfaları Aşama 10'da (domain'de `Kullanici` hazır).
+- Logo geçici ("S" rozeti); gerçek logo dosyası gelince `components/ui/Logo.tsx` değişecek.
+- Breadcrumb ders sayfalarıyla birlikte (Aşama 3) eklenecek.
+
+### Sonraki adım
+Aşama 2 – `tools/ornek-veri` sahte veri üretici ve dosya okuyucular (optik parser: ayardan konum, encoding algılama, boş numara;
+sınıf listesi ve puan listesi okuyucular) + kapsamlı birim testleri.
