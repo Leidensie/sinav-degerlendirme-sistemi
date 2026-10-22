@@ -59,13 +59,24 @@ Aşama 1 – Kimlik ve roller: `Kullanici` varlığı, ilk migration, JWT giriş
   - JWT (HS256, 8 saat, `Jwt:SureDakika`). Varsayılan ve fallback politika: giriş yapmış **ve** `sifre_degistirmeli` claim'i `true` olmayan kullanıcı
     (yani tüm uçlar varsayılan olarak korumalı). `SifreDegistirmeIzinli` politikası yalnızca `ben` ve `sifre-degistir` için. `Yonetici` politikası Admin rolü ister.
   - Hatalar `ProblemDetails` (Türkçe mesaj `detail` alanında): iş kuralı 400, bulunamadı 404, kimlik 401.
-  - Başlangıçta migration'lar uygulanır; kullanıcı tablosu boşsa 3 demo hesabı eklenir (ilk şifre = sıfırlama kuralı, ilk girişte değiştirme zorunlu):
+  - Başlangıçta migration'lar uygulanır; kullanıcı tablosu boşsa 3 demo hesabı eklenir (`Tohumlama:DemoHesaplar=false` ile kapatılabilir).
+    **Demo hesaplarında ilk girişte şifre değiştirme zorunlu değildir**; yöneticinin eklediği kullanıcılarda ve şifresi sıfırlananlarda zorunludur.
 
-    | Hesap | Rol | İlk şifre |
+    | Hesap | Rol | Şifre |
     |---|---|---|
     | `admin@selcuk.edu.tr` | Admin | `admin10001*` |
     | `yonetici.hoca@selcuk.edu.tr` | Admin + Öğretim Üyesi | `yonetici.hoca10002*` |
     | `hoca@selcuk.edu.tr` | Öğretim Üyesi | `hoca10003*` |
+
+    Şifreler sıfırlama kuralıyla aynıdır (e-posta @ öncesi + personel no + `*`). Demo hesaplarını ilk hâline döndürmek için:
+    `docker compose exec db psql -U sds -d sds -c 'TRUNCATE kullanicilar, giris_denemeleri CASCADE'` ve API'yi yeniden başlatın.
+  - **Oturum geçersizleştirme**: `Kullanici.GuvenlikDamgasi` token'a `damga` claim'i olarak yazılır; her istekte (`JwtBearerEvents.OnTokenValidated`)
+    veritabanındaki damga ve `Aktif` ile karşılaştırılır. Şifre değişince, sıfırlanınca ya da hesap pasifleşince damga yenilenir ve önceki
+    tüm token'lar 401 alır (şifreyi değiştiren oturum yanıtta yeni token alır).
+  - **Giriş kilidi**: aynı e-posta için art arda 5 hatalı denemeden sonra giriş 5 dakika engellenir (HTTP 429 + `Retry-After`).
+    Kilitliyken doğru şifre de reddedilir. Hatalı denemede kalan hak söylenir ("Kalan deneme hakkınız: 3."). Sayaç `giris_denemeleri`
+    tablosunda e-posta başına tutulur, kayıtlı olmayan e-postalar için de aynı davranır (hesabın varlığı belli olmaz);
+    başarılı girişte silinir, kilit dolunca sıfırdan başlar. Kural `GirisKilidiKurali.Varsayilan`'da (5 deneme / 5 dakika).
 - **Frontend**:
   - Giriş ekranı (solda sarı-siyah degrade panel, sağda form, altta telif satırı), Şifremi Unuttum, Şifre Değiştir (zorunluysa başka sayfaya geçilemez).
   - `OturumProvider` (token `localStorage`'da, sayfa yenilenince `/auth/ben` ile doğrulanır; 401'de otomatik çıkış), rota korumaları
@@ -75,15 +86,19 @@ Aşama 1 – Kimlik ve roller: `Kullanici` varlığı, ilk migration, JWT giriş
     Diğer menü öğeleri ve ders panosu yer tutucu.
   - Ortak bileşenler: `Button`, `FormAlani`, `Uyari`, `Spinner`, `Toast` (sağ üst), `Logo`. React Hook Form + Zod eklendi.
   - Vitest eklendi (`npm test`, CI'de çalışır): yönlendirme yardımcıları için 4 test.
-- **Testler**: backend 37 birim testi (domain kuralları + servisler, sahte depolarla). Ayrıca API curl ile ve arayüz Playwright ile
-  uçtan uca denendi (korumalı rota → giriş, hatalı giriş, zorunlu şifre değiştirme, yenilemede oturumun korunması, rol yönlendirmeleri,
-  şifremi unuttum → yönetici onayı → kural şifresiyle giriş).
+- **Testler**:
+  - `tests/Sds.UnitTests`: 50 birim testi (domain kuralları, giriş kilidi, güvenlik damgası, servisler; sahte depolarla, veritabanı yok).
+  - `tests/Sds.IntegrationTests`: 11 API testi (`WebApplicationFactory` + **Testcontainers**). Her `dotnet test` çalıştırmasında ayrı,
+    geçici bir PostgreSQL kapsayıcısı (`sds_test`) açılır ve sonunda silinir; geliştirme veritabanına dokunulmaz (bunu doğrulayan bir test de var).
+    Her test boş veritabanıyla başlar, kendi verisini kurar, bitince tablolar boşaltılır. Saat testte ileri sarılabilir (kilit süresi testi).
+    **`dotnet test` için Docker çalışıyor olmalı** (GitHub Actions'ın ubuntu runner'ında Docker hazır).
+  - Arayüz ayrıca Playwright ile ayrı bir `sds_e2e` veritabanına karşı uçtan uca denendi (iş bitince silindi).
 
 ### Bilinen eksikler / notlar
 - Refresh token yok (gereksinimde opsiyonel). Token süresi dolunca kullanıcı giriş ekranına düşer.
-- Verilmiş token, şifre sıfırlansa veya kullanıcı pasifleştirilse bile süresi dolana kadar geçerli kalır (`ben` ve servisler pasif kullanıcıyı reddeder,
-  ama yetki politikası her istekte veritabanına bakmaz). Gerekirse Aşama 10'da güvenlik damgası (security stamp) eklenebilir.
-- Giriş denemelerinde hız sınırlama / kilitleme yok (yerel demo).
+- Güvenlik damgası kontrolü her kimlikli istekte bir birincil anahtar sorgusu yapar (demo ölçeğinde sorun değil; gerekirse kısa süreli önbellek eklenebilir).
+- Giriş kilidi e-posta başınadır, IP bazlı sınırlama yok. Kilit sayacında eş zamanlı isteklerde yarış olabilir (demo için kabul edildi).
+- Kilit eşikleri şimdilik kodda sabit (`GirisKilidiKurali.Varsayilan`); istenirse Aşama 10'da `SistemAyari`'na taşınabilir.
 - Kullanıcı ekleme, yönetici yetkisi verme/alma, pasifleştirme uçları ve sayfaları Aşama 10'da (domain'de `Kullanici` hazır).
 - Logo geçici ("S" rozeti); gerçek logo dosyası gelince `components/ui/Logo.tsx` değişecek.
 - Breadcrumb ders sayfalarıyla birlikte (Aşama 3) eklenecek.
