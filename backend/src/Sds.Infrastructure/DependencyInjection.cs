@@ -1,6 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Sds.Application.Auth;
+using Sds.Application.Kullanicilar;
+using Sds.Application.Ortak;
+using Sds.Infrastructure.Depolar;
+using Sds.Infrastructure.Kimlik;
 using Sds.Infrastructure.Veritabani;
 
 namespace Sds.Infrastructure;
@@ -16,7 +21,12 @@ public static class DependencyInjection
                 $"'ConnectionStrings:{BaglantiAdi}' tanımlı değil. Kök dizindeki .env dosyasını kontrol edin (.env.example'a bakın).");
 
         services.AddDbContext<SdsDbContext>(o => o.UseNpgsql(baglanti));
+        services.AddScoped<IBirimIs>(sp => sp.GetRequiredService<SdsDbContext>());
         services.AddHealthChecks().AddDbContextCheck<SdsDbContext>("veritabani");
+
+        services.AddScoped<IKullaniciDeposu, KullaniciDeposu>();
+        services.AddScoped<ISifreTalebiDeposu, SifreTalebiDeposu>();
+        services.AddSingleton<ISifreHasher, SifreHasher>();
 
         return services;
     }
