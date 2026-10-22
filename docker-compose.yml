@@ -1,0 +1,21 @@
+# Aşama 0: yalnızca veritabanı. API ve web (nginx) servisleri Aşama 11'de eklenecek.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sds}
+      POSTGRES_USER: ${POSTGRES_USER:-sds}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyasinda POSTGRES_PASSWORD tanimli olmali}
+    ports:
+      - "5432:5432"
+    volumes:
+      - sds-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  sds-db:
