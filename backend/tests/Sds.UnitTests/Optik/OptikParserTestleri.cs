@@ -1,0 +1,272 @@
+using System.Text;
+using FluentAssertions;
+using Sds.Application.Optik;
+using Sds.Domain;
+using Sds.Domain.Optik;
+using Sds.Infrastructure.Dosyalar;
+
+namespace Sds.UnitTests.Optik;
+
+public class OptikParserTestleri
+{
+    private static readonly OptikFormatAyari Varsayilan = OptikFormatAyari.Varsayilan;
+    private readonly OptikParser _parser = new();
+
+    static OptikParserTestleri() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+    /// <summary>Varsayılan düzende satır: no 0–8, tür 9, ad 10–30, kitapçık 31, cevaplar 32+.</summary>
+    private static string Satir(string no, string ad, string kitapcik, string cevaplar, string tur = "1") =>
+        no.PadRight(9) + tur.PadRight(1) + ad.PadRight(21) + kitapcik.PadRight(1) + cevaplar;
+
+    private Task<OptikOkumaSonucu> Ayristir(string metin, OptikFormatAyari? ayar = null, Encoding? kodlama = null) =>
+        Ayristir((kodlama ?? new UTF8Encoding(false)).GetBytes(metin), ayar);
+
+    private Task<OptikOkumaSonucu> Ayristir(byte[] bayt, OptikFormatAyari? ayar = null) =>
+        _parser.AyristirAsync(new MemoryStream(bayt), ayar ?? Varsayilan);
+
+    [Fact]
+    public async Task Alanlar_varsayilan_ayardaki_konumlardan_okunur()
+    {
+        var sonuc = await Ayristir(Satir("233301014", "AHMET YILMAZ", "B", "ABCDEABCDE"));
+
+        sonuc.Hatalar.Should().BeEmpty();
+        var kayit = sonuc.Kayitlar.Should().ContainSingle().Subject;
+        kayit.SatirNo.Should().Be(1);
+        kayit.OgrenciNo.Should().Be("233301014");
+        kayit.NumaraBos.Should().BeFalse();
+        kayit.SinavTuru.Should().Be("1");
+        kayit.AdSoyad.Should().Be("AHMET YILMAZ");
+        kayit.Kitapcik.Should().Be("B");
+        kayit.Cevaplar.Should().Be("ABCDEABCDE");
+        sonuc.SoruSayisi.Should().Be(10);
+    }
+
+    [Fact]
+    public async Task Alan_konumlari_ayardan_gelir_koda_gomulu_degildir()
+    {
+        // Kitapçık başta, numara 2–10, ad 12–25, cevaplar 30–34 (sonrası yok sayılır).
+        var ayar = new OptikFormatAyari(
+            OgrenciNo: new AlanAraligi(2, 10),
+            AdSoyad: new AlanAraligi(12, 25),
+            Kitapcik: new AlanAraligi(0, 0),
+            SinavTuru: null,
+            CevapBaslangic: 30,
+            CevapBitis: 34);
+        var satir = "A " + "203311079" + " " + "ZEYNEP KAYA".PadRight(14) + "XXXX" + "EDCBA" + "AAAAA";
+
+        var sonuc = await Ayristir(satir, ayar);
+
+        var kayit = sonuc.Kayitlar.Should().ContainSingle().Subject;
+        kayit.OgrenciNo.Should().Be("203311079");
+        kayit.AdSoyad.Should().Be("ZEYNEP KAYA");
+        kayit.Kitapcik.Should().Be("A");
+        kayit.SinavTuru.Should().BeNull();
+        kayit.Cevaplar.Should().Be("EDCBA");
+        sonuc.SoruSayisi.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task Gecersiz_ayar_is_kurali_hatasi_verir()
+    {
+        var ayar = Varsayilan with { Kitapcik = new AlanAraligi(30, 31) };
+
+        var islem = () => Ayristir(Satir("233301014", "AHMET YILMAZ", "A", "ABCDE"), ayar);
+
+        await islem.Should().ThrowAsync<IsKuraliHatasi>().WithMessage("*çakışıyor*");
+    }
+
+    [Fact]
+    public async Task Bastaki_sifirlar_korunur()
+    {
+        var sonuc = await Ayristir(Satir("003311079", "ALİ VELİ", "A", "AB"));
+
+        sonuc.Kayitlar[0].OgrenciNo.Should().Be("003311079");
+    }
+
+    [Fact]
+    public async Task Cevaplar_normallestirilir_kucuk_harf_buyur_gecersizler_bos_olur()
+    {
+        var sonuc = await Ayristir(Satir("233301014", "AHMET YILMAZ", "a", "aB* eF1"));
+
+        sonuc.Kayitlar[0].Cevaplar.Should().Be("AB--E--");
+        sonuc.Kayitlar[0].Kitapcik.Should().Be("A");
+    }
+
+    [Fact]
+    public async Task Soru_sayisi_en_uzun_cevaptan_onerilir_kisa_satirlar_bos_ile_tamamlanir()
+    {
+        var metin = string.Join("\n",
+            Satir("233301014", "AHMET YILMAZ", "A", "ABCDE"),
+            Satir("233301015", "AYŞE DEMİR", "A", "AB   "),  // sondaki boşluklar sayılmaz
+            Satir("233301016", "MEHMET ÖZ", "A", "ABC"));
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.SoruSayisi.Should().Be(5);
+        sonuc.Kayitlar.Select(k => k.Cevaplar).Should().Equal("ABCDE", "AB---", "ABC--");
+    }
+
+    [Fact]
+    public async Task Cevap_bitisi_ayarliysa_soru_sayisi_sabittir_fazlasi_yok_sayilir()
+    {
+        var ayar = Varsayilan with { CevapBitis = 35 };
+
+        var sonuc = await Ayristir(Satir("233301014", "AHMET YILMAZ", "A", "ABCDEEEE") + "\n" +
+                                   Satir("233301015", "AYŞE DEMİR", "A", "AB"), ayar);
+
+        sonuc.SoruSayisi.Should().Be(4);
+        sonuc.Kayitlar.Select(k => k.Cevaplar).Should().Equal("ABCD", "AB--");
+    }
+
+    [Fact]
+    public async Task Numarasi_bos_kayitlara_sirali_gecici_numara_verilir_ve_bildirilir()
+    {
+        var metin = string.Join("\r\n",
+            Satir("233301014", "AHMET YILMAZ", "A", "ABCDE"),
+            Satir("", "AYŞE DEMİR", "A", "ABCDE"),
+            Satir("*********", "MEHMET ÖZ", "B", "ABCDE"));
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.Kayitlar.Select(k => k.OgrenciNo).Should().Equal("233301014", "BOS-01", "BOS-02");
+        sonuc.Kayitlar.Select(k => k.NumaraBos).Should().Equal(false, true, true);
+        sonuc.BosNumaraSayisi.Should().Be(2);
+        sonuc.Uyarilar.Should().Contain(u => u.Satir == null &&
+            u.Mesaj == "2 adet numarası boş kayıt tespit edildi ve otomatik olarak tanımlandı.");
+        sonuc.Hatalar.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Cevap_anahtari_satiri_otomatik_ayiklanmaz_her_satir_kayittir()
+    {
+        var metin = Satir("999999999", "CEVAP ANAHTARI", "A", "ABCDE") + "\n" +
+                    Satir("233301014", "AHMET YILMAZ", "A", "ABCDA");
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.Kayitlar.Should().HaveCount(2);
+        sonuc.Kayitlar[0].AdSoyad.Should().Be("CEVAP ANAHTARI");
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData("\r")]
+    public async Task Bos_satirlar_atlanir_satir_numarasi_dosyadaki_konumdur(string satirSonu)
+    {
+        var metin = string.Join(satirSonu,
+            Satir("233301014", "AHMET YILMAZ", "A", "ABCDE"),
+            "",
+            "    ",
+            Satir("233301015", "AYŞE DEMİR", "A", "ABCDE"),
+            "");
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.Kayitlar.Select(k => k.SatirNo).Should().Equal(1, 4);
+        sonuc.Hatalar.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Kisa_satir_satir_numarasiyla_hata_verir_digerleri_okunur()
+    {
+        var metin = Satir("233301014", "AHMET YILMAZ", "A", "ABCDE") + "\n" +
+                    "233301015AYSE" + "\n" +
+                    Satir("233301016", "MEHMET ÖZ", "A", "ABCDE");
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.Kayitlar.Select(k => k.SatirNo).Should().Equal(1, 3);
+        var hata = sonuc.Hatalar.Should().ContainSingle().Subject;
+        hata.Satir.Should().Be(2);
+        hata.Mesaj.Should().Contain("kısa");
+    }
+
+    [Fact]
+    public async Task Bos_dosya_hata_verir()
+    {
+        var sonuc = await Ayristir("\r\n  \r\n");
+
+        sonuc.Kayitlar.Should().BeEmpty();
+        sonuc.Hatalar.Should().ContainSingle().Which.Satir.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Ayni_numara_iki_kez_gecerse_uyarilir()
+    {
+        var metin = Satir("233301014", "AHMET YILMAZ", "A", "ABCDE") + "\n" +
+                    Satir("233301014", "AHMET YILMAZ", "A", "ABCDE");
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.Kayitlar.Should().HaveCount(2);
+        sonuc.Uyarilar.Should().ContainSingle(u => u.Satir == 2).Which.Mesaj.Should().Contain("1. satır");
+    }
+
+    [Fact]
+    public async Task Gecersiz_karakterli_numara_ve_bos_kitapcik_uyarilir()
+    {
+        var metin = Satir("2333*1014", "AHMET YILMAZ", " ", "ABCDE");
+
+        var sonuc = await Ayristir(metin);
+
+        var kayit = sonuc.Kayitlar.Should().ContainSingle().Subject;
+        kayit.OgrenciNo.Should().Be("2333*1014");
+        kayit.NumaraBos.Should().BeFalse();
+        kayit.Kitapcik.Should().BeNull();
+        sonuc.Uyarilar.Should().HaveCount(2).And.OnlyContain(u => u.Satir == 1);
+    }
+
+    // --- Karakter kodlaması ---
+
+    private const string TurkceAd = "ÇİĞDEM ŞAHİN ığüşöçÖ"; // 20 karakter, ad alanına (21) sığar;
+
+    [Fact]
+    public async Task Windows_1254_turkce_karakterler_dogru_okunur()
+    {
+        var bayt = Encoding.GetEncoding(1254).GetBytes(Satir("233301014", TurkceAd, "A", "ABCDE"));
+
+        var sonuc = await Ayristir(bayt);
+
+        sonuc.Kodlama.Should().Be("Windows-1254");
+        sonuc.Kayitlar[0].AdSoyad.Should().Be(TurkceAd);
+        sonuc.Kayitlar[0].Kitapcik.Should().Be("A");
+        sonuc.Kayitlar[0].Cevaplar.Should().Be("ABCDE");
+    }
+
+    [Fact]
+    public async Task Bomsuz_utf8_turkce_karakterler_dogru_okunur_ve_konumlar_kaymaz()
+    {
+        var bayt = new UTF8Encoding(false).GetBytes(Satir("233301014", TurkceAd, "B", "EDCBA"));
+
+        var sonuc = await Ayristir(bayt);
+
+        sonuc.Kodlama.Should().Be("UTF-8");
+        sonuc.Kayitlar[0].AdSoyad.Should().Be(TurkceAd);
+        sonuc.Kayitlar[0].Kitapcik.Should().Be("B");
+        sonuc.Kayitlar[0].Cevaplar.Should().Be("EDCBA");
+    }
+
+    [Fact]
+    public async Task Bomlu_utf8_okunur_bom_ilk_alana_karismaz()
+    {
+        var bayt = new UTF8Encoding(true).GetPreamble()
+            .Concat(new UTF8Encoding(false).GetBytes(Satir("233301014", TurkceAd, "A", "ABCDE")))
+            .ToArray();
+
+        var sonuc = await Ayristir(bayt);
+
+        sonuc.Kodlama.Should().Be("UTF-8 (BOM)");
+        sonuc.Kayitlar[0].OgrenciNo.Should().Be("233301014");
+        sonuc.Kayitlar[0].AdSoyad.Should().Be(TurkceAd);
+    }
+
+    [Fact]
+    public async Task Yalnizca_ascii_icerik_utf8_kabul_edilir()
+    {
+        var sonuc = await Ayristir(Encoding.ASCII.GetBytes(Satir("233301014", "AHMET YILMAZ", "A", "ABCDE")));
+
+        sonuc.Kodlama.Should().Be("UTF-8");
+        sonuc.Kayitlar.Should().ContainSingle();
+    }
+}
