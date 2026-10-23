@@ -49,8 +49,12 @@ export function useDersSil(dersId: string) {
   return useMutation({
     mutationFn: () => apiDelete(`/dersler/${dersId}`),
     onSuccess: () => {
-      // Silinen dersin detayı yeniden istenmesin (403 döner); listeler ve yıllar tazelensin.
+      // Silinen dersin detayı yeniden istenmesin (403 döner). Panoya dönülünce önbellekteki eski liste yenilenene
+      // kadar silinen ders bir an görünmesin diye listelerden hemen çıkarılır; sonra her şey tazelenir.
       queryClient.removeQueries({ queryKey: [...derslerAnahtari, 'detay', dersId] })
+      queryClient.setQueriesData<DersOzeti[]>({ queryKey: [...derslerAnahtari, 'liste'] }, (liste) =>
+        liste?.filter((d) => d.id !== dersId),
+      )
       return queryClient.invalidateQueries({ queryKey: derslerAnahtari })
     },
   })
