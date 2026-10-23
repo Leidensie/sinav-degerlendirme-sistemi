@@ -14,7 +14,7 @@ public class SinifListesiOkuyucu(BaslikEslemeAyari? ayar = null) : ISinifListesi
 
     public async Task<SinifListesiOkumaSonucu> OkuAsync(Stream dosya, CancellationToken ct = default)
     {
-        using var kitap = await ExcelOkuma.AcAsync(dosya, ct);
+        var kitap = await ExcelOkuma.AcAsync(dosya, ct);
         if (kitap is null)
         {
             return Hatali(ExcelOkuma.AcilamadiMesaji);
@@ -36,13 +36,13 @@ public class SinifListesiOkuyucu(BaslikEslemeAyari? ayar = null) : ISinifListesi
         var ogrenciler = new List<SinifListesiOgrencisi>();
         var hatalar = new List<DosyaMesaji>();
         var uyarilar = new List<DosyaMesaji>();
-        var ilkGorulen = new Dictionary<string, int>();
+        var ilkGorulen = new Dictionary<string, (int Satir, string AdSoyad)>();
+        var cakisanlar = new HashSet<string>();
 
-        for (var r = baslik.Satir + 1; r <= baslik.SonSatir; r++)
+        for (var r = baslik.Satir + 1; r <= baslik.Sayfa.SonSatir; r++)
         {
-            var satir = baslik.Sayfa.Row(r);
-            var no = sutunlar.NoOku(satir);
-            var adSoyad = sutunlar.AdOku(satir);
+            var no = sutunlar.NoOku(baslik.Sayfa, r);
+            var adSoyad = sutunlar.AdOku(baslik.Sayfa, r);
 
             if (no.Length == 0)
             {
@@ -60,13 +60,21 @@ public class SinifListesiOkuyucu(BaslikEslemeAyari? ayar = null) : ISinifListesi
                 continue;
             }
 
-            if (ilkGorulen.TryGetValue(no, out var ilkSatir))
+            if (ilkGorulen.TryGetValue(no, out var ilk))
             {
-                hatalar.Add(new DosyaMesaji(r, $"{no} numarası {ilkSatir}. satırda da var."));
+                if (TekrarDenetimi.Denetle(no, ilk.Satir, ilk.AdSoyad, r, adSoyad, cakisanlar) is { } hata)
+                {
+                    hatalar.Add(hata);
+                }
+                else
+                {
+                    uyarilar.Add(TekrarDenetimi.AyniKayitUyarisi(no, ilk.Satir, r));
+                }
+
                 continue;
             }
 
-            ilkGorulen[no] = r;
+            ilkGorulen[no] = (r, adSoyad);
             if (adSoyad.Length == 0)
             {
                 uyarilar.Add(new DosyaMesaji(r, $"{no} numaralı öğrencinin adı soyadı boş."));
@@ -75,12 +83,13 @@ public class SinifListesiOkuyucu(BaslikEslemeAyari? ayar = null) : ISinifListesi
             ogrenciler.Add(new SinifListesiOgrencisi(r, no, adSoyad));
         }
 
+        ogrenciler.RemoveAll(o => cakisanlar.Contains(o.OgrenciNo));
         if (ogrenciler.Count == 0 && hatalar.Count == 0)
         {
             hatalar.Add(new DosyaMesaji(null, "Listede öğrenci bulunamadı."));
         }
 
-        return new SinifListesiOkumaSonucu(baslik.Sayfa.Name, baslik.Satir, ogrenciler, hatalar, uyarilar);
+        return new SinifListesiOkumaSonucu(baslik.Sayfa.Ad, baslik.Satir, ogrenciler, hatalar, uyarilar);
     }
 
     private static SinifListesiOkumaSonucu Hatali(string mesaj) =>

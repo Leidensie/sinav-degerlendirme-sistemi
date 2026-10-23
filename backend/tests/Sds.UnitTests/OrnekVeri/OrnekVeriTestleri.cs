@@ -101,6 +101,21 @@ public class OrnekVeriTestleri
     }
 
     [Fact]
+    public async Task Eski_bicim_xls_sinif_listesi_xlsx_ile_ayni_sonucu_verir()
+    {
+        Dosyalar["sinif-listesi-eski.xls"][..8].Should().Equal(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1);
+
+        var xls = await new SinifListesiOkuyucu().OkuAsync(Ac("sinif-listesi-eski.xls"));
+
+        xls.Hatalar.Should().BeEmpty();
+        xls.Uyarilar.Should().BeEmpty();
+        xls.BaslikSatiri.Should().Be(5);
+        xls.Ogrenciler.Select(o => (o.SatirNo, o.OgrenciNo, o.AdSoyad))
+            .Should().Equal(Veri.Ogrenciler.Select((o, i) => (6 + i, o.No, o.AdSoyad)));
+        xls.Ogrenciler.Should().Contain(o => o.OgrenciNo.StartsWith('0'));
+    }
+
+    [Fact]
     public async Task Acik_uclu_puan_listesi_soru_bazli_okunur()
     {
         var sonuc = await new PuanListesiOkuyucu().OkuAsync(Ac("acik-uclu-puanlar.xlsx"), PuanListesiSecenekleri.SinavPuani);

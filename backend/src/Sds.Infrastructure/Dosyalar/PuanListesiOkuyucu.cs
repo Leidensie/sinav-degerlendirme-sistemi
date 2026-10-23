@@ -16,7 +16,7 @@ public partial class PuanListesiOkuyucu : IPuanListesiOkuyucu
 
     public async Task<PuanListesiOkumaSonucu> OkuAsync(Stream dosya, PuanListesiSecenekleri secenekler, CancellationToken ct = default)
     {
-        using var kitap = await ExcelOkuma.AcAsync(dosya, ct);
+        var kitap = await ExcelOkuma.AcAsync(dosya, ct);
         if (kitap is null)
         {
             return Hatali(ExcelOkuma.AcilamadiMesaji);
@@ -62,17 +62,17 @@ public partial class PuanListesiOkuyucu : IPuanListesiOkuyucu
         }
 
         var satirlar = new List<PuanSatiri>();
-        var ilkGorulen = new Dictionary<string, int>();
-        for (var r = baslik.Satir + 1; r <= baslik.SonSatir; r++)
+        var ilkGorulen = new Dictionary<string, PuanSatiri>();
+        var cakisanlar = new HashSet<string>();
+        for (var r = baslik.Satir + 1; r <= baslik.Sayfa.SonSatir; r++)
         {
-            var satir = baslik.Sayfa.Row(r);
-            var no = ogrenci.NoOku(satir);
-            var adSoyad = ogrenci.AdOku(satir);
+            var no = ogrenci.NoOku(baslik.Sayfa, r);
+            var adSoyad = ogrenci.AdOku(baslik.Sayfa, r);
             var satirHatalari = new List<string>();
 
-            var dosyaDegeri = degerSutunu is { } d ? SayiOku(satir.Cell(d), secenekler, satirHatalari) : null;
+            var dosyaDegeri = degerSutunu is { } d ? SayiOku(baslik.Sayfa, r, d, secenekler, satirHatalari) : null;
             var soruPuanlari = soruSutunlari
-                .Select(c => SayiOku(satir.Cell(c), secenekler with { EnFazla = null }, satirHatalari))
+                .Select(c => SayiOku(baslik.Sayfa, r, c, secenekler with { EnFazla = null }, satirHatalari))
                 .ToList();
 
             if (no.Length == 0)
@@ -91,10 +91,6 @@ public partial class PuanListesiOkuyucu : IPuanListesiOkuyucu
             {
                 satirHatalari.Insert(0, $"Öğrenci numarası geçersiz ('{no}'); yalnızca rakam içermelidir.");
             }
-            else if (ilkGorulen.TryGetValue(no, out var ilkSatir))
-            {
-                satirHatalari.Insert(0, $"{no} numarası {ilkSatir}. satırda da var.");
-            }
 
             if (satirHatalari.Count > 0)
             {
@@ -102,7 +98,6 @@ public partial class PuanListesiOkuyucu : IPuanListesiOkuyucu
                 continue;
             }
 
-            ilkGorulen[no] = r;
             var puan = dosyaDegeri;
             if (soruPuanlari.Any(p => p is not null))
             {
@@ -115,11 +110,36 @@ public partial class PuanListesiOkuyucu : IPuanListesiOkuyucu
                 }
             }
 
-            satirlar.Add(new PuanSatiri(r, no, adSoyad, puan, soruPuanlari));
+            var yeni = new PuanSatiri(r, no, adSoyad, puan, soruPuanlari);
+            if (ilkGorulen.TryGetValue(no, out var ilk))
+            {
+                if (TekrarDenetimi.Denetle(no, ilk.SatirNo, ilk.AdSoyad, r, adSoyad, cakisanlar) is { } hata)
+                {
+                    hatalar.Add(hata);
+                }
+                else if (ilk.Puan != yeni.Puan || !ilk.SoruPuanlari.SequenceEqual(yeni.SoruPuanlari))
+                {
+                    // Aynı öğrenci ama hangi değerin geçerli olduğu bilinemez: tek kayıt sayılamaz.
+                    cakisanlar.Add(no);
+                    hatalar.Add(new DosyaMesaji(r,
+                        $"{no} numarası {ilk.SatirNo}. satırda farklı değerle de var. Bu numaralı kayıtlar alınmadı."));
+                }
+                else
+                {
+                    uyarilar.Add(TekrarDenetimi.AyniKayitUyarisi(no, ilk.SatirNo, r));
+                }
+
+                continue;
+            }
+
+            ilkGorulen[no] = yeni;
+            satirlar.Add(yeni);
         }
 
+        satirlar.RemoveAll(s => cakisanlar.Contains(s.OgrenciNo));
+
         return new PuanListesiOkumaSonucu(
-            baslik.Sayfa.Name, baslik.Satir, sutunBilgileri, degerSutunu, soruSutunlari.Count, satirlar, hatalar, uyarilar);
+            baslik.Sayfa.Ad, baslik.Satir, sutunBilgileri, degerSutunu, soruSutunlari.Count, satirlar, hatalar, uyarilar);
     }
 
     /// <summary>S1..Sn sütunlarını soru sırasına göre döner. Numaralar 1'den kesintisiz değilse hata verir ve hiçbirini almaz.</summary>
@@ -182,11 +202,13 @@ public partial class PuanListesiOkuyucu : IPuanListesiOkuyucu
         return null;
     }
 
-    private static decimal? SayiOku(ClosedXML.Excel.IXLCell hucre, PuanListesiSecenekleri secenekler, List<string> hatalar)
+    private static decimal? SayiOku(TabloSayfasi sayfa, int satir, int sutun, PuanListesiSecenekleri secenekler, List<string> hatalar)
     {
+        var hucre = sayfa[satir, sutun];
+        var harf = ExcelOkuma.SutunHarfi(sutun);
         if (!ExcelOkuma.SayiOku(hucre, out var sayi))
         {
-            hatalar.Add($"{hucre.Address.ColumnLetter} sütunundaki '{ExcelOkuma.Metin(hucre).Trim()}' geçerli bir sayı değil.");
+            hatalar.Add($"{harf} sütunundaki '{ExcelOkuma.Metin(hucre).Trim()}' geçerli bir sayı değil.");
             return null;
         }
 
@@ -195,7 +217,7 @@ public partial class PuanListesiOkuyucu : IPuanListesiOkuyucu
             var aralik = secenekler.EnFazla is { } enFazla
                 ? $"{ExcelOkuma.SayiYaz(secenekler.EnAz)}–{ExcelOkuma.SayiYaz(enFazla)} aralığında"
                 : $"en az {ExcelOkuma.SayiYaz(secenekler.EnAz)}";
-            hatalar.Add($"{hucre.Address.ColumnLetter} sütunundaki değer ({ExcelOkuma.SayiYaz(sayi.Value)}) {aralik} olmalıdır.");
+            hatalar.Add($"{harf} sütunundaki değer ({ExcelOkuma.SayiYaz(sayi.Value)}) {aralik} olmalıdır.");
             return null;
         }
 

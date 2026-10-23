@@ -199,15 +199,45 @@ public class PuanListesiOkuyucuTestleri
     }
 
     [Fact]
-    public async Task Tekrarlanan_numara_hata_verir()
+    public async Task Ayni_numara_ad_ve_deger_tekrarlanirsa_tek_kayit_sayilir_uyari_verilir()
     {
         var sonuc = await Oku(PuanListesiSecenekleri.EkNot,
-            ["OGRENCINO", "SINAVNOTU"],
-            ["233301014", 90],
-            ["233301014", 80]);
+            ["OGRENCINO", "ADSOYAD", "SINAVNOTU"],
+            ["233301014", "AHMET YILMAZ", 90],
+            ["233301014", "Ahmet Yılmaz", 90]);
 
-        sonuc.Satirlar.Should().ContainSingle().Which.Puan.Should().Be(90m);
-        sonuc.Hatalar.Should().ContainSingle().Which.Satir.Should().Be(3);
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.Satirlar.Should().ContainSingle().Which.SatirNo.Should().Be(2);
+        sonuc.Uyarilar.Should().ContainSingle().Which.Satir.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Ayni_numara_farkli_adla_gecerse_cakisan_satirlarla_hata_verir()
+    {
+        var sonuc = await Oku(PuanListesiSecenekleri.EkNot,
+            ["OGRENCINO", "ADSOYAD", "SINAVNOTU"],
+            ["233301014", "AHMET YILMAZ", 90],
+            ["233301014", "MEHMET ÖZ", 90]);
+
+        var hata = sonuc.Hatalar.Should().ContainSingle().Subject;
+        hata.Satir.Should().Be(3);
+        hata.Mesaj.Should().Contain("2.").And.Contain("3.");
+        sonuc.Satirlar.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Ayni_ogrenci_farkli_degerle_tekrarlanirsa_hata_verir()
+    {
+        // Ad aynı olsa da hangi değerin geçerli olduğu bilinemez; tek kayıt sayılamaz.
+        var sonuc = await Oku(PuanListesiSecenekleri.Gano,
+            ["OGRENCINO", "GANO"],
+            ["233301014", 2.5],
+            ["233301014", 3.1]);
+
+        var hata = sonuc.Hatalar.Should().ContainSingle().Subject;
+        hata.Satir.Should().Be(3);
+        hata.Mesaj.Should().Contain("2.").And.Contain("farklı değer");
+        sonuc.Satirlar.Should().BeEmpty();
     }
 
     [Fact]

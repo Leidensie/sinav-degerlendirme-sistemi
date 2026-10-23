@@ -69,4 +69,16 @@ public class OgrenciNoKuraliTestleri
         AdSoyadKurali.Birlestir(" Ayşe ", "ÇELİK ").Should().Be("Ayşe ÇELİK");
         AdSoyadKurali.Birlestir("Ayşe", null).Should().Be("Ayşe");
     }
+
+    [Theory]
+    [InlineData("Ahmet Yılmaz", "AHMET YILMAZ", true)]
+    [InlineData("  ayşe   ılgın ", "AYŞE ILGIN", true)]
+    [InlineData("İrem Işık", "irem ışık", true)]
+    [InlineData("Ahmet Yılmaz", "Ahmet Yilmaz", false)]
+    [InlineData("Ahmet Yılmaz", "Mehmet Yılmaz", false)]
+    [InlineData("", "", true)]
+    public void Ad_soyad_bosluk_ve_turkce_buyuk_kucuk_harf_farki_gozetilmeden_karsilastirilir(string a, string b, bool beklenen)
+    {
+        AdSoyadKurali.AyniMi(a, b).Should().Be(beklenen);
+    }
 }

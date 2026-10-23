@@ -13,6 +13,7 @@ dotnet run -- uret --tohum 7 --cikti /tmp/veri
 |---|---|
 | `sinif-listesi.xlsx` | 110 öğrenci, OBİS benzeri başlık bloğu, Adı / Soyadı ayrı |
 | `sinif-listesi-sube-1.xlsx`, `-sube-2.xlsx` | Aynı öğrenciler iki şubede; farklı sütun düzenleri (tek "Adı Soyadı"; "No" = sıra no, numara sayı hücresi) |
+| `sinif-listesi-eski.xls` | Aynı 110 öğrenci, eski Excel 97-2003 biçimi (.xls), numaralar `000000000` biçimli sayı |
 | `optik.txt` / `optik-utf8.txt` | Windows-1254 + CRLF / UTF-8 + LF; A/B kitapçık, 25 soru, 1 cevap anahtarı satırı, 2 numarası boş, 1 hatalı numara, 2 girmeyen |
 | `cevap-anahtari.txt` | A ve B anahtarları (yapıştırmaya hazır) ve B→A soru eşleştirmesi |
 | `proje-notlari.xlsx` | `OGRENCINO`, `ADSOYAD`, `SINAVNOTU`; 1 satır sınıf listesinde yok |
@@ -28,6 +29,7 @@ Sistemdeki okuyucuların aynısıyla bir dosyayı okuyup sonucu yazdırır (opti
 ```bash
 dotnet run -- oku optik cikti/optik.txt
 dotnet run -- oku sinif cikti/sinif-listesi-sube-2.xlsx
+dotnet run -- oku sinif cikti/sinif-listesi-eski.xls
 dotnet run -- oku puan  cikti/acik-uclu-puanlar.xlsx
 dotnet run -- oku eknot cikti/proje-notlari.xlsx
 dotnet run -- oku gano  cikti/gano.xlsx

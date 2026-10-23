@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using ClosedXML.Excel;
+using NPOI.HSSF.UserModel;
 using Sds.Domain.Optik;
 
 namespace Sds.OrnekVeri;
@@ -27,6 +28,7 @@ public static class OrnekVeriYazici
             ["sinif-listesi.xlsx"] = SinifListesi(veri.Ogrenciler, "Tüm Şubeler", ayriAdSoyad: true, sayisalNo: false),
             ["sinif-listesi-sube-1.xlsx"] = SinifListesi(subeler[0].ToList(), "1. Şube", ayriAdSoyad: false, sayisalNo: false),
             ["sinif-listesi-sube-2.xlsx"] = SinifListesi(subeler[1].ToList(), "2. Şube", ayriAdSoyad: true, sayisalNo: true),
+            ["sinif-listesi-eski.xls"] = SinifListesiXls(veri.Ogrenciler),
             ["proje-notlari.xlsx"] = ProjeNotlari(veri),
             ["acik-uclu-puanlar.xlsx"] = AcikUcluPuanlar(veri),
             ["acik-uclu-yalniz-puan.xlsx"] = AcikUcluYalnizPuan(veri),
@@ -126,6 +128,43 @@ public static class OrnekVeriYazici
             s.Cell(baslik + ogrenciler.Count + 2, 1).SetValue($"Toplam öğrenci sayısı: {ogrenciler.Count}");
             s.Columns().AdjustToContents();
         });
+
+    /// <summary>Eski OBİS çıktısı gibi Excel 97-2003 (.xls); numaralar "000000000" biçimli sayı hücresi.</summary>
+    private static byte[] SinifListesiXls(IReadOnlyList<OrnekOgrenci> ogrenciler)
+    {
+        var kitap = new HSSFWorkbook();
+        var s = kitap.CreateSheet("Sınıf Listesi");
+        var noBicimi = kitap.CreateCellStyle();
+        noBicimi.DataFormat = kitap.CreateDataFormat().GetFormat("000000000");
+
+        s.CreateRow(0).CreateCell(0).SetCellValue("T.C. SELÇUK ÜNİVERSİTESİ");
+        s.CreateRow(1).CreateCell(0).SetCellValue("BIL101 Programlamaya Giriş · 2026-2027 Güz · Tüm Şubeler");
+        const int baslik = 4; // 0 tabanlı: Excel'de 5. satır
+        var basliklar = s.CreateRow(baslik);
+        string[] adlar = ["Sıra No", "Öğrenci No", "Adı", "Soyadı", "Program"];
+        for (var c = 0; c < adlar.Length; c++)
+        {
+            basliklar.CreateCell(c).SetCellValue(adlar[c]);
+        }
+
+        for (var i = 0; i < ogrenciler.Count; i++)
+        {
+            var o = ogrenciler[i];
+            var satir = s.CreateRow(baslik + 1 + i);
+            satir.CreateCell(0).SetCellValue(i + 1);
+            var no = satir.CreateCell(1);
+            no.SetCellValue(long.Parse(o.No, CultureInfo.InvariantCulture));
+            no.CellStyle = noBicimi;
+            satir.CreateCell(2).SetCellValue(o.Ad);
+            satir.CreateCell(3).SetCellValue(o.Soyad);
+            satir.CreateCell(4).SetCellValue("Bilgisayar Mühendisliği (NÖ)");
+        }
+
+        s.CreateRow(baslik + ogrenciler.Count + 2).CreateCell(0).SetCellValue($"Toplam öğrenci sayısı: {ogrenciler.Count}");
+        using var akis = new MemoryStream();
+        kitap.Write(akis);
+        return akis.ToArray();
+    }
 
     private static byte[] ProjeNotlari(OrnekVeriSeti veri) => Kaydet(kitap =>
     {
@@ -254,6 +293,7 @@ public static class OrnekVeriYazici
         sb.AppendLine($"- `sinif-listesi.xlsx`: {veri.Ogrenciler.Count} öğrenci (Adı / Soyadı ayrı sütun, numaralar metin).");
         sb.AppendLine("- `sinif-listesi-sube-1.xlsx`, `sinif-listesi-sube-2.xlsx`: aynı öğrenciler iki şubeye bölünmüş. " +
                       "1. şubede \"Adı Soyadı\" tek sütun; 2. şubede \"No\" sıra numarası, öğrenci numarası \"Numarası\" sütununda ve sayı olarak (000000000 biçimli).");
+        sb.AppendLine($"- `sinif-listesi-eski.xls`: aynı {veri.Ogrenciler.Count} öğrenci, eski Excel 97-2003 biçimi; numaralar sayı hücresi (000000000 biçimli).");
         sb.AppendLine($"- `optik.txt` (Windows-1254, CRLF) ve `optik-utf8.txt` (UTF-8, LF): {veri.OptikSatirlari.Count} satır, A/B kitapçık, {veri.SoruSayisi} soru, varsayılan optik form ayarı.");
         sb.AppendLine("- `cevap-anahtari.txt`: A ve B anahtarları, B→A soru eşleştirmesi.");
         sb.AppendLine($"- `proje-notlari.xlsx`: OGRENCINO, ADSOYAD, SINAVNOTU ({veri.ProjeNotlari.Count} satır; son satır sınıf listesinde olmayan bir numara).");

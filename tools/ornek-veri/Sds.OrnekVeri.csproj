@@ -13,4 +13,9 @@
     <ProjectReference Include="..\..\backend\src\Sds.Infrastructure\Sds.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Yalnızca örnek .xls yazmak için. 2.8+ ek bir EULA kabulü istediğinden Apache-2.0 lisanslı 2.7.x'te sabitlendi. -->
+    <PackageReference Include="NPOI" Version="2.7.6" />
+  </ItemGroup>
+
 </Project>

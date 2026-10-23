@@ -149,17 +149,40 @@ public class SinifListesiOkuyucuTestleri
     }
 
     [Fact]
-    public async Task Tekrarlanan_numara_hata_verir_ilk_kayit_kalir()
+    public async Task Ayni_numara_ve_ayni_ad_tek_kayit_sayilir_uyari_verilir()
     {
         using var dosya = ExcelYardimcisi.Olustur(
             ["Öğrenci No", "Adı Soyadı"],
             ["233301014", "Ahmet Yılmaz"],
-            ["233301014", "Ahmet Yılmaz"]);
+            ["233301015", "Ayşe Demir"],
+            ["233301014", "AHMET  YILMAZ"]);
 
         var sonuc = await _okuyucu.OkuAsync(dosya);
 
-        sonuc.Ogrenciler.Should().ContainSingle().Which.SatirNo.Should().Be(2);
-        sonuc.Hatalar.Should().ContainSingle().Which.Satir.Should().Be(3);
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.Ogrenciler.Select(o => o.SatirNo).Should().Equal(2, 3);
+        var uyari = sonuc.Uyarilar.Should().ContainSingle().Subject;
+        uyari.Satir.Should().Be(4);
+        uyari.Mesaj.Should().Contain("233301014").And.Contain("2. satır").And.Contain("tek kayıt");
+    }
+
+    [Fact]
+    public async Task Ayni_numara_farkli_adla_gecerse_cakisan_satirlarla_hata_verir()
+    {
+        using var dosya = ExcelYardimcisi.Olustur(
+            ["Öğrenci No", "Adı Soyadı"],
+            ["233301014", "Ahmet Yılmaz"],
+            ["233301015", "Ayşe Demir"],
+            ["233301014", "Mehmet Öz"]);
+
+        var sonuc = await _okuyucu.OkuAsync(dosya);
+
+        sonuc.Uyarilar.Should().BeEmpty();
+        var hata = sonuc.Hatalar.Should().ContainSingle().Subject;
+        hata.Satir.Should().Be(4);
+        hata.Mesaj.Should().Contain("233301014").And.Contain("2.").And.Contain("4.")
+            .And.Contain("Ahmet Yılmaz").And.Contain("Mehmet Öz");
+        sonuc.Ogrenciler.Select(o => o.OgrenciNo).Should().NotContain("233301014");
     }
 
     [Fact]

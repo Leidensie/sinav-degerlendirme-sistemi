@@ -42,6 +42,20 @@ public class OptikParserTestleri
     }
 
     [Fact]
+    public async Task Gereksinim_dokumanindaki_ornek_satir_varsayilan_ayarla_okunur()
+    {
+        // GEREKSINIMLER §7.1
+        var sonuc = await Ayristir("2333010141AHMET YILMAZ         AAAEEEABCDD");
+
+        var kayit = sonuc.Kayitlar.Should().ContainSingle().Subject;
+        kayit.OgrenciNo.Should().Be("233301014");
+        kayit.SinavTuru.Should().Be("1");
+        kayit.AdSoyad.Should().Be("AHMET YILMAZ");
+        kayit.Kitapcik.Should().Be("A");
+        kayit.Cevaplar.Should().Be("AAEEEABCDD");
+    }
+
+    [Fact]
     public async Task Alan_konumlari_ayardan_gelir_koda_gomulu_degildir()
     {
         // Kitapçık başta, numara 2–10, ad 12–25, cevaplar 30–34 (sonrası yok sayılır).
