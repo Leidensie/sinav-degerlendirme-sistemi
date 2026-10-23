@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { useDisariTiklama } from '@/components/ui/useDisariTiklama'
 import { useOturum } from '@/features/auth/useOturum'
 import { basHarfler } from '@/features/auth/yonlendirme'
 
@@ -8,19 +9,8 @@ export function KullaniciMenusu() {
   const [acik, setAcik] = useState(false)
   const kok = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!acik) return
-    const disariTiklama = (e: MouseEvent) => {
-      if (!kok.current?.contains(e.target as Node)) setAcik(false)
-    }
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAcik(false)
-    document.addEventListener('mousedown', disariTiklama)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mousedown', disariTiklama)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [acik])
+  const kapat = useCallback(() => setAcik(false), [])
+  useDisariTiklama(kok, acik, kapat)
 
   if (!kullanici) return null
 
