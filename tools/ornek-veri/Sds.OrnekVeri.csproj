@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Backend ile aynı derleme ayarları (net8.0, nullable, uyarılar hata). -->
+  <Import Project="..\..\backend\Directory.Build.props" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Sds.OrnekVeri</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\backend\src\Sds.Domain\Sds.Domain.csproj" />
+    <ProjectReference Include="..\..\backend\src\Sds.Infrastructure\Sds.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

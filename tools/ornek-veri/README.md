@@ -1,0 +1,38 @@
+# Örnek veri üretici (`tools/ornek-veri`)
+
+Gerçek okul dosyaları gelene kadar geliştirme ve testlerde kullanılan sahte veriyi üretir (GEREKSINIMLER §15).
+Adlar yaygın Türkçe ad/soyadlardan rastgele birleştirilir; gerçek kişilere ait değildir. Aynı tohum her zaman aynı dosyaları üretir.
+
+```bash
+cd tools/ornek-veri
+dotnet run -- uret                 # → tools/ornek-veri/cikti/ (git'e girmez)
+dotnet run -- uret --tohum 7 --cikti /tmp/veri
+```
+
+| Dosya | İçerik |
+|---|---|
+| `sinif-listesi.xlsx` | 110 öğrenci, OBİS benzeri başlık bloğu, Adı / Soyadı ayrı |
+| `sinif-listesi-sube-1.xlsx`, `-sube-2.xlsx` | Aynı öğrenciler iki şubede; farklı sütun düzenleri (tek "Adı Soyadı"; "No" = sıra no, numara sayı hücresi) |
+| `optik.txt` / `optik-utf8.txt` | Windows-1254 + CRLF / UTF-8 + LF; A/B kitapçık, 25 soru, 1 cevap anahtarı satırı, 2 numarası boş, 1 hatalı numara, 2 girmeyen |
+| `cevap-anahtari.txt` | A ve B anahtarları (yapıştırmaya hazır) ve B→A soru eşleştirmesi |
+| `proje-notlari.xlsx` | `OGRENCINO`, `ADSOYAD`, `SINAVNOTU`; 1 satır sınıf listesinde yok |
+| `acik-uclu-puanlar.xlsx` | S1..S10 + Toplam; 1 satırda toplam bilerek yanlış |
+| `acik-uclu-yalniz-puan.xlsx` | Yalnızca `PUAN` sütunu, girmeyenler "G" |
+| `gano.xlsx` | `OGRENCINO`, `GANO` |
+| `OZET.md` | Özel durumların satır numaraları ve beklenen eşleştirme sonucu |
+
+## Dosya okuyucularını denemek
+
+Sistemdeki okuyucuların aynısıyla bir dosyayı okuyup sonucu yazdırır (optik için varsayılan form ayarı kullanılır):
+
+```bash
+dotnet run -- oku optik cikti/optik.txt
+dotnet run -- oku sinif cikti/sinif-listesi-sube-2.xlsx
+dotnet run -- oku puan  cikti/acik-uclu-puanlar.xlsx
+dotnet run -- oku eknot cikti/proje-notlari.xlsx
+dotnet run -- oku gano  cikti/gano.xlsx
+dotnet run -- oku puan  cikti/sinif-listesi.xlsx --sutun 5   # değer sütunu bulunamazsa elle seçim
+```
+
+Hata varsa çıkış kodu 1'dir. Üretici, `backend/tests/Sds.UnitTests/OrnekVeri` testlerinde de kullanılır
+(üretilen dosyalar gerçek okuyucularla okunup özel durumların korunduğu doğrulanır).
