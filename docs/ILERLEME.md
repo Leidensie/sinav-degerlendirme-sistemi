@@ -112,6 +112,8 @@ sınıf listesi ve puan listesi okuyucular) + kapsamlı birim testleri.
 
 ## Aşama 2 – Örnek veri üretici + dosya okuyucular (`asama-2-dosya-okuyucular`)
 
+✅ Tamamlandı: PR #3 ile 2026-10-23'te main'e merge edildi (`ba05c97`), CI yeşil.
+
 ### Yapılanlar
 - **Domain**:
   - `Optik/OptikFormatAyari` + `AlanAraligi` (0 tabanlı, bitiş dahil). Varsayılan: no 0–8, sınav türü 9, ad 10–30, kitapçık 31, cevaplar 32'den satır sonuna.

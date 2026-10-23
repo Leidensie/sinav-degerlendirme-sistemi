@@ -1,11 +1,16 @@
 # Aşama 2 özeti – Örnek veri üretici + dosya okuyucular
 
-Branch: `asama-2-dosya-okuyucular`.
+Branch: `asama-2-dosya-okuyucular` → `main` (merge edildi).
 
 ## Teslim durumu
-_(PR / CI / merge sonucu aşağıda; merge sonrası güncellendi.)_
-
-<!-- TESLIM -->
+| Adım | Sonuç |
+|---|---|
+| Push | ✅ `origin/asama-2-dosya-okuyucular` |
+| PR | ✅ [#3](https://github.com/Leidensie/sinav-degerlendirme-sistemi/pull/3) |
+| CI (PR) | ✅ Backend (build + test) ve Frontend (lint + test + build) geçti |
+| Merge | ✅ 2026-10-23, merge commit `ba05c97` |
+| CI (main, merge sonrası) | ✅ [başarılı](https://github.com/Leidensie/sinav-degerlendirme-sistemi/actions/runs/39953407125) |
+| Yerel | `main`'e geçildi, güncel |
 
 ## Kontrol sonuçları (yerel)
 
