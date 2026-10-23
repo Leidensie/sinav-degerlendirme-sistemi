@@ -59,6 +59,8 @@ docker-compose.yml
 5. `[AÇIK]` işaretli konularda dokümandaki varsayılanla devam et ve ayarlanabilir yap; kullanıcıya sor, kendi kafana göre kural uydurma.
 6. Gizli bilgileri (JWT anahtarı, DB şifresi) commit'leme: `.env` kullan, `.env.example` commit'le.
 7. Push etmeden ve main'e merge etmeden önce kullanıcıya özet ver ve onay al.
+   **İstisna:** Aşama PR'ı merge edildikten sonra, **yalnızca `docs/` altındaki dosyaları** değiştiren commit'ler main'e onay sormadan push edilebilir
+   (örn. ILERLEME.md / ozet.md'ye teslim sonucu). `docs/` dışında tek bir dosya bile değişiyorsa (CLAUDE.md dahil) normal kural geçerlidir.
 8. Bir aşama bitince `docs/ILERLEME.md`'yi güncelle: yapılanlar, bilinen eksikler, sonraki adım.
 
 ## Komutlar
