@@ -6,8 +6,9 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 |---|---|
 | 0. Kurulum ve iskelet | ✅ Tamamlandı |
 | 1. Kimlik ve roller | ✅ Tamamlandı |
-| 2. Örnek veri üretici + dosya okuyucular | ⏳ Sırada |
-| 3–11 | — |
+| 2. Örnek veri üretici + dosya okuyucular | ✅ Tamamlandı |
+| 3. Dersler | ⏳ Sırada |
+| 4–11 | — |
 
 ---
 
@@ -106,3 +107,47 @@ Aşama 1 – Kimlik ve roller: `Kullanici` varlığı, ilk migration, JWT giriş
 ### Sonraki adım
 Aşama 2 – `tools/ornek-veri` sahte veri üretici ve dosya okuyucular (optik parser: ayardan konum, encoding algılama, boş numara;
 sınıf listesi ve puan listesi okuyucular) + kapsamlı birim testleri.
+
+---
+
+## Aşama 2 – Örnek veri üretici + dosya okuyucular (`asama-2-dosya-okuyucular`)
+
+### Yapılanlar
+- **Domain**:
+  - `Optik/OptikFormatAyari` + `AlanAraligi` (0 tabanlı, bitiş dahil). Varsayılan: no 0–8, sınav türü 9, ad 10–30, kitapçık 31, cevaplar 32'den satır sonuna.
+    `Dogrula()`: negatif başlangıç, ters aralık ve **çakışan alanlar** (cevap alanı dahil) reddedilir. `SabitSoruSayisi` (cevap bitişi verilmişse).
+  - `Optik/CevapKurali`: A–E geçerli, küçük harf büyür, diğer her şey (boşluk, `*` …) boş = `-`.
+  - `Ogrenciler/OgrenciNoKurali` (boş numara tespiti, geçici numara `BOS-01`, yalnız rakam kontrolü, baştaki sıfırlar korunur) ve `AdSoyadKurali`.
+- **Application** (sözleşmeler): `IOptikParser`, `ISinifListesiOkuyucu`, `IPuanListesiOkuyucu`; sonuçlar her zaman `Hatalar` / `Uyarilar`
+  listesi (`DosyaMesaji`: satır no + Türkçe mesaj) döner, bozuk dosyada istisna fırlatılmaz. `BaslikMetni` (Türkçe harf/noktalama sadeleştirme),
+  `BaslikEslemeAyari` (`[AÇIK]` OBİS başlık adları, öncelik sıralı), `PuanListesiSecenekleri` (`SinavPuani`, `EkNot`, `Gano` hazır ayarları).
+- **Infrastructure/Dosyalar** (DI'a kayıtlı):
+  - `OptikParser`: konumlar yalnızca verilen ayardan; önce kodlama çözülür, sonra karakter indisiyle kesilir. `MetinKodlamasi`: BOM (UTF-8/UTF-16) → katı UTF-8 → Windows-1254.
+    Boş satırlar atlanır (satır no dosyadaki gerçek satırdır), CRLF/LF/CR. Soru sayısı en uzun cevaptan önerilir, kısa satırlar `-` ile tamamlanır.
+    Kısa satır → satır numaralı hata (diğer satırlar okunur). Uyarılar: "N adet numarası boş kayıt tespit edildi ve otomatik olarak tanımlandı.",
+    geçersiz karakterli numara, aynı numara iki kez, boş kitapçık, boş ad. Cevap anahtarı satırı ayıklanmaz (hoca adım 2'de seçer).
+  - Excel okuma biçimden bağımsız: dosya imzasına göre `.xlsx` ClosedXML ile, eski `.xls` (Excel 97-2003) ExcelDataReader ile
+    ortak bir ara tabloya (`TabloSayfasi`) yüklenir; iki okuyucu da yalnızca bu tabloyla çalışır (sınıf listesi, puan listesi, ek not, GANO hepsi `.xls` okur).
+  - Tekrarlanan numara (`TekrarDenetimi`): ad da aynıysa (boşluk ve Türkçe büyük/küçük harf farkı yok sayılır, `AdSoyadKurali.AyniMi`) tek kayıt + uyarı;
+    ad farklıysa çakışan iki satır numarasıyla hata ve o numaralı kayıtların hiçbiri alınmaz. Puan listelerinde ad aynı ama değer farklıysa da hata.
+  - `SinifListesiOkuyucu`: tüm sayfalarda ilk 15 satırda başlık arar; "Öğrenci No/Numara(sı)" "No"dan önce gelir (OBİS'te "No" sıra numarası olabilir).
+    Ad + Soyad birleştirilir; boş satırlar ve altbilgi atlanır; sayı hücresindeki numara `000000000` biçimine göre sıfırla doldurulur, bilimsel gösterime dönmez; formül hücresinin değeri okunur.
+    Boş/geçersiz numara satır numaralı hata, adı boş öğrenci uyarı.
+  - `PuanListesiOkuyucu`: değer sütunu önce tam adla (`SINAVNOTU`, `PUAN`, `NOT`, `TOPLAM` …), yoksa başlığında `PUAN`/`NOT` geçen **tek** sütun; bulunamazsa ya da birden fazla aday varsa
+    `SutunSecimiGerekli` + `Sutunlar` döner, `DegerSutunu` ile tekrar okunur. Soru sütunları `S1..Sn`, `1..n`, `Soru 1` …; 1'den kesintisiz değilse hata.
+    Soru puanı varsa puan = soru toplamı, dosyadaki toplam uyuşmazsa uyarı. "72,5" ve "72.5" kabul; boş, `G`, `Girmedi`, `-` = girmedi (`null`). Aralık dışı (GANO 0–4, negatif) hata.
+- **`tools/ornek-veri`** (`Sds.OrnekVeri`, çözüme ekli, CI'de derlenir): tohumlu sahte veri üretici + `oku` komutu (README'de).
+  Eski biçim `sinif-listesi-eski.xls` de üretilir (NPOI; 2.8+ ek EULA istediği için Apache-2.0 lisanslı 2.7.6'da sabit, yalnızca bu araçta kullanılır). Üretilen dosyalar ve özel durumlar için `tools/ornek-veri/README.md`, çıktıdaki `OZET.md`.
+- GEREKSINIMLER §7.1'deki örnek optik satırı varsayılan ayara uyacak şekilde düzeltildi (`2333010141AHMET YILMAZ         AAAEEEABCDD...`), bir testle bağlandı.
+- **Testler**: birim testi 50 → 176 (domain kuralları, parser, kodlamalar, iki okuyucu, üreticinin dosyalarının gerçek okuyucularla gidiş-dönüşü). Entegrasyon 11 (değişmedi).
+
+### Bilinen eksikler / notlar
+- Optik format ayarı henüz veritabanında değil: okuyucular ayarı parametre olarak alıyor; `SistemAyari` tablosu ve yükleme ucu Aşama 4'te, yönetim sayfası Aşama 10'da.
+- Henüz API ucu ve arayüz yok (dosya yükleme Aşama 4'te). Elle deneme `tools/ornek-veri` içindeki `oku` komutuyla.
+- `[AÇIK]` OBİS başlık adları `BaslikEslemeAyari.Varsayilan`'da; gerçek dosya gelince güncellenecek.
+- Girmedi işaretleri (`G`, `GR`, `GM`, `Girmedi`, `-`) varsayımdır (kullanıcı şimdilik uygun buldu).
+- `.xls`'te formüllü hücrelerin yalnızca kayıtlı (önbellek) değeri okunur; `.xlsx`'te ClosedXML formülü yeniden hesaplar.
+- Optik dosyasındaki tekrarlanan numara yalnızca uyarıdır (liste kuralı optik için uygulanmadı; eşleştirme adımında ele alınacak).
+
+### Sonraki adım
+Aşama 3 – Dersler: akademik yıl/dönem, ders panosu, yeni ders, ders sayfası (4 kart), `DersErisimHandler`.

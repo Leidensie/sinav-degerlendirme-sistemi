@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\Sds.Domain\Sds.Domain.csproj" />
     <ProjectReference Include="..\..\src\Sds.Application\Sds.Application.csproj" />
     <ProjectReference Include="..\..\src\Sds.Infrastructure\Sds.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\tools\ornek-veri\Sds.OrnekVeri.csproj" />
   </ItemGroup>
 
 </Project>

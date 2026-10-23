@@ -80,13 +80,14 @@ Sihirbazın durumu sunucuda taslak olarak saklanır; sayfa yenilense de kaybolma
 - **Numarası boş optik kayıtları** tespit edilir ve geçici numara verilir (bildirim: "2 adet numarası boş kayıt tespit edildi ve otomatik olarak tanımlandı"). Bunlar eşleştirme adımında elle eşleştirilir.
 
 #### Optik .txt formatı
-Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | AD SOYAD | boşluk | KİTAPÇIK | CEVAPLAR`, örn.:
+Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD SOYAD | KİTAPÇIK | CEVAPLAR` (aralarında ayraç yok), örn.:
 ```
-233301014AHMET YILMAZ         A AAEEEABCDD...
+2333010141AHMET YILMAZ         AAAEEEABCDD...
 ```
+(0–8 `233301014`, 9 `1`, 10–30 `AHMET YILMAZ` + boşluklar (21 karakter), 31 kitapçık `A`, 32'den itibaren cevaplar `AAEEEABCDD...`.)
 - Alanların yeri **kodda sabit değildir**; admin'in "Optik Form Ayarları"ndan okunur (0 tabanlı, bitiş dahil):
   öğrenci no, ad soyad, kitapçık türü, sınav türü (opsiyonel), cevapların başlangıç indisi (ve opsiyonel bitiş).
-- Varsayılan ayar (değiştirilebilir): no 0–8, ad 10–30, kitapçık 31–31, sınav türü 9–9, cevaplar 32'den satır sonuna.
+- Varsayılan ayar (değiştirilebilir, karar verildi): no 0–8, sınav türü 9–9, ad 10–30, kitapçık 31–31, cevaplar 32'den satır sonuna.
 - **Karakter kodlaması** otomatik algılanır: UTF-8 (BOM'lu/BOM'suz) ve Windows-1254 (Türkçe). Ç, Ğ, İ, Ö, Ş, Ü doğru okunmalı.
 - Cevap karakterleri: A–E geçerli. Boşluk, `*` ve diğer karakterler boş/geçersiz sayılır (puan 0). Küçük harf büyüğe çevrilir.
 - **Cevap anahtarı satırı**: Hocalar bazen cevap anahtarını da bu dosyaya bir satır olarak koyar. Bu satır öğrenci olarak sayılmamalıdır.
@@ -97,6 +98,9 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | AD SOYAD | boşluk
 #### Sınıf listesi .xlsx (OBİS çıktısı)
 - En azından öğrenci no ve ad soyad sütunları. Başlık satırı otomatik bulunur (ilk 15 satırda "No"/"Numara" ve "Ad"/"Adı Soyadı" içeren satır).
 - Ad ve soyad ayrı sütunlardaysa birleştirilir. Boş satırlar atlanır. Numaralar metin olarak tutulur (baştaki sıfırlar korunur).
+- Hem .xlsx hem eski .xls (Excel 97-2003) okunur (sınıf listesi, puan listesi, ek not ve GANO dosyaları).
+- Aynı numara iki kez geçerse: ad da aynıysa tek kayıt sayılır ve uyarı verilir; ad farklıysa çakışan satır numaralarıyla hata verilir ve o numaralı kayıtlar alınmaz (karar verildi).
+  Puan listelerinde ad aynı ama değer farklıysa da hata verilir.
 - `[AÇIK]` Gerçek OBİS dosyası gelince başlık eşleme kuralları güncellenecek.
 
 ### 7.2 Adım 2 – Cevap anahtarı
