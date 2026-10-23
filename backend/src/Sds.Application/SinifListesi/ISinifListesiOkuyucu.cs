@@ -1,4 +1,4 @@
-using Sds.Application.Ortak;
+using Sds.Domain;
 
 namespace Sds.Application.SinifListesi;
 

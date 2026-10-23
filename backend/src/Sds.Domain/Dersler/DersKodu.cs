@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Sds.Domain.Dersler;
@@ -15,22 +14,7 @@ public static partial class DersKodu
     public static string Normallestir(string? kod)
     {
         var sade = Bosluklar().Replace(kod?.Trim() ?? string.Empty, " ");
-        var sb = new StringBuilder(sade.Length);
-        foreach (var c in sade)
-        {
-            sb.Append(c switch
-            {
-                'ı' or 'i' or 'İ' or 'I' => 'I',
-                'ş' or 'Ş' => 'S',
-                'ğ' or 'Ğ' => 'G',
-                'ü' or 'Ü' => 'U',
-                'ö' or 'Ö' => 'O',
-                'ç' or 'Ç' => 'C',
-                _ => char.ToUpperInvariant(c),
-            });
-        }
-
-        return sb.ToString();
+        return TurkceMetin.AsciiBuyukHarf(sade);
     }
 
     /// <summary>Normalleştirilmiş kodu döner; geçersizse <see cref="IsKuraliHatasi"/>.</summary>

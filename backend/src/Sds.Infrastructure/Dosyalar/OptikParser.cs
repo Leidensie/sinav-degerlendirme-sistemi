@@ -1,5 +1,4 @@
 using Sds.Application.Optik;
-using Sds.Application.Ortak;
 using Sds.Domain;
 using Sds.Domain.Ogrenciler;
 using Sds.Domain.Optik;
@@ -32,6 +31,7 @@ public class OptikParser : IOptikParser
     {
         var hatalar = new List<DosyaMesaji>();
         var uyarilar = new List<DosyaMesaji>();
+        var hataliSatirlar = new List<HataliOptikSatiri>();
         var hamKayitlar = new List<(int SatirNo, string No, string Ad, string Kitapcik, string? Tur, string Cevap)>();
 
         var satirlar = metin.Split(SatirSonlari, StringSplitOptions.None);
@@ -46,9 +46,10 @@ public class OptikParser : IOptikParser
             var satirNo = i + 1;
             if (satir.Length <= ayar.CevapBaslangic)
             {
-                hatalar.Add(new DosyaMesaji(satirNo,
-                    $"Satır çok kısa ({satir.Length} karakter); cevaplar {ayar.CevapBaslangic + 1}. karakterden başlamalı. " +
-                    "Optik form ayarlarını kontrol edin."));
+                var mesaj = $"Satır çok kısa ({satir.Length} karakter); cevaplar {ayar.CevapBaslangic + 1}. karakterden başlamalı. " +
+                    "Optik form ayarlarını kontrol edin.";
+                hatalar.Add(new DosyaMesaji(satirNo, mesaj));
+                hataliSatirlar.Add(HataliSatir(satirNo, satir, ayar, mesaj));
                 continue;
             }
 
@@ -72,7 +73,7 @@ public class OptikParser : IOptikParser
                 hatalar.Add(new DosyaMesaji(null, "Dosyada okunabilir satır yok."));
             }
 
-            return new OptikOkumaSonucu(kodlama, ayar.SabitSoruSayisi ?? 0, [], hatalar, uyarilar);
+            return new OptikOkumaSonucu(kodlama, ayar.SabitSoruSayisi ?? 0, [], hatalar, uyarilar, hataliSatirlar);
         }
 
         var soruSayisi = ayar.SabitSoruSayisi ?? hamKayitlar.Max(k => k.Cevap.Length);
@@ -132,7 +133,15 @@ public class OptikParser : IOptikParser
                 $"{bosSayisi} adet numarası boş kayıt tespit edildi ve otomatik olarak tanımlandı."));
         }
 
-        return new OptikOkumaSonucu(kodlama, soruSayisi, kayitlar, hatalar, uyarilar);
+        return new OptikOkumaSonucu(kodlama, soruSayisi, kayitlar, hatalar, uyarilar, hataliSatirlar);
+    }
+
+    /// <summary>Okunamayan satırdan numara (yalnızca geçerliyse) ve ad alınabildiği kadar alınır.</summary>
+    private static HataliOptikSatiri HataliSatir(int satirNo, string satir, OptikFormatAyari ayar, string mesaj)
+    {
+        var no = OgrenciNoKurali.Normallestir(Alan(satir, ayar.OgrenciNo));
+        var ad = AdSoyadKurali.Normallestir(Alan(satir, ayar.AdSoyad));
+        return new HataliOptikSatiri(satirNo, OgrenciNoKurali.GecerliMi(no) ? no : null, ad.Length == 0 ? null : ad, mesaj);
     }
 
     /// <summary>Satır alanın sonuna ulaşmıyorsa eldeki kısmı döner (eksik kısım boş sayılır).</summary>

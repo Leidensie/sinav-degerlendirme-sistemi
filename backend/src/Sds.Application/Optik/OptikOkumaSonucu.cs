@@ -1,4 +1,5 @@
-using Sds.Application.Ortak;
+using Sds.Domain;
+using Sds.Domain.Optik;
 
 namespace Sds.Application.Optik;
 
@@ -18,12 +19,14 @@ public record OptikKaydi(
 
 /// <param name="Kodlama">Algılanan karakter kodlaması (örn. "UTF-8", "Windows-1254").</param>
 /// <param name="SoruSayisi">Cevap alanı uzunluğu: ayarda bitiş varsa o, yoksa en uzun cevap dizisi (adım 2'de önerilir).</param>
+/// <param name="HataliSatirlar">Okunamayan satırlar (her biri <paramref name="Hatalar"/>'da da vardır); okunabildiyse numara ve adla.</param>
 public record OptikOkumaSonucu(
     string Kodlama,
     int SoruSayisi,
     IReadOnlyList<OptikKaydi> Kayitlar,
     IReadOnlyList<DosyaMesaji> Hatalar,
-    IReadOnlyList<DosyaMesaji> Uyarilar)
+    IReadOnlyList<DosyaMesaji> Uyarilar,
+    IReadOnlyList<HataliOptikSatiri> HataliSatirlar)
 {
     public int BosNumaraSayisi => Kayitlar.Count(k => k.NumaraBos);
 }
