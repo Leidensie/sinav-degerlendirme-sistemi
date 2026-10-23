@@ -6,6 +6,8 @@ export type Oturum = {
   /** Saklı token doğrulanıyor (sayfa yenilendiğinde). */
   yukleniyor: boolean
   oturumAc: (yanit: GirisYaniti) => void
+  /** Kullanıcı "Çıkış Yap" dedi. Oturumun süresi dolduğunda ya da token geçersizleştiğinde false kalır. */
+  elleCikildi: boolean
   cikisYap: () => void
 }
 
