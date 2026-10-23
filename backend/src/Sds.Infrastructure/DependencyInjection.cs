@@ -3,8 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sds.Application.Auth;
 using Sds.Application.Kullanicilar;
+using Sds.Application.Optik;
 using Sds.Application.Ortak;
+using Sds.Application.PuanListesi;
+using Sds.Application.SinifListesi;
 using Sds.Infrastructure.Depolar;
+using Sds.Infrastructure.Dosyalar;
 using Sds.Infrastructure.Kimlik;
 using Sds.Infrastructure.Veritabani;
 
@@ -28,6 +32,10 @@ public static class DependencyInjection
         services.AddScoped<ISifreTalebiDeposu, SifreTalebiDeposu>();
         services.AddScoped<IGirisDenemesiDeposu, GirisDenemesiDeposu>();
         services.AddSingleton<ISifreHasher, SifreHasher>();
+
+        services.AddSingleton<IOptikParser, OptikParser>();
+        services.AddSingleton<ISinifListesiOkuyucu>(_ => new SinifListesiOkuyucu());
+        services.AddSingleton<IPuanListesiOkuyucu, PuanListesiOkuyucu>();
 
         return services;
     }
