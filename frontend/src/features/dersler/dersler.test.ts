@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sinavTuruYolu, yoldanSinavFormati, yoldanSinavTuru } from './etiketler'
 import {
+  BOS_YENI_DERS_FORMU,
   dersDuzenleFormu,
   dersDuzenleSemasi,
   dersGuncelleIstegi,
@@ -26,6 +27,12 @@ describe('yeniDersSemasi', () => {
     expect(yeniDersSemasi.parse(form({ kod: '  bil   301 ' })).kod).toBe('BIL 301')
     for (const kod of ['bil301', 'BİL301', 'BIL301', 'bıl301']) expect(dersKoduSadele(kod)).toBe('BIL301')
     expect(dersKoduSadele('şğüöçı-ŞĞÜÖÇİ')).toBe('SGUOCI-SGUOCI')
+  })
+
+  it('yeni ders formu tamamen boş başlar; dönem seçilmeden gönderilemez', () => {
+    expect(Object.values(BOS_YENI_DERS_FORMU).every((d) => d === '')).toBe(true)
+    const mesajlar = yeniDersSemasi.safeParse(BOS_YENI_DERS_FORMU).error?.issues.map((i) => i.message)
+    expect(mesajlar).toEqual(expect.arrayContaining(['Ders kodu giriniz.', 'Ders adı giriniz.', 'Dönem seçiniz.']))
   })
 
   it('yalnızca rakamdan oluşan kodu kabul eder', () => {

@@ -21,7 +21,7 @@ export function DersPanosuSayfasi() {
   if (yillar.isPending) return <SayfaYukleniyor metin="Dersler yükleniyor..." />
   if (yillar.isError) return <Uyari tur="hata">{yillar.error.message}</Uyari>
 
-  const { guncelYil, guncelDonem } = yillar.data
+  const { guncelYil } = yillar.data
   const yil = seciliYil ?? guncelYil
 
   return (
@@ -86,12 +86,7 @@ export function DersPanosuSayfasi() {
         ))
       )}
 
-      <YeniDersModali
-        acik={modalAcik}
-        kapat={() => setModalAcik(false)}
-        yil={yil}
-        varsayilanDonem={yil === guncelYil ? guncelDonem : 'Guz'}
-      />
+      <YeniDersModali acik={modalAcik} kapat={() => setModalAcik(false)} yil={yil} />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { DersGuncelleIstegi, DersOlusturIstegi, DersOzeti } from './types'
+import type { Donem, DersGuncelleIstegi, DersOlusturIstegi, DersOzeti } from './types'
 
 /** Sunucudaki DersKodu / Ders kurallarıyla aynı (asıl kontrol sunucuda). */
 export const DERS_KODU_EN_KISA = 2
@@ -34,7 +34,11 @@ export const yeniDersSemasi = z.object({
     .trim()
     .min(1, 'Ders adı giriniz.')
     .max(DERS_ADI_EN_UZUN, `Ders adı en fazla ${DERS_ADI_EN_UZUN} karakter olabilir.`),
-  donem: z.enum(['Guz', 'Bahar']),
+  /** Boş başlar; seçilmesi zorunlu. */
+  donem: z
+    .enum(['', 'Guz', 'Bahar'])
+    .refine((d) => d !== '', 'Dönem seçiniz.')
+    .transform((d) => d as Donem),
   /** Boş = belirtilmedi. */
   ogretimTuru: z.enum(['', 'NormalOgretim', 'IkinciOgretim', 'NormalVeIkinciOgretim']),
   sinif: z.enum(['', '1', '2', '3', '4', '5', '6']),
@@ -45,6 +49,9 @@ export const dersDuzenleSemasi = yeniDersSemasi.pick({ ad: true, ogretimTuru: tr
 
 export type YeniDersFormuGirdisi = z.input<typeof yeniDersSemasi>
 export type YeniDersFormu = z.output<typeof yeniDersSemasi>
+
+/** Yeni Ders Ekle penceresi her açılışta bu boş değerlerle başlar (önceki giriş ve varsayılan seçim yok). */
+export const BOS_YENI_DERS_FORMU: YeniDersFormuGirdisi = { kod: '', ad: '', donem: '', ogretimTuru: '', sinif: '' }
 
 export function dersIstegi(form: YeniDersFormu, yil: string): DersOlusturIstegi {
   return {

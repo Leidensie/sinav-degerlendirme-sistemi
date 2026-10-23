@@ -183,7 +183,8 @@ Aşama 3 – Dersler: akademik yıl/dönem, ders panosu, yeni ders, ders sayfas�
     ders erişim kontrolünün yapıldığı tek yer. Başkasının dersi ve olmayan ders aynı şekilde 403 (dersin varlığı belli olmaz). Sınav uçları Aşama 4'te aynı handler'ı kullanacak.
 - **Frontend**:
   - **Ders panosu** (`/dersler`): akademik yıl seçici (adres çubuğunda `?yil=`, güncel yıl varsayılan, geçmiş yılda bilgi kutusu), Güz/Bahar bölümlerinde ders kartları
-    (kod, ad, NÖ+İÖ / sınıf etiketleri), boş durum, **Yeni Ders Ekle** penceresi (kod, ad, dönem, öğretim türü, sınıf; Zod doğrulaması, sunucu hatası pencerede).
+    (kod, ad, NÖ+İÖ / sınıf etiketleri), boş durum, **Yeni Ders Ekle** penceresi (kod, ad, dönem, öğretim türü, sınıf; her açılışta tamamen boş, örnek metin ve varsayılan seçim yok,
+    dönem seçimi zorunlu; Zod doğrulaması, sunucu hatası pencerede).
   - **Ders sayfası** (`/dersler/:dersId`): breadcrumb, başlık (yıl/dönem/öğretim türü/sınıf/eğitmenler), **Dersi Düzenle** (kod ve dönem salt okunur) ve
     **Dersi Sil** (onay penceresi; sınav kaydı varsa düğme pasif, silinince dersin yılındaki panoya dönülür), 4 kart: Vize, Final, Bütünleme (⋮ menü: Yeni Sınav Girişi,
     Sınavı Düzenle, Analiz; sınav yokken son ikisi pasif ve nedeni yazılı) ve Dönem Değerlendirme (kapalı, nedeni yazılı). Yeni Sınav Girişi önce
@@ -193,7 +194,7 @@ Aşama 3 – Dersler: akademik yıl/dönem, ders panosu, yeni ders, ders sayfas�
   - Düzeltme (Aşama 1'den): elle "Çıkış Yap"tan sonra aynı sekmede giren başka kullanıcı öncekinin son sayfasına yönlenmiyor (oturum süresi dolunca dönüş korunuyor).
 - **Testler**: birim 176 → 249 (akademik yıl/takvim, ASCII ders kodu, ders/eğitmen, düzenleme, silme kuralı, dönem değerlendirme kuralı, ders servisi), entegrasyon 11 → 21
   (ders uçları, yetki, tekrar eden kod, Türkçe/ASCII aynı kod, düzenleme, silme, başkasının düzenleyememesi/silememesi, geçersiz istek, yıl seçici),
-  Vitest 4 → 12 (form şemaları, ASCII kod, dönem gruplama, yıl seçenekleri, sınav türü yolları). `DersKoduAscii` migration'ı çakışan kodlu örnek veride elle denendi.
+  Vitest 4 → 13 (form şemaları, boş başlayan yeni ders formu, ASCII kod, dönem gruplama, yıl seçenekleri, sınav türü yolları). `DersKoduAscii` migration'ı çakışan kodlu örnek veride elle denendi.
   Arayüz ayrıca Playwright ile ayrı bir `sds_e2e` veritabanında uçtan uca denendi (iş bitince silindi).
 
 ### Bilinen eksikler / notlar

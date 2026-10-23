@@ -68,8 +68,8 @@ export function DersDuzenleModali({ ders, acik, kapat }: { ders: DersDetay; acik
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <FormAlani etiket="Dönem" value={`${ders.yil} ${donemAdi[ders.donem]}`} readOnly disabled />
-          <SecimAlani etiket="Öğretim Türü" secenekler={ogretimTuruSecenekleri} {...register('ogretimTuru')} />
-          <SecimAlani etiket="Sınıf" secenekler={sinifSecenekleri} {...register('sinif')} />
+          <SecimAlani etiket="Öğretim Türü" secenekler={ogretimTuruSecenekleri('Belirtilmedi')} {...register('ogretimTuru')} />
+          <SecimAlani etiket="Sınıf" secenekler={sinifSecenekleri('Belirtilmedi')} {...register('sinif')} />
         </div>
         <p className="text-xs text-gray-500">Ders kodu ve dönemi değiştirilemez.</p>
       </form>

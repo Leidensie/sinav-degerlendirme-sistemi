@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
 import { FormAlani } from '@/components/ui/FormAlani'
@@ -8,17 +9,15 @@ import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
 import { useDersOlustur } from './api'
 import { donemSecenekleri, ogretimTuruSecenekleri, sinifSecenekleri } from './secenekler'
-import { dersIstegi, yeniDersSemasi, type YeniDersFormu, type YeniDersFormuGirdisi } from './semalar'
-import type { Donem } from './types'
+import { BOS_YENI_DERS_FORMU, dersIstegi, yeniDersSemasi, type YeniDersFormu, type YeniDersFormuGirdisi } from './semalar'
 
 type Props = {
   acik: boolean
   kapat: () => void
   yil: string
-  varsayilanDonem: Donem
 }
 
-export function YeniDersModali({ acik, kapat, yil, varsayilanDonem }: Props) {
+export function YeniDersModali({ acik, kapat, yil }: Props) {
   const olustur = useDersOlustur()
   const toast = useToast()
   const {
@@ -28,12 +27,21 @@ export function YeniDersModali({ acik, kapat, yil, varsayilanDonem }: Props) {
     formState: { errors },
   } = useForm<YeniDersFormuGirdisi, unknown, YeniDersFormu>({
     resolver: zodResolver(yeniDersSemasi),
-    values: { kod: '', ad: '', donem: varsayilanDonem, ogretimTuru: '', sinif: '' },
+    defaultValues: BOS_YENI_DERS_FORMU,
   })
+  const { reset: hatayiTemizle } = olustur
+
+  // Her açılışta tamamen boş başla: önceki giriş, doğrulama mesajları ve sunucu hatası kalmasın.
+  useEffect(() => {
+    if (acik) {
+      reset(BOS_YENI_DERS_FORMU)
+      hatayiTemizle()
+    }
+  }, [acik, reset, hatayiTemizle])
 
   const kapatVeTemizle = () => {
-    reset()
-    olustur.reset()
+    reset(BOS_YENI_DERS_FORMU)
+    hatayiTemizle()
     kapat()
   }
 
@@ -65,10 +73,9 @@ export function YeniDersModali({ acik, kapat, yil, varsayilanDonem }: Props) {
       <form id="yeni-ders-formu" onSubmit={gonder} noValidate className="space-y-4">
         {olustur.isError && <Uyari tur="hata">{olustur.error.message}</Uyari>}
         <div className="grid gap-4 sm:grid-cols-3">
-          <FormAlani etiket="Ders Kodu" placeholder="BİL301" autoComplete="off" hata={errors.kod?.message} {...register('kod')} />
+          <FormAlani etiket="Ders Kodu" autoComplete="off" hata={errors.kod?.message} {...register('kod')} />
           <FormAlani
             etiket="Ders Adı"
-            placeholder="Veri Yapıları"
             autoComplete="off"
             className="sm:col-span-2"
             hata={errors.ad?.message}
@@ -76,9 +83,9 @@ export function YeniDersModali({ acik, kapat, yil, varsayilanDonem }: Props) {
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <SecimAlani etiket="Dönem" secenekler={donemSecenekleri} {...register('donem')} />
-          <SecimAlani etiket="Öğretim Türü" secenekler={ogretimTuruSecenekleri} {...register('ogretimTuru')} />
-          <SecimAlani etiket="Sınıf" secenekler={sinifSecenekleri} {...register('sinif')} />
+          <SecimAlani etiket="Dönem" secenekler={donemSecenekleri} hata={errors.donem?.message} {...register('donem')} />
+          <SecimAlani etiket="Öğretim Türü" secenekler={ogretimTuruSecenekleri('')} {...register('ogretimTuru')} />
+          <SecimAlani etiket="Sınıf" secenekler={sinifSecenekleri('')} {...register('sinif')} />
         </div>
         <p className="text-xs text-gray-500">
           Ders <strong>{yil}</strong> akademik yılına eklenir (üstteki yıl seçiciden değiştirebilirsiniz). Dersi ekleyen siz

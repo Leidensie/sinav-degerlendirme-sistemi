@@ -10,7 +10,7 @@ Branch: `asama-3-dersler` (yerel, push edilmedi, **merge onayınızı bekliyor**
 | `dotnet test` (birim) | ✅ 249/249 (önceki 176 + 73 yeni) |
 | `dotnet test` (entegrasyon, Testcontainers) | ✅ 21/21 (önceki 11 + 10 yeni) |
 | `npm run lint` | ✅ temiz |
-| `npm test` (Vitest) | ✅ 12/12 (önceki 4 + 8 yeni) |
+| `npm test` (Vitest) | ✅ 13/13 (önceki 4 + 9 yeni) |
 | `npm run build` | ✅ |
 | Playwright uçtan uca (ayrı `sds_e2e` veritabanı, sonra silindi) | ✅ pano, yeni ders, tekrar eden kod, geçmiş yıl, ders sayfası, menü, format seçimi, başka hocanın erişimi, yalnız admin, mobil görünüm; 2. turda ASCII kod, rakamlı kod, düzenleme, silme (3 kez) |
 | `DersKoduAscii` migration'ı (geçici veritabanı, çakışan örnek veri) | ✅ `BİL301`/`BIL301` aynı dönemde çakışıyor → ikisi de olduğu gibi kaldı; `ÇEV 101` → `CEV 101`, diğer dönemdeki `BİL301` → `BIL301` |
@@ -25,6 +25,7 @@ Branch: `asama-3-dersler` (yerel, push edilmedi, **merge onayınızı bekliyor**
 7. `feat(dersler)`: ders düzenleme ve silme pencereleri, ASCII ders kodu (frontend)
 8. `fix(dersler)`: silinen ders panoya dönüşte bir an görünmüyor
 9. `docs`: 2. tur değişiklikleri
+10. `fix(dersler)`: Yeni Ders Ekle penceresi her açılışta boş başlıyor
 
 ## Yapılanlar (kısa)
 - **Akademik yıl/dönem**: `2026-2027` + Güz/Bahar. Güncel yıl ve dönem bugünün tarihinden (Türkiye saati) hesaplanıyor. Dönem kaydı ilk ders eklenirken oluşuyor.
@@ -50,6 +51,11 @@ Branch: `asama-3-dersler` (yerel, push edilmedi, **merge onayınızı bekliyor**
   Sınav varlığı Aşama 4'te geleceği için kural `IDersSinavSorgusu` arkasında; şimdilik her ders "sınavsız" sayılıyor, kural birim testlerinde sahte sınav verisiyle doğrulanıyor.
 - Düzenleme ve silme de `DersErisimHandler`'dan geçiyor: başka öğretim üyesi 403 alır.
 
+## 3. turda değişen
+- Yeni Ders Ekle penceresi her açılışta tamamen boş: örnek (placeholder) metin yok, Dönem de önceden seçili değil (artık seçilmesi zorunlu, "Dönem seçiniz.").
+  Öğretim Türü ve Sınıf da boş görünür (boş = belirtilmedi). Pencere hangi yolla kapanırsa kapansın (Vazgeç, ✕, Esc, dışarı tıklama, başarılı kayıt) ve her açılışta form sıfırlanır.
+  Dersi Düzenle penceresinde boş seçenek "Belirtilmedi" yazmaya devam ediyor.
+
 ## Bilinen eksikler
 - Ders kodu ve dönemi değiştirilemez (yanlışsa ders silinip yeniden açılır).
 - Silme dersin herhangi bir eğitmenine açık.
@@ -68,14 +74,15 @@ cd frontend && npm run dev                          # http://localhost:5173
 | # | Adım | Beklenen |
 |---|---|---|
 | 1 | `hoca@selcuk.edu.tr` / `hoca10003*` ile giriş | `/dersler`; yıl seçicide `2026-2027 (güncel)`; "2026-2027 akademik yılında dersiniz yok." |
-| 2 | **+ Yeni Ders Ekle** → boşken **Dersi Ekle** | "Ders kodu giriniz.", "Ders adı giriniz." |
-| 3 | Kod `bil301`, ad `Veri Yapıları`, Öğretim Türü `NÖ + İÖ`, Sınıf `3` → Dersi Ekle | Toast "BIL301 – Veri Yapıları dersi eklendi"; Güz Dönemi altında kart, `NÖ+İÖ` ve `3. Sınıf` etiketleri |
+| 2 | **+ Yeni Ders Ekle** → boşken **Dersi Ekle** | Pencere tamamen boş açılır (örnek metin ve varsayılan seçim yok); "Ders kodu giriniz.", "Ders adı giriniz.", "Dönem seçiniz." |
+| 2b | Alanları doldur → Vazgeç / ✕ / Esc / dışarı tıkla → tekrar aç | Her seferinde tüm alanlar boş, hata mesajı yok |
+| 3 | Kod `bil301`, ad `Veri Yapıları`, Dönem `Güz`, Öğretim Türü `NÖ + İÖ`, Sınıf `3` → Dersi Ekle | Toast "BIL301 – Veri Yapıları dersi eklendi"; Güz Dönemi altında kart, `NÖ+İÖ` ve `3. Sınıf` etiketleri |
 | 4 | Tekrar Yeni Ders: kod `BİL301` (Türkçe İ ile), ad `Deneme` | Pencerede hata: "2026-2027 Güz döneminde BIL301 kodlu bir ders zaten var. …" (aynı kod sayıldı) |
 | 4b | Kod `3301258`, ad `Rakamlı Ders` | Ders eklenir (yalnız rakamlı kod geçerli) |
 | 5 | Kod `BIL_301` | "Ders kodu yalnızca harf, rakam, boşluk ve "-" içerebilir." |
 | 6 | Kod `MAT102`, ad `Lineer Cebir`, Dönem `Bahar` | Bahar Dönemi altında kart |
 | 7 | Yıl seçicide `2024-2025` | Adres `?yil=2024-2025`; "Geçmiş bir akademik yılı (2024-2025) görüntülüyorsunuz."; ders yok |
-| 8 | Bu yılda Yeni Ders (`BIL301`) | Dönem varsayılanı Güz; ders eklenir (yıl farklı olduğu için tekrar hatası çıkmaz) |
+| 8 | Bu yılda Yeni Ders (`BIL301`, Dönem `Güz`) | Ders eklenir (yıl farklı olduğu için tekrar hatası çıkmaz) |
 | 9 | Adres çubuğuna `localhost:5173/dersler?yil=2015-2016` yaz, bir ders ekle, sonra seçiciden güncel yıla dön ve F5 | Seçicide `2015-2016` de listelenir (dersiniz olan eski yıl); seçip o dersi görebilirsiniz |
 | 10 | `BIL301` kartına tıkla | Breadcrumb "Sınav Değerlendirme Sistemi › BIL301 – Veri Yapıları"; "2026-2027 Güz Dönemi · NÖ+İÖ · 3. Sınıf"; eğitmen adı; 4 kart |
 | 11 | Dönem Değerlendirme kartı | "Kapalı" rozeti, "…Vize + Final ya da Vize + Bütünleme." açıklaması, düğme pasif |
