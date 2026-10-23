@@ -29,6 +29,41 @@ public class Ders
     /// <summary>Yeni ders; oluşturan kişi dersin eğitmeni olur.</summary>
     public Ders(string kod, string ad, Guid akademikDonemId, OgretimTuru? ogretimTuru, int? sinif, Guid olusturanId, DateTimeOffset zaman)
     {
+        Ad = AdDogrula(ad);
+        BilgileriDogrula(ogretimTuru, sinif);
+
+        Id = Guid.NewGuid();
+        Kod = DersKodu.Dogrula(kod);
+        AkademikDonemId = akademikDonemId;
+        OgretimTuru = ogretimTuru;
+        Sinif = sinif;
+        OlusturanId = olusturanId;
+        OlusturmaTarihi = zaman;
+        EgitmenEkle(olusturanId);
+    }
+
+    /// <summary>Ad, öğretim türü ve sınıf düzenlenebilir; kod ve akademik dönem değişmez.</summary>
+    public void Guncelle(string ad, OgretimTuru? ogretimTuru, int? sinif)
+    {
+        var yeniAd = AdDogrula(ad);
+        BilgileriDogrula(ogretimTuru, sinif);
+        Ad = yeniAd;
+        OgretimTuru = ogretimTuru;
+        Sinif = sinif;
+    }
+
+    public bool EgitmenMi(Guid kullaniciId) => _egitmenler.Any(e => e.KullaniciId == kullaniciId);
+
+    public void EgitmenEkle(Guid kullaniciId)
+    {
+        if (!EgitmenMi(kullaniciId))
+        {
+            _egitmenler.Add(new DersEgitmen(Id, kullaniciId));
+        }
+    }
+
+    private static string AdDogrula(string? ad)
+    {
         var temizAd = ad?.Trim() ?? string.Empty;
         if (temizAd.Length == 0)
         {
@@ -40,6 +75,11 @@ public class Ders
             throw new IsKuraliHatasi($"Ders adı en fazla {AdEnUzun} karakter olabilir.");
         }
 
+        return temizAd;
+    }
+
+    private static void BilgileriDogrula(OgretimTuru? ogretimTuru, int? sinif)
+    {
         if (sinif is < SinifEnKucuk or > SinifEnBuyuk)
         {
             throw new IsKuraliHatasi($"Sınıf {SinifEnKucuk} ile {SinifEnBuyuk} arasında olmalıdır.");
@@ -48,26 +88,6 @@ public class Ders
         if (ogretimTuru is not null && !Enum.IsDefined(ogretimTuru.Value))
         {
             throw new IsKuraliHatasi("Öğretim türü geçersiz.");
-        }
-
-        Id = Guid.NewGuid();
-        Kod = DersKodu.Dogrula(kod);
-        Ad = temizAd;
-        AkademikDonemId = akademikDonemId;
-        OgretimTuru = ogretimTuru;
-        Sinif = sinif;
-        OlusturanId = olusturanId;
-        OlusturmaTarihi = zaman;
-        EgitmenEkle(olusturanId);
-    }
-
-    public bool EgitmenMi(Guid kullaniciId) => _egitmenler.Any(e => e.KullaniciId == kullaniciId);
-
-    public void EgitmenEkle(Guid kullaniciId)
-    {
-        if (!EgitmenMi(kullaniciId))
-        {
-            _egitmenler.Add(new DersEgitmen(Id, kullaniciId));
         }
     }
 }

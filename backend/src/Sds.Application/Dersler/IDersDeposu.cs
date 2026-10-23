@@ -19,6 +19,17 @@ public interface IDersDeposu
     Task<bool> EgitmenMiAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default);
 
     void Ekle(Ders ders);
+
+    void Sil(Ders ders);
+}
+
+/// <summary>
+/// Derste hangi türlerde sınav kaydı olduğunu söyler (kart durumları, dönem değerlendirme ve silme kuralı).
+/// Sınav varlığı Aşama 4'te eklenecek; o zamana kadar altyapıdaki uygulama boş liste döner.
+/// </summary>
+public interface IDersSinavSorgusu
+{
+    Task<IReadOnlyList<SinavTuru>> GirilenSinavlarAsync(Guid dersId, CancellationToken ct = default);
 }
 
 public interface IAkademikDonemDeposu

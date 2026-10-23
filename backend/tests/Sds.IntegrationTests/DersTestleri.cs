@@ -38,7 +38,7 @@ public class DersTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
         var token = await HocaTokeniAsync();
 
         var ders = await OlusturAsync(token, Istek());
-        ders.Kod.Should().Be("BİL301");
+        ders.Kod.Should().Be("BIL301");
         ders.OgretimTuru.Should().Be(OgretimTuru.NormalVeIkinciOgretim);
 
         var liste = await OkuAsync<List<DersOzetiDto>>(await Istemci(token).GetAsync("/api/dersler?yil=2026-2027"));
@@ -83,7 +83,7 @@ public class DersTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
         var yanit = await Istemci(token).PostAsJsonAsync("/api/dersler", Istek("bil301"));
 
         yanit.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await yanit.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail.Should().StartWith("2026-2027 Güz döneminde BİL301");
+        (await yanit.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail.Should().StartWith("2026-2027 Güz döneminde BIL301");
         await OlusturAsync(token, Istek("BİL301", donem: "Bahar"));
     }
 
@@ -110,5 +110,62 @@ public class DersTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
         yillar.Yillar.Should().BeInDescendingOrder();
         var eskiDersler = await OkuAsync<List<DersOzetiDto>>(await Istemci(token).GetAsync("/api/dersler?yil=2010-2011"));
         eskiDersler.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Turkce_ve_ASCII_yazilan_kod_ayni_ders_sayilir_yalniz_rakamli_kod_gecerlidir()
+    {
+        var token = await HocaTokeniAsync();
+        await OlusturAsync(token, Istek("BİL301"));
+
+        (await Istemci(token).PostAsJsonAsync("/api/dersler", Istek("BIL301"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await OlusturAsync(token, Istek("3301258"))).Kod.Should().Be("3301258");
+    }
+
+    [Fact]
+    public async Task Egitmen_dersi_gunceller_kod_ve_donem_degismez()
+    {
+        var token = await HocaTokeniAsync();
+        var ders = await OlusturAsync(token, Istek());
+
+        var yanit = await Istemci(token).PutAsJsonAsync(
+            $"/api/dersler/{ders.Id}", new { ad = "Algoritmalar", ogretimTuru = (string?)null, sinif = 4, kod = "MAT999" });
+        var guncel = await OkuAsync<DersOzetiDto>(yanit);
+
+        guncel.Ad.Should().Be("Algoritmalar");
+        guncel.OgretimTuru.Should().BeNull();
+        guncel.Sinif.Should().Be(4);
+        guncel.Kod.Should().Be("BIL301");
+        var detay = await OkuAsync<DersDetayDto>(await Istemci(token).GetAsync($"/api/dersler/{ders.Id}"));
+        detay.Ad.Should().Be("Algoritmalar");
+        detay.Silinebilir.Should().BeTrue();
+
+        (await Istemci(token).PutAsJsonAsync($"/api/dersler/{ders.Id}", new { ad = "" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Egitmen_sinavi_olmayan_dersi_siler()
+    {
+        var token = await HocaTokeniAsync();
+        var ders = await OlusturAsync(token, Istek());
+
+        (await Istemci(token).DeleteAsync($"/api/dersler/{ders.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await Istemci(token).GetAsync($"/api/dersler/{ders.Id}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await OkuAsync<List<DersOzetiDto>>(await Istemci(token).GetAsync("/api/dersler?yil=2026-2027"))).Should().BeEmpty();
+        await OlusturAsync(token, Istek());
+    }
+
+    [Fact]
+    public async Task Baska_ogretim_uyesi_dersi_guncelleyemez_ve_silemez()
+    {
+        var sahip = await HocaTokeniAsync();
+        var ders = await OlusturAsync(sahip, Istek());
+        var baska = await HocaTokeniAsync("baska@selcuk.edu.tr");
+
+        (await Istemci(baska).PutAsJsonAsync($"/api/dersler/{ders.Id}", new { ad = "Ele geçirildi" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await Istemci(baska).DeleteAsync($"/api/dersler/{ders.Id}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await OkuAsync<DersDetayDto>(await Istemci(sahip).GetAsync($"/api/dersler/{ders.Id}"))).Ad.Should().Be("Veri Yapıları");
     }
 }

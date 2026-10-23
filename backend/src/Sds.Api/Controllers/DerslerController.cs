@@ -29,4 +29,19 @@ public class DerslerController(DersServisi servis) : ControllerBase
     [HttpGet("dersler/{dersId:guid}")]
     [Authorize(Policy = Politikalar.DersErisimi)]
     public Task<DersDetayDto> Detay(Guid dersId, CancellationToken ct) => servis.DetayAsync(dersId, ct);
+
+    /// <summary>Ad, öğretim türü ve sınıf; kod ve dönem değişmez.</summary>
+    [HttpPut("dersler/{dersId:guid}")]
+    [Authorize(Policy = Politikalar.DersErisimi)]
+    public Task<DersOzetiDto> Guncelle(Guid dersId, DersGuncelleIstegi istek, CancellationToken ct) =>
+        servis.GuncelleAsync(dersId, istek, ct);
+
+    /// <summary>Yalnızca derste hiç sınav kaydı yoksa.</summary>
+    [HttpDelete("dersler/{dersId:guid}")]
+    [Authorize(Policy = Politikalar.DersErisimi)]
+    public async Task<NoContentResult> Sil(Guid dersId, CancellationToken ct)
+    {
+        await servis.SilAsync(dersId, ct);
+        return NoContent();
+    }
 }

@@ -19,7 +19,7 @@ public class DersServisiTestleri
         _hoca = _a.KullaniciEkle("hoca@selcuk.edu.tr");
     }
 
-    private DersServisi Servis() => new(_d, _d, _a, _a, AkademikTakvimKurali.Varsayilan, _a.Saat);
+    private DersServisi Servis() => new(_d, _d, _d, _a, _a, AkademikTakvimKurali.Varsayilan, _a.Saat);
 
     private static DersOlusturIstegi Istek(string kod = "bil301", string yil = "2026-2027", Donem donem = Donem.Guz) =>
         new(kod, "Veri Yapıları", yil, donem, OgretimTuru.NormalOgretim, 2);
@@ -29,7 +29,7 @@ public class DersServisiTestleri
     {
         var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
 
-        dto.Kod.Should().Be("BİL301");
+        dto.Kod.Should().Be("BIL301");
         dto.Ad.Should().Be("Veri Yapıları");
         dto.Yil.Should().Be("2026-2027");
         dto.Donem.Should().Be(Donem.Guz);
@@ -46,9 +46,9 @@ public class DersServisiTestleri
     [Fact]
     public async Task Ayni_donemdeki_ikinci_ders_var_olan_akademik_donemi_kullanir()
     {
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL301"));
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL302"));
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL303", donem: Donem.Bahar));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL301"));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL302"));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL303", donem: Donem.Bahar));
 
         _d.Donemler.Should().HaveCount(2);
         _d.Dersler.Select(x => x.AkademikDonemId).Distinct().Should().HaveCount(2);
@@ -57,15 +57,15 @@ public class DersServisiTestleri
     [Fact]
     public async Task Ayni_donemde_ayni_kodla_ikinci_ders_acilamaz_baska_donemde_acilabilir()
     {
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL301"));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL301"));
         var baskaHoca = _a.KullaniciEkle("baska@selcuk.edu.tr");
 
         var islem = () => Servis().OlusturAsync(baskaHoca.Id, Istek(" bil301 "));
 
         await islem.Should().ThrowAsync<IsKuraliHatasi>()
-            .WithMessage("2026-2027 Güz döneminde BİL301 kodlu bir ders zaten var.*eğitmen*");
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL301", donem: Donem.Bahar));
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL301", yil: "2025-2026"));
+            .WithMessage("2026-2027 Güz döneminde BIL301 kodlu bir ders zaten var.*eğitmen*");
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL301", donem: Donem.Bahar));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL301", yil: "2025-2026"));
         _d.Dersler.Should().HaveCount(3);
     }
 
@@ -93,17 +93,17 @@ public class DersServisiTestleri
     public async Task Ders_listesi_yalnizca_kullanicinin_secili_yildaki_derslerini_donem_ve_koda_gore_doner()
     {
         var baskaHoca = _a.KullaniciEkle("baska@selcuk.edu.tr");
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL402", donem: Donem.Bahar));
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL302"));
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL101"));
-        await Servis().OlusturAsync(_hoca.Id, Istek("BİL999", yil: "2025-2026"));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL402", donem: Donem.Bahar));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL302"));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL101"));
+        await Servis().OlusturAsync(_hoca.Id, Istek("BIL999", yil: "2025-2026"));
         await Servis().OlusturAsync(baskaHoca.Id, Istek("MAT101"));
 
         var liste = await Servis().ListeleAsync(_hoca.Id, "2026-2027");
 
-        liste.Select(x => x.Kod).Should().Equal("BİL101", "BİL302", "BİL402");
+        liste.Select(x => x.Kod).Should().Equal("BIL101", "BIL302", "BIL402");
         (await Servis().ListeleAsync(baskaHoca.Id, "2026-2027")).Select(x => x.Kod).Should().Equal("MAT101");
-        (await Servis().ListeleAsync(_hoca.Id, "2025-2026")).Select(x => x.Kod).Should().Equal("BİL999");
+        (await Servis().ListeleAsync(_hoca.Id, "2025-2026")).Select(x => x.Kod).Should().Equal("BIL999");
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class DersServisiTestleri
 
         var detay = await Servis().DetayAsync(dto.Id);
 
-        detay.Kod.Should().Be("BİL301");
+        detay.Kod.Should().Be("BIL301");
         detay.Yil.Should().Be("2026-2027");
         detay.Egitmenler.Select(e => e.Id).Should().BeEquivalentTo([_hoca.Id, ikinci.Id]);
         detay.Egitmenler.Should().OnlyContain(e => e.AdSoyad == "Ali Deneme");
@@ -155,6 +155,80 @@ public class DersServisiTestleri
         detay.Sinavlar.Should().OnlyContain(s => !s.SinavVar);
         detay.DonemDegerlendirmeAcik.Should().BeFalse();
         detay.DonemDegerlendirmeAciklamasi.Should().Be(DonemDegerlendirmeKurali.KapaliAciklamasi);
+        detay.Silinebilir.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Ders_detayi_girilen_sinavlari_ve_acilan_donem_degerlendirmesini_gosterir()
+    {
+        var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
+        _d.Sinavlar[dto.Id] = [SinavTuru.Vize, SinavTuru.Final];
+
+        var detay = await Servis().DetayAsync(dto.Id);
+
+        detay.Sinavlar.Where(s => s.SinavVar).Select(s => s.Tur).Should().Equal(SinavTuru.Vize, SinavTuru.Final);
+        detay.DonemDegerlendirmeAcik.Should().BeTrue();
+        detay.DonemDegerlendirmeAciklamasi.Should().BeNull();
+        detay.Silinebilir.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Ders_adi_ogretim_turu_ve_sinifi_guncellenir()
+    {
+        var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
+
+        var guncel = await Servis().GuncelleAsync(dto.Id, new DersGuncelleIstegi(" Algoritmalar ", null, 4));
+
+        guncel.Ad.Should().Be("Algoritmalar");
+        guncel.OgretimTuru.Should().BeNull();
+        guncel.Sinif.Should().Be(4);
+        guncel.Kod.Should().Be("BIL301");
+        guncel.Yil.Should().Be("2026-2027");
+        _a.KaydetSayisi.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Gecersiz_guncelleme_kaydedilmez()
+    {
+        var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
+
+        var islem = () => Servis().GuncelleAsync(dto.Id, new DersGuncelleIstegi("", null, null));
+
+        await islem.Should().ThrowAsync<IsKuraliHatasi>().WithMessage("Ders adı boş olamaz.");
+        _a.KaydetSayisi.Should().Be(1);
+        var olmayan = () => Servis().GuncelleAsync(Guid.NewGuid(), new DersGuncelleIstegi("Ad", null, null));
+        await olmayan.Should().ThrowAsync<BulunamadiHatasi>();
+    }
+
+    [Fact]
+    public async Task Sinavi_olmayan_ders_silinir()
+    {
+        var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
+
+        await Servis().SilAsync(dto.Id);
+
+        _d.Dersler.Should().BeEmpty();
+        _a.KaydetSayisi.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Sinavi_olan_ders_silinemez()
+    {
+        var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
+        _d.Sinavlar[dto.Id] = [SinavTuru.Butunleme];
+
+        var islem = () => Servis().SilAsync(dto.Id);
+
+        await islem.Should().ThrowAsync<IsKuraliHatasi>().WithMessage("*Bütünleme*silinemez*");
+        _d.Dersler.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Olmayan_ders_silinemez()
+    {
+        var islem = () => Servis().SilAsync(Guid.NewGuid());
+
+        await islem.Should().ThrowAsync<BulunamadiHatasi>();
     }
 
     [Fact]

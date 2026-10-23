@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<DersDeposu>();
         services.AddScoped<IDersDeposu>(sp => sp.GetRequiredService<DersDeposu>());
         services.AddScoped<IAkademikDonemDeposu>(sp => sp.GetRequiredService<DersDeposu>());
+        services.AddSingleton<IDersSinavSorgusu, GeciciDersSinavSorgusu>();
         services.AddSingleton<ISifreHasher, SifreHasher>();
 
         services.AddSingleton<IOptikParser, OptikParser>();

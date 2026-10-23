@@ -4,10 +4,13 @@ using Sds.Domain.Dersler;
 namespace Sds.UnitTests.Sahte;
 
 /// <summary>Ders servisleri için bellek içi depolar. Kullanıcılar ve kayıt sayacı <see cref="SahteAltyapi"/>'dadır.</summary>
-public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu
+public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu, IDersSinavSorgusu
 {
     public List<Ders> Dersler { get; } = [];
     public List<AkademikDonem> Donemler { get; } = [];
+
+    /// <summary>Ders kimliğine göre girilmiş sınav türleri (sınav varlığı gelene kadar).</summary>
+    public Dictionary<Guid, List<SinavTuru>> Sinavlar { get; } = [];
 
     // IDersDeposu (AkademikDonem gezinti özelliği EF'in Include'unu taklit etmek için yansımayla doldurulur)
     public Task<Ders?> GetirAsync(Guid id, CancellationToken ct = default) =>
@@ -28,6 +31,12 @@ public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu
         Task.FromResult(Dersler.Any(d => d.Id == dersId && d.EgitmenMi(kullaniciId)));
 
     public void Ekle(Ders ders) => Dersler.Add(ders);
+
+    public void Sil(Ders ders) => Dersler.Remove(ders);
+
+    // IDersSinavSorgusu
+    public Task<IReadOnlyList<SinavTuru>> GirilenSinavlarAsync(Guid dersId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<SinavTuru>>(Sinavlar.GetValueOrDefault(dersId) ?? []);
 
     // IAkademikDonemDeposu
     public Task<AkademikDonem?> GetirAsync(string yil, Donem donem, CancellationToken ct = default) =>

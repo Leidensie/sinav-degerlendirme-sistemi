@@ -31,8 +31,17 @@ public class DersDeposu(SdsDbContext db) : IDersDeposu, IAkademikDonemDeposu
 
     public void Ekle(Ders ders) => db.Dersler.Add(ders);
 
+    public void Sil(Ders ders) => db.Dersler.Remove(ders);
+
     public Task<AkademikDonem?> GetirAsync(string yil, Donem donem, CancellationToken ct = default) =>
         db.AkademikDonemler.FirstOrDefaultAsync(d => d.Yil == yil && d.Donem == donem, ct);
 
     public void Ekle(AkademikDonem donem) => db.AkademikDonemler.Add(donem);
+}
+
+/// <summary>Sınav varlığı Aşama 4'te gelecek; o zamana kadar hiçbir derste sınav kaydı yoktur.</summary>
+public class GeciciDersSinavSorgusu : IDersSinavSorgusu
+{
+    public Task<IReadOnlyList<SinavTuru>> GirilenSinavlarAsync(Guid dersId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<SinavTuru>>([]);
 }

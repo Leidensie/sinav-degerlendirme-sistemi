@@ -1,18 +1,37 @@
-using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Sds.Domain.Dersler;
 
-/// <summary>Ders kodu: Türkçe kurallarla büyük harfe çevrilir, boşluklar sadeleşir. Harf, rakam, boşluk ve "-" içerebilir.</summary>
+/// <summary>
+/// Ders kodu: Türkçe harfler ASCII karşılığına iner (ı/i/İ → I, ş → S, ğ → G, ü → U, ö → O, ç → C) ve büyük harfe çevrilir,
+/// boşluklar sadeleşir; böylece bil301, BİL301 ve BIL301 aynı koddur. Harf, rakam, boşluk ve "-" içerebilir (yalnız rakam da olur).
+/// </summary>
 public static partial class DersKodu
 {
     public const int EnKisa = 2;
     public const int EnUzun = 20;
 
-    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
+    public static string Normallestir(string? kod)
+    {
+        var sade = Bosluklar().Replace(kod?.Trim() ?? string.Empty, " ");
+        var sb = new StringBuilder(sade.Length);
+        foreach (var c in sade)
+        {
+            sb.Append(c switch
+            {
+                'ı' or 'i' or 'İ' or 'I' => 'I',
+                'ş' or 'Ş' => 'S',
+                'ğ' or 'Ğ' => 'G',
+                'ü' or 'Ü' => 'U',
+                'ö' or 'Ö' => 'O',
+                'ç' or 'Ç' => 'C',
+                _ => char.ToUpperInvariant(c),
+            });
+        }
 
-    public static string Normallestir(string? kod) =>
-        Bosluklar().Replace(kod?.Trim() ?? string.Empty, " ").ToUpper(Turkce);
+        return sb.ToString();
+    }
 
     /// <summary>Normalleştirilmiş kodu döner; geçersizse <see cref="IsKuraliHatasi"/>.</summary>
     public static string Dogrula(string? kod)

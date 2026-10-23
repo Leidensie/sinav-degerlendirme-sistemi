@@ -8,11 +8,14 @@ public record AkademikYillarDto(string GuncelYil, Donem GuncelDonem, IReadOnlyLi
 /// <param name="Yil">"2026-2027" biçiminde akademik yıl.</param>
 public record DersOlusturIstegi(string? Kod, string? Ad, string? Yil, Donem Donem, OgretimTuru? OgretimTuru, int? Sinif);
 
+/// <summary>Kod ve akademik dönem değiştirilemez.</summary>
+public record DersGuncelleIstegi(string? Ad, OgretimTuru? OgretimTuru, int? Sinif);
+
 public record DersOzetiDto(Guid Id, string Kod, string Ad, string Yil, Donem Donem, OgretimTuru? OgretimTuru, int? Sinif);
 
 public record EgitmenDto(Guid Id, string AdSoyad, string? Unvan);
 
-/// <summary>Ders sayfasındaki Vize / Final / Bütünleme kartı. Sınav kayıtları Aşama 4'te gelecek.</summary>
+/// <summary>Ders sayfasındaki Vize / Final / Bütünleme kartı.</summary>
 public record SinavKartiDto(SinavTuru Tur, bool SinavVar);
 
 public record DersDetayDto(
@@ -26,4 +29,5 @@ public record DersDetayDto(
     IReadOnlyList<EgitmenDto> Egitmenler,
     IReadOnlyList<SinavKartiDto> Sinavlar,
     bool DonemDegerlendirmeAcik,
-    string? DonemDegerlendirmeAciklamasi);
+    string? DonemDegerlendirmeAciklamasi,
+    bool Silinebilir);
