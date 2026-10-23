@@ -10,4 +10,12 @@ public static class Politikalar
 
     /// <summary>Yönetim paneli: Admin rolü (yalnız Admin veya Admin + Öğretim Üyesi).</summary>
     public const string Yonetici = nameof(Yonetici);
+
+    /// <summary>Ders panosu ve yeni ders: Öğretim Üyesi rolü.</summary>
+    public const string OgretimUyesi = nameof(OgretimUyesi);
+
+    /// <summary>
+    /// Rotada <c>{dersId}</c> bulunan uçlar: Öğretim Üyesi rolü ve o dersin eğitmeni olmak (<see cref="DersErisimHandler"/>).
+    /// </summary>
+    public const string DersErisimi = nameof(DersErisimi);
 }

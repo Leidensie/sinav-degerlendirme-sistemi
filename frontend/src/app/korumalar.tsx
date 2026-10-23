@@ -6,13 +6,19 @@ import { anaSayfaYolu, rolVar } from '@/features/auth/yonlendirme'
 
 type GeriDonusDurumu = { geriDon?: string } | null
 
-/** Giriş yapılmamışsa giriş ekranına; şifre değiştirmesi gerekiyorsa şifre değiştirme ekranına yönlendirir. */
+/**
+ * Giriş yapılmamışsa giriş ekranına; şifre değiştirmesi gerekiyorsa şifre değiştirme ekranına yönlendirir.
+ * Oturum kendiliğinden kapandıysa girişten sonra aynı sayfaya dönülür; elle çıkışta dönülmez (aynı sekmede giren
+ * başka bir kullanıcı öncekinin sayfasına düşmesin).
+ */
 export function OturumGerekli() {
-  const { kullanici, yukleniyor } = useOturum()
+  const { kullanici, yukleniyor, elleCikildi } = useOturum()
   const konum = useLocation()
 
   if (yukleniyor) return <SayfaYukleniyor />
-  if (!kullanici) return <Navigate to="/giris" replace state={{ geriDon: konum.pathname + konum.search }} />
+  if (!kullanici) {
+    return <Navigate to="/giris" replace state={elleCikildi ? null : { geriDon: konum.pathname + konum.search }} />
+  }
   if (kullanici.mustChangePassword && konum.pathname !== '/sifre-degistir') {
     return <Navigate to="/sifre-degistir" replace />
   }

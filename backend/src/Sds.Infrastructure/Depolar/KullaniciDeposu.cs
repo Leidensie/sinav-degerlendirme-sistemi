@@ -13,6 +13,9 @@ public class KullaniciDeposu(SdsDbContext db) : IKullaniciDeposu
     public Task<Kullanici?> EpostaIleGetirAsync(string normalEposta, CancellationToken ct = default) =>
         db.Kullanicilar.FirstOrDefaultAsync(k => k.Eposta == normalEposta, ct);
 
+    public async Task<IReadOnlyList<Kullanici>> IdlerleGetirAsync(IReadOnlyCollection<Guid> idler, CancellationToken ct = default) =>
+        await db.Kullanicilar.Where(k => idler.Contains(k.Id)).ToListAsync(ct);
+
     public Task<bool> HerhangiBiriVarMiAsync(CancellationToken ct = default) => db.Kullanicilar.AnyAsync(ct);
 
     public void Ekle(Kullanici kullanici) => db.Kullanicilar.Add(kullanici);

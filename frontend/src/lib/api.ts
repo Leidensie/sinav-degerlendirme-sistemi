@@ -50,13 +50,25 @@ export async function apiGet<T>(yol: string): Promise<T> {
   return (await apiIstegi(yol)).json() as Promise<T>
 }
 
-/** JSON gövdeli POST. Yanıt boşsa (204) undefined döner. */
-export async function apiPost<T = void>(yol: string, govde?: unknown): Promise<T> {
+async function jsonIstegi<T>(method: string, yol: string, govde?: unknown): Promise<T> {
   const yanit = await apiIstegi(yol, {
-    method: 'POST',
+    method,
     headers: govde === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: govde === undefined ? undefined : JSON.stringify(govde),
   })
   if (yanit.status === 204) return undefined as T
   return yanit.json() as Promise<T>
+}
+
+/** JSON gövdeli POST. Yanıt boşsa (204) undefined döner. */
+export function apiPost<T = void>(yol: string, govde?: unknown): Promise<T> {
+  return jsonIstegi<T>('POST', yol, govde)
+}
+
+export function apiPut<T = void>(yol: string, govde: unknown): Promise<T> {
+  return jsonIstegi<T>('PUT', yol, govde)
+}
+
+export function apiDelete(yol: string): Promise<void> {
+  return jsonIstegi<void>('DELETE', yol)
 }

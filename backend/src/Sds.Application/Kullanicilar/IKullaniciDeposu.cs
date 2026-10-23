@@ -9,6 +9,8 @@ public interface IKullaniciDeposu
     /// <summary><paramref name="normalEposta"/> <see cref="EpostaKurali.Normallestir"/> ile normalleştirilmiş olmalıdır.</summary>
     Task<Kullanici?> EpostaIleGetirAsync(string normalEposta, CancellationToken ct = default);
 
+    Task<IReadOnlyList<Kullanici>> IdlerleGetirAsync(IReadOnlyCollection<Guid> idler, CancellationToken ct = default);
+
     Task<bool> HerhangiBiriVarMiAsync(CancellationToken ct = default);
 
     void Ekle(Kullanici kullanici);

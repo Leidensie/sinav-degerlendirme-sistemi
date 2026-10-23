@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Sds.Domain;
 using Sds.Application.Ortak;
+using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
 
 namespace Sds.Infrastructure.Veritabani;
@@ -9,8 +12,24 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
     public DbSet<SifreSifirlamaTalebi> SifreSifirlamaTalepleri => Set<SifreSifirlamaTalebi>();
     public DbSet<GirisDenemesi> GirisDenemeleri => Set<GirisDenemesi>();
+    public DbSet<AkademikDonem> AkademikDonemler => Set<AkademikDonem>();
+    public DbSet<Ders> Dersler => Set<Ders>();
 
-    public Task KaydetAsync(CancellationToken ct = default) => SaveChangesAsync(ct);
+    /// <summary>
+    /// Tekillik ihlali (örn. aynı anda iki istekle aynı dönemde aynı kodlu ders) 500 yerine kullanıcıya gösterilebilir
+    /// bir iş kuralı hatasına çevrilir; servisler bu durumları önceden zaten denetler.
+    /// </summary>
+    public async Task KaydetAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new IsKuraliHatasi("Bu kayıt zaten var; aynı anda başka bir işlem yapılmış olabilir. Sayfayı yenileyip tekrar deneyin.");
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
