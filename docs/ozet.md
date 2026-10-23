@@ -1,6 +1,17 @@
 # Aşama 3 özeti – Dersler
 
-Branch: `asama-3-dersler` (yerel, push edilmedi, **merge onayınızı bekliyor**).
+Branch: `asama-3-dersler` → `main` (merge edildi).
+
+## Teslim durumu
+| Adım | Sonuç |
+|---|---|
+| Arka plandaki sunucular | ✅ durduruldu (API 5080 ve Vite 5173 kapalı) |
+| Push | ✅ `origin/asama-3-dersler` |
+| PR | ✅ [#4](https://github.com/Leidensie/sinav-degerlendirme-sistemi/pull/4) |
+| CI (PR) | ✅ Backend (build + test) ve Frontend (lint + test + build) geçti |
+| Merge | ✅ 2026-10-23, merge commit `4942ad8` |
+| CI (main, merge sonrası) | ✅ [başarılı](https://github.com/Leidensie/sinav-degerlendirme-sistemi/actions/runs/39986454752) |
+| Yerel | `main`'e geçildi, güncel |
 
 ## Kontrol sonuçları (yerel)
 

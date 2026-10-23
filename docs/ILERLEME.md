@@ -7,7 +7,7 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 0. Kurulum ve iskelet | ✅ Tamamlandı |
 | 1. Kimlik ve roller | ✅ Tamamlandı |
 | 2. Örnek veri üretici + dosya okuyucular | ✅ Tamamlandı |
-| 3. Dersler | 🔍 İncelemede (`asama-3-dersler`, merge onay bekliyor) |
+| 3. Dersler | ✅ Tamamlandı |
 | 4. Çoktan seçmeli sihirbaz 1–3 | ⏳ Sırada |
 | 5–11 | — |
 
@@ -158,6 +158,8 @@ Aşama 3 – Dersler: akademik yıl/dönem, ders panosu, yeni ders, ders sayfas�
 ---
 
 ## Aşama 3 – Dersler (`asama-3-dersler`)
+
+✅ Tamamlandı: PR #4 ile 2026-10-23'te main'e merge edildi (`4942ad8`), CI yeşil.
 
 ### Yapılanlar
 - **Domain** (`Sds.Domain/Dersler`):
