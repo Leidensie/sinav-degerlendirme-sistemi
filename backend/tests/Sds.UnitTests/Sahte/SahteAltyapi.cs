@@ -28,6 +28,9 @@ public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IGirisDenemesi
     public Task<Kullanici?> EpostaIleGetirAsync(string normalEposta, CancellationToken ct = default) =>
         Task.FromResult(Kullanicilar.FirstOrDefault(k => k.Eposta == normalEposta));
 
+    public Task<IReadOnlyList<Kullanici>> IdlerleGetirAsync(IReadOnlyCollection<Guid> idler, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Kullanici>>(Kullanicilar.Where(k => idler.Contains(k.Id)).ToList());
+
     public Task<bool> HerhangiBiriVarMiAsync(CancellationToken ct = default) => Task.FromResult(Kullanicilar.Count > 0);
 
     public void Ekle(Kullanici kullanici) => Kullanicilar.Add(kullanici);

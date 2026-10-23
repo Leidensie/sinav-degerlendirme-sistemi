@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sds.Application.Auth;
+using Sds.Application.Dersler;
 using Sds.Application.Kullanicilar;
 using Sds.Application.Optik;
 using Sds.Application.Ortak;
@@ -31,6 +32,9 @@ public static class DependencyInjection
         services.AddScoped<IKullaniciDeposu, KullaniciDeposu>();
         services.AddScoped<ISifreTalebiDeposu, SifreTalebiDeposu>();
         services.AddScoped<IGirisDenemesiDeposu, GirisDenemesiDeposu>();
+        services.AddScoped<DersDeposu>();
+        services.AddScoped<IDersDeposu>(sp => sp.GetRequiredService<DersDeposu>());
+        services.AddScoped<IAkademikDonemDeposu>(sp => sp.GetRequiredService<DersDeposu>());
         services.AddSingleton<ISifreHasher, SifreHasher>();
 
         services.AddSingleton<IOptikParser, OptikParser>();

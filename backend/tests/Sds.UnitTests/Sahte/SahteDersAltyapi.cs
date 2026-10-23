@@ -1,0 +1,44 @@
+using Sds.Application.Dersler;
+using Sds.Domain.Dersler;
+
+namespace Sds.UnitTests.Sahte;
+
+/// <summary>Ders servisleri için bellek içi depolar. Kullanıcılar ve kayıt sayacı <see cref="SahteAltyapi"/>'dadır.</summary>
+public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu
+{
+    public List<Ders> Dersler { get; } = [];
+    public List<AkademikDonem> Donemler { get; } = [];
+
+    // IDersDeposu (AkademikDonem gezinti özelliği EF'in Include'unu taklit etmek için yansımayla doldurulur)
+    public Task<Ders?> GetirAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(Dersler.Where(d => d.Id == id).Select(Doldur).FirstOrDefault());
+
+    public Task<IReadOnlyList<Ders>> EgitmeninDersleriAsync(Guid kullaniciId, string yil, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Ders>>(
+            Dersler.Select(Doldur).Where(d => d.EgitmenMi(kullaniciId) && d.AkademikDonem!.Yil == yil).ToList());
+
+    public Task<IReadOnlyList<string>> EgitmeninYillariAsync(Guid kullaniciId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<string>>(
+            Dersler.Where(d => d.EgitmenMi(kullaniciId)).Select(d => Doldur(d).AkademikDonem!.Yil).Distinct().ToList());
+
+    public Task<bool> KodVarMiAsync(Guid akademikDonemId, string normalKod, CancellationToken ct = default) =>
+        Task.FromResult(Dersler.Any(d => d.AkademikDonemId == akademikDonemId && d.Kod == normalKod));
+
+    public Task<bool> EgitmenMiAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default) =>
+        Task.FromResult(Dersler.Any(d => d.Id == dersId && d.EgitmenMi(kullaniciId)));
+
+    public void Ekle(Ders ders) => Dersler.Add(ders);
+
+    // IAkademikDonemDeposu
+    public Task<AkademikDonem?> GetirAsync(string yil, Donem donem, CancellationToken ct = default) =>
+        Task.FromResult(Donemler.FirstOrDefault(d => d.Yil == yil && d.Donem == donem));
+
+    public void Ekle(AkademikDonem donem) => Donemler.Add(donem);
+
+    private Ders Doldur(Ders d)
+    {
+        typeof(Ders).GetProperty(nameof(Ders.AkademikDonem))!
+            .SetValue(d, Donemler.Single(x => x.Id == d.AkademikDonemId));
+        return d;
+    }
+}

@@ -1,0 +1,45 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Sds.Domain.Dersler;
+using Sds.Domain.Kullanicilar;
+
+namespace Sds.Infrastructure.Veritabani.Yapilandirmalar;
+
+public class AkademikDonemYapilandirmasi : IEntityTypeConfiguration<AkademikDonem>
+{
+    public void Configure(EntityTypeBuilder<AkademikDonem> b)
+    {
+        b.ToTable("akademik_donemler");
+        b.HasKey(d => d.Id);
+        b.Property(d => d.Yil).HasMaxLength(9).IsRequired();
+        b.HasIndex(d => new { d.Yil, d.Donem }).IsUnique();
+        b.Ignore(d => d.AkademikYil);
+    }
+}
+
+public class DersYapilandirmasi : IEntityTypeConfiguration<Ders>
+{
+    public void Configure(EntityTypeBuilder<Ders> b)
+    {
+        b.ToTable("dersler");
+        b.HasKey(d => d.Id);
+        b.Property(d => d.Kod).HasMaxLength(DersKodu.EnUzun).IsRequired();
+        b.Property(d => d.Ad).HasMaxLength(Ders.AdEnUzun).IsRequired();
+        b.HasIndex(d => new { d.AkademikDonemId, d.Kod }).IsUnique();
+        b.HasOne(d => d.AkademikDonem).WithMany().HasForeignKey(d => d.AkademikDonemId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Kullanici>().WithMany().HasForeignKey(d => d.OlusturanId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(d => d.Egitmenler).WithOne().HasForeignKey(e => e.DersId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(d => d.Egitmenler).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+public class DersEgitmenYapilandirmasi : IEntityTypeConfiguration<DersEgitmen>
+{
+    public void Configure(EntityTypeBuilder<DersEgitmen> b)
+    {
+        b.ToTable("ders_egitmenleri");
+        b.HasKey(e => new { e.DersId, e.KullaniciId });
+        b.HasIndex(e => e.KullaniciId);
+        b.HasOne<Kullanici>().WithMany().HasForeignKey(e => e.KullaniciId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
