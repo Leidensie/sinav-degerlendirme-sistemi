@@ -8,6 +8,7 @@ import { SifremiUnuttumSayfasi } from '@/features/auth/SifremiUnuttumSayfasi'
 import { DersPanosuSayfasi } from '@/features/dersler/DersPanosuSayfasi'
 import { DersSayfasi } from '@/features/dersler/DersSayfasi'
 import { SinavGirisiSayfasi } from '@/features/dersler/SinavGirisiSayfasi'
+import { SihirbazSayfasi } from '@/features/sinav-sihirbazi/SihirbazSayfasi'
 import { AnaSayfaYonlendirici, MisafirGerekli, OturumGerekli, RolGerekli } from './korumalar'
 import { AnaLayout } from './layout/AnaLayout'
 
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
               { path: '/dersler', element: <DersPanosuSayfasi /> },
               { path: '/dersler/:dersId', element: <DersSayfasi /> },
               { path: '/dersler/:dersId/:sinavTuru/yeni', element: <SinavGirisiSayfasi /> },
+              { path: '/dersler/:dersId/:sinavTuru/sihirbaz', element: <SihirbazSayfasi /> },
             ],
           },
           {

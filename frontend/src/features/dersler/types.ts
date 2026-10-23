@@ -22,7 +22,15 @@ export type DersOzeti = {
 
 export type Egitmen = { id: string; adSoyad: string; unvan: string | null }
 
-export type SinavKarti = { tur: SinavTuru; sinavVar: boolean }
+/** Sınav yoksa format, durum ve adım boştur. */
+export type SinavKarti = {
+  tur: SinavTuru
+  sinavVar: boolean
+  format: SinavFormati | null
+  durum: 'Taslak' | 'Tamamlandi' | null
+  /** Taslakta sihirbazın tamamlanan son adımı. */
+  tamamlananAdim: number | null
+}
 
 export type DersDetay = DersOzeti & {
   egitmenler: Egitmen[]
