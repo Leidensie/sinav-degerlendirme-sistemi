@@ -7,9 +7,9 @@ import { SecimAlani } from '@/components/ui/SecimAlani'
 import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
 import { useDersOlustur } from './api'
-import { donemAdi, ogretimTuruUzunAdi } from './etiketler'
-import { dersIstegi, SINIFLAR, yeniDersSemasi, type YeniDersFormu, type YeniDersFormuGirdisi } from './semalar'
-import type { Donem, OgretimTuru } from './types'
+import { donemSecenekleri, ogretimTuruSecenekleri, sinifSecenekleri } from './secenekler'
+import { dersIstegi, yeniDersSemasi, type YeniDersFormu, type YeniDersFormuGirdisi } from './semalar'
+import type { Donem } from './types'
 
 type Props = {
   acik: boolean
@@ -17,16 +17,6 @@ type Props = {
   yil: string
   varsayilanDonem: Donem
 }
-
-const ogretimTuruSecenekleri = [
-  { deger: '', etiket: 'Belirtilmedi' },
-  ...(Object.keys(ogretimTuruUzunAdi) as OgretimTuru[]).map((t) => ({ deger: t, etiket: ogretimTuruUzunAdi[t] })),
-]
-const sinifSecenekleri = [
-  { deger: '', etiket: 'Belirtilmedi' },
-  ...SINIFLAR.map((s) => ({ deger: String(s), etiket: `${s}. Sınıf` })),
-]
-const donemSecenekleri = (['Guz', 'Bahar'] as const).map((d) => ({ deger: d, etiket: donemAdi[d] }))
 
 export function YeniDersModali({ acik, kapat, yil, varsayilanDonem }: Props) {
   const olustur = useDersOlustur()

@@ -9,6 +9,8 @@ import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
 import { ApiHatasi } from '@/lib/api'
 import { useDers } from './api'
+import { DersDuzenleModali } from './DersDuzenleModali'
+import { DersSilModali } from './DersSilModali'
 import { donemAdi, sinavFormatiYolu, sinavTuruAdi, sinavTuruYolu } from './etiketler'
 import { SinavFormatiModali } from './SinavFormatiModali'
 import type { DersDetay, SinavKarti, SinavTuru } from './types'
@@ -34,6 +36,7 @@ export function DersSayfasi() {
   const ders = useDers(dersId)
   const navigate = useNavigate()
   const [yeniSinavTuru, setYeniSinavTuru] = useState<SinavTuru | null>(null)
+  const [pencere, setPencere] = useState<'duzenle' | 'sil' | null>(null)
 
   if (ders.isPending) return <SayfaYukleniyor metin="Ders yükleniyor..." />
   if (ders.isError) return <DersHatasi hata={ders.error} />
@@ -42,7 +45,23 @@ export function DersSayfasi() {
   return (
     <div className="space-y-6">
       <Breadcrumb ogeler={[{ etiket: `${d.kod} – ${d.ad}` }]} />
-      <DersBasligi ders={d} />
+      <div className="flex flex-wrap items-start gap-3">
+        <DersBasligi ders={d} />
+        <div className="ml-auto flex gap-2">
+          <Button varyant="ikincil" onClick={() => setPencere('duzenle')}>
+            Dersi Düzenle
+          </Button>
+          <Button
+            varyant="ikincil"
+            className="text-red-600"
+            disabled={!d.silinebilir}
+            title={d.silinebilir ? undefined : 'Sınav kaydı olan ders silinemez. Önce sınavları silin.'}
+            onClick={() => setPencere('sil')}
+          >
+            Dersi Sil
+          </Button>
+        </div>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {d.sinavlar.map((s) => (
@@ -51,6 +70,8 @@ export function DersSayfasi() {
         <DonemDegerlendirmeKarti ders={d} />
       </div>
 
+      <DersDuzenleModali ders={d} acik={pencere === 'duzenle'} kapat={() => setPencere(null)} />
+      <DersSilModali ders={d} acik={pencere === 'sil'} kapat={() => setPencere(null)} />
       <SinavFormatiModali
         tur={yeniSinavTuru}
         kapat={() => setYeniSinavTuru(null)}

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { sinavTuruYolu, yoldanSinavFormati, yoldanSinavTuru } from './etiketler'
-import { dersIstegi, yeniDersSemasi, type YeniDersFormuGirdisi } from './semalar'
+import {
+  dersDuzenleFormu,
+  dersDuzenleSemasi,
+  dersGuncelleIstegi,
+  dersIstegi,
+  dersKoduSadele,
+  yeniDersSemasi,
+  type YeniDersFormuGirdisi,
+} from './semalar'
 import type { DersOzeti } from './types'
 import { donemlereAyir, yilSecenekleri } from './yardimcilar'
 
@@ -14,9 +22,14 @@ const form = (degisiklik: Partial<YeniDersFormuGirdisi> = {}): YeniDersFormuGird
 })
 
 describe('yeniDersSemasi', () => {
-  it('ders kodunu Türkçe kurallarla büyütür ve boşlukları sadeleştirir', () => {
-    expect(yeniDersSemasi.parse(form({ kod: '  bil   301 ' })).kod).toBe('BİL 301')
-    expect(yeniDersSemasi.parse(form({ kod: 'BIL301' })).kod).toBe('BIL301')
+  it('ders kodunda Türkçe harfleri ASCII büyük harfe çevirir ve boşlukları sadeleştirir', () => {
+    expect(yeniDersSemasi.parse(form({ kod: '  bil   301 ' })).kod).toBe('BIL 301')
+    for (const kod of ['bil301', 'BİL301', 'BIL301', 'bıl301']) expect(dersKoduSadele(kod)).toBe('BIL301')
+    expect(dersKoduSadele('şğüöçı-ŞĞÜÖÇİ')).toBe('SGUOCI-SGUOCI')
+  })
+
+  it('yalnızca rakamdan oluşan kodu kabul eder', () => {
+    expect(yeniDersSemasi.parse(form({ kod: '3301258' })).kod).toBe('3301258')
   })
 
   it('geçersiz kodu ve boş adı reddeder', () => {
@@ -31,7 +44,7 @@ describe('yeniDersSemasi', () => {
   it('boş öğretim türü ve sınıf sunucuya null gider', () => {
     const istek = dersIstegi(yeniDersSemasi.parse(form()), '2026-2027')
     expect(istek).toEqual({
-      kod: 'BİL301',
+      kod: 'BIL301',
       ad: 'Veri Yapıları',
       yil: '2026-2027',
       donem: 'Guz',
@@ -41,6 +54,19 @@ describe('yeniDersSemasi', () => {
     const dolu = dersIstegi(yeniDersSemasi.parse(form({ ogretimTuru: 'IkinciOgretim', sinif: '3' })), '2025-2026')
     expect(dolu.ogretimTuru).toBe('IkinciOgretim')
     expect(dolu.sinif).toBe(3)
+  })
+})
+
+describe('ders düzenleme formu', () => {
+  it('dersin değerleriyle dolar ve boş seçimler null gider', () => {
+    const f = dersDuzenleFormu({ ad: 'Veri Yapıları', ogretimTuru: null, sinif: 3 })
+    expect(f).toEqual({ ad: 'Veri Yapıları', ogretimTuru: '', sinif: '3' })
+    expect(dersGuncelleIstegi(dersDuzenleSemasi.parse({ ...f, ad: ' Algoritmalar ', sinif: '' }))).toEqual({
+      ad: 'Algoritmalar',
+      ogretimTuru: null,
+      sinif: null,
+    })
+    expect(dersDuzenleSemasi.safeParse({ ...f, ad: '' }).success).toBe(false)
   })
 })
 

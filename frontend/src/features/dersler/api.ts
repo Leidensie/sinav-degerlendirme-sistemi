@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiGet, apiPost } from '@/lib/api'
-import type { AkademikYillar, DersDetay, DersOlusturIstegi, DersOzeti } from './types'
+import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api'
+import type { AkademikYillar, DersDetay, DersGuncelleIstegi, DersOlusturIstegi, DersOzeti } from './types'
 
 const derslerAnahtari = ['dersler'] as const
 
@@ -33,5 +33,25 @@ export function useDersOlustur() {
   return useMutation({
     mutationFn: (istek: DersOlusturIstegi) => apiPost<DersOzeti>('/dersler', istek),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: derslerAnahtari }),
+  })
+}
+
+export function useDersGuncelle(dersId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (istek: DersGuncelleIstegi) => apiPut<DersOzeti>(`/dersler/${dersId}`, istek),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: derslerAnahtari }),
+  })
+}
+
+export function useDersSil(dersId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiDelete(`/dersler/${dersId}`),
+    onSuccess: () => {
+      // Silinen dersin detayı yeniden istenmesin (403 döner); listeler ve yıllar tazelensin.
+      queryClient.removeQueries({ queryKey: [...derslerAnahtari, 'detay', dersId] })
+      return queryClient.invalidateQueries({ queryKey: derslerAnahtari })
+    },
   })
 }

@@ -29,6 +29,8 @@ export type DersDetay = DersOzeti & {
   sinavlar: SinavKarti[]
   donemDegerlendirmeAcik: boolean
   donemDegerlendirmeAciklamasi: string | null
+  /** Derste hiç sınav kaydı yoksa true. */
+  silinebilir: boolean
 }
 
 export type DersOlusturIstegi = {
@@ -39,3 +41,6 @@ export type DersOlusturIstegi = {
   ogretimTuru: OgretimTuru | null
   sinif: number | null
 }
+
+/** Kod ve dönem değiştirilemez. */
+export type DersGuncelleIstegi = Pick<DersOlusturIstegi, 'ad' | 'ogretimTuru' | 'sinif'>

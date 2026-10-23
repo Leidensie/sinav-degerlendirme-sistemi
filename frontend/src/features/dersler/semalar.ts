@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { DersOlusturIstegi } from './types'
+import type { DersGuncelleIstegi, DersOlusturIstegi, DersOzeti } from './types'
 
 /** Sunucudaki DersKodu / Ders kurallarıyla aynı (asıl kontrol sunucuda). */
 export const DERS_KODU_EN_KISA = 2
@@ -7,7 +7,15 @@ export const DERS_KODU_EN_UZUN = 20
 export const DERS_ADI_EN_UZUN = 200
 export const SINIFLAR = [1, 2, 3, 4, 5, 6] as const
 
-export const dersKoduSadele = (kod: string) => kod.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr')
+const asciiKarsiliklari: Record<string, string> = { ı: 'I', i: 'I', İ: 'I', ş: 'S', Ş: 'S', ğ: 'G', Ğ: 'G', ü: 'U', Ü: 'U', ö: 'O', Ö: 'O', ç: 'C', Ç: 'C' }
+
+/** Sunucudaki DersKodu.Normallestir ile aynı: Türkçe harfler ASCII'ye iner, büyük harf, boşluklar sadeleşir (bil301 = BİL301 = BIL301). */
+export const dersKoduSadele = (kod: string) =>
+  kod
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[ıiİşŞğĞüÜöÖçÇ]/g, (c) => asciiKarsiliklari[c])
+    .toUpperCase()
 
 export const yeniDersSemasi = z.object({
   kod: z
@@ -32,6 +40,9 @@ export const yeniDersSemasi = z.object({
   sinif: z.enum(['', '1', '2', '3', '4', '5', '6']),
 })
 
+/** Düzenlemede kod ve dönem değişmez. */
+export const dersDuzenleSemasi = yeniDersSemasi.pick({ ad: true, ogretimTuru: true, sinif: true })
+
 export type YeniDersFormuGirdisi = z.input<typeof yeniDersSemasi>
 export type YeniDersFormu = z.output<typeof yeniDersSemasi>
 
@@ -44,4 +55,16 @@ export function dersIstegi(form: YeniDersFormu, yil: string): DersOlusturIstegi 
     ogretimTuru: form.ogretimTuru === '' ? null : form.ogretimTuru,
     sinif: form.sinif === '' ? null : Number(form.sinif),
   }
+}
+
+export type DersDuzenleFormu = z.infer<typeof dersDuzenleSemasi>
+
+export function dersDuzenleFormu(ders: Pick<DersOzeti, 'ad' | 'ogretimTuru' | 'sinif'>): DersDuzenleFormu {
+  const sinif = String(ders.sinif ?? '') as DersDuzenleFormu['sinif']
+  return { ad: ders.ad, ogretimTuru: ders.ogretimTuru ?? '', sinif }
+}
+
+export function dersGuncelleIstegi(form: DersDuzenleFormu): DersGuncelleIstegi {
+  const { ogretimTuru, sinif } = dersIstegi({ ...form, kod: '', donem: 'Guz' }, '')
+  return { ad: form.ad, ogretimTuru, sinif }
 }
