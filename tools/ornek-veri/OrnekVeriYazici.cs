@@ -24,6 +24,7 @@ public static class OrnekVeriYazici
             // Optik okuyucu yazılımları genelde Windows-1254 ve CRLF üretir; UTF-8 kopya kodlama algılamayı denemek için.
             ["optik.txt"] = Encoding.GetEncoding(1254).GetBytes(string.Join("\r\n", optikSatirlari) + "\r\n"),
             ["optik-utf8.txt"] = new UTF8Encoding(false).GetBytes(string.Join("\n", optikSatirlari) + "\n"),
+            ["optik-hatali-satir.txt"] = new UTF8Encoding(false).GetBytes(string.Join("\n", HataliSatirli(veri, optikSatirlari)) + "\n"),
             ["cevap-anahtari.txt"] = Encoding.UTF8.GetBytes(CevapAnahtariMetni(veri)),
             ["sinif-listesi.xlsx"] = SinifListesi(veri.Ogrenciler, "Tüm Şubeler", ayriAdSoyad: true, sayisalNo: false),
             ["sinif-listesi-sube-1.xlsx"] = SinifListesi(subeler[0].ToList(), "1. Şube", ayriAdSoyad: false, sayisalNo: false),
@@ -35,6 +36,20 @@ public static class OrnekVeriYazici
             ["gano.xlsx"] = Gano(veri),
             ["OZET.md"] = Encoding.UTF8.GetBytes(OzetMetni(veri)),
         };
+    }
+
+    /// <summary><c>optik-hatali-satir.txt</c>'de kesilen satırın 0 tabanlı yeri: numarası doğru, özel durumu olmayan ilk öğrenci (10. satırdan sonra).</summary>
+    public static int KesikSatirIndeksi(OrnekVeriSeti veri) =>
+        veri.OptikSatirlari.Select((s, i) => (s, i))
+            .First(x => x.i >= 9 && x.s.Ogrenci is { } o && x.s.No == o.No && !veri.KucukHarfliCevaplilar.Contains(o)).i;
+
+    /// <summary>Kesik satırda yalnızca numara, sınav türü ve adın başı kalır (cevaplar yok).</summary>
+    public const int KesikSatirUzunlugu = 18;
+
+    private static IEnumerable<string> HataliSatirli(OrnekVeriSeti veri, IReadOnlyList<string> satirlar)
+    {
+        var kesik = KesikSatirIndeksi(veri);
+        return satirlar.Select((s, i) => i == kesik ? s[..KesikSatirUzunlugu] : s);
     }
 
     public static string OptikSatiriYaz(OptikSatiri satir, OptikFormatAyari ayar)
@@ -295,6 +310,9 @@ public static class OrnekVeriYazici
                       "1. şubede \"Adı Soyadı\" tek sütun; 2. şubede \"No\" sıra numarası, öğrenci numarası \"Numarası\" sütununda ve sayı olarak (000000000 biçimli).");
         sb.AppendLine($"- `sinif-listesi-eski.xls`: aynı {veri.Ogrenciler.Count} öğrenci, eski Excel 97-2003 biçimi; numaralar sayı hücresi (000000000 biçimli).");
         sb.AppendLine($"- `optik.txt` (Windows-1254, CRLF) ve `optik-utf8.txt` (UTF-8, LF): {veri.OptikSatirlari.Count} satır, A/B kitapçık, {veri.SoruSayisi} soru, varsayılan optik form ayarı.");
+        var kesik = veri.OptikSatirlari[KesikSatirIndeksi(veri)];
+        sb.AppendLine($"- `optik-hatali-satir.txt` (UTF-8): `optik.txt`'nin aynısı, yalnızca {KesikSatirIndeksi(veri) + 1}. satır kesik (cevapları yok) — gerçekte {Ogr(kesik.Ogrenci!)}. " +
+                      "Satır okunamadığı için bu öğrenci eşleştirmede \"girmedi\" görünür ve hatalı satır uyarısı alır.");
         sb.AppendLine("- `cevap-anahtari.txt`: A ve B anahtarları, B→A soru eşleştirmesi.");
         sb.AppendLine($"- `proje-notlari.xlsx`: OGRENCINO, ADSOYAD, SINAVNOTU ({veri.ProjeNotlari.Count} satır; son satır sınıf listesinde olmayan bir numara).");
         sb.AppendLine($"- `acik-uclu-puanlar.xlsx`: S1..S{veri.AcikUcluSoruSayisi} (soru başına {veri.AcikUcluSoruPuani:0} puan) + Toplam; girmeyenlerin satırı boş.");
