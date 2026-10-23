@@ -7,12 +7,13 @@ Branch: `asama-3-dersler` (yerel, push edilmedi, **merge onayınızı bekliyor**
 | Kontrol | Sonuç |
 |---|---|
 | `dotnet build -c Release` | ✅ 0 uyarı, 0 hata |
-| `dotnet test` (birim) | ✅ 233/233 (önceki 176 + 57 yeni) |
-| `dotnet test` (entegrasyon, Testcontainers) | ✅ 17/17 (önceki 11 + 6 yeni) |
+| `dotnet test` (birim) | ✅ 249/249 (önceki 176 + 73 yeni) |
+| `dotnet test` (entegrasyon, Testcontainers) | ✅ 21/21 (önceki 11 + 10 yeni) |
 | `npm run lint` | ✅ temiz |
-| `npm test` (Vitest) | ✅ 10/10 (önceki 4 + 6 yeni) |
+| `npm test` (Vitest) | ✅ 12/12 (önceki 4 + 8 yeni) |
 | `npm run build` | ✅ |
-| Playwright uçtan uca (ayrı `sds_e2e` veritabanı, sonra silindi) | ✅ pano, yeni ders, tekrar eden kod, geçmiş yıl, ders sayfası, menü, format seçimi, başka hocanın erişimi, yalnız admin, mobil görünüm |
+| Playwright uçtan uca (ayrı `sds_e2e` veritabanı, sonra silindi) | ✅ pano, yeni ders, tekrar eden kod, geçmiş yıl, ders sayfası, menü, format seçimi, başka hocanın erişimi, yalnız admin, mobil görünüm; 2. turda ASCII kod, rakamlı kod, düzenleme, silme (3 kez) |
+| `DersKoduAscii` migration'ı (geçici veritabanı, çakışan örnek veri) | ✅ `BİL301`/`BIL301` aynı dönemde çakışıyor → ikisi de olduğu gibi kaldı; `ÇEV 101` → `CEV 101`, diğer dönemdeki `BİL301` → `BIL301` |
 
 ## Commit'ler
 1. `feat(dersler)`: akademik yıl/dönem, ders ve eğitmen kuralları, ders servisi ve depoları (+ migration `Dersler`)
@@ -20,6 +21,10 @@ Branch: `asama-3-dersler` (yerel, push edilmedi, **merge onayınızı bekliyor**
 3. `fix(auth)`: elle çıkışta geri dönüş adresi taşınmıyor
 4. `feat(dersler)`: ders panosu, yıl seçici, yeni ders, ders sayfası ve ortak bileşenler
 5. `docs`: ILERLEME.md ve bu özet
+6. `feat(dersler)`: ders kodu ASCII'ye çevriliyor, ders düzenleme ve sınavsız ders silme (backend + `DersKoduAscii` migration'ı)
+7. `feat(dersler)`: ders düzenleme ve silme pencereleri, ASCII ders kodu (frontend)
+8. `fix(dersler)`: silinen ders panoya dönüşte bir an görünmüyor
+9. `docs`: 2. tur değişiklikleri
 
 ## Yapılanlar (kısa)
 - **Akademik yıl/dönem**: `2026-2027` + Güz/Bahar. Güncel yıl ve dönem bugünün tarihinden (Türkiye saati) hesaplanıyor. Dönem kaydı ilk ders eklenirken oluşuyor.
@@ -29,15 +34,25 @@ Branch: `asama-3-dersler` (yerel, push edilmedi, **merge onayınızı bekliyor**
 - **Eğitmen yetkisi**: `DersErisimHandler`, ders erişiminin denetlendiği tek yer. Yalnızca dersin eğitmeni erişebiliyor. Başkasının dersi ile var olmayan ders için aynı 403 dönüyor.
 - **Ek düzeltme**: Aşama 1'den kalan bir hata vardı: "Çıkış Yap"tan sonra aynı sekmede başka bir kullanıcı giriş yapınca öncekinin son sayfasına gidiyordu. Düzeltildi. Oturumun süresi dolduğunda ise eskisi gibi aynı sayfaya dönülüyor.
 
-## Onayınızı bekleyen kararlar (dokümanda yoktu, varsayılanla ilerledim)
-1. **Bir dönemde aynı kodla tek ders açılabiliyor.** İkinci bir hoca aynı dönemde `BİL301` açmaya çalışırsa hata alıyor ve yöneticiden eğitmen olarak eklenmesini istemesi söyleniyor. Bunun nedeni, iki şubenin zaten tek derste toplanması (sınıf listesi 1/2).
-2. **Ders kodu Türkçe kurallarla büyütülüyor**: `bil301` → `BİL301`. Bu yüzden `BIL301` (noktasız I) ile `BİL301` farklı kodlar sayılıyor.
-3. **Takvim**: Eylül–Ocak Güz, Şubat–Ağustos Bahar. Akademik yıl Eylül'de başlıyor. Seçicide gelecek yıl yok. Bu değerler `AkademikTakvimKurali.Varsayilan`'da duruyor ve değiştirilebilir.
-4. **Öğretim türü ve sınıf isteğe bağlı**, sınıf 1–6 arası. Resmi formda (Aşama 9) kullanılacak.
-5. **Yalnız admin hesabı ders uçlarına erişemiyor** ("kendi dersi yoktur"). Admin + Öğretim Üyesi kendi derslerini görüyor.
+## Kararlar (onaylandı)
+1. Bir dönemde aynı kodla tek ders; ikinci hoca yöneticiden eğitmen olarak eklenmesini ister.
+2. **(2. turda değişti)** Ders kodunda Türkçe harfler ASCII karşılığına iner ve büyük harfe çevrilir (ı/i/İ → I, ş → S, ğ → G, ü → U, ö → O, ç → C):
+   `bil301`, `BİL301`, `BIL301` aynı koddur. Yalnızca rakamdan oluşan kodlar (`3301258`) da geçerli. Önceden `BİL301` biçiminde kaydedilmiş
+   kodlar `DersKoduAscii` migration'ıyla dönüştürülür; aynı dönemde dönüşünce çakışacak iki ders varsa (biri `BİL301`, biri `BIL301`) ikisi de olduğu gibi bırakılır.
+3. Takvim: Eylül–Ocak Güz, Şubat–Ağustos Bahar; seçicide gelecek yıl yok.
+4. Öğretim türü ve sınıf isteğe bağlı, sınıf 1–6.
+5. Yalnız admin ders uçlarına erişemez.
+
+## 2. turda eklenenler
+- **Ders düzenleme** (`PUT /api/dersler/{dersId}`, "Dersi Düzenle" penceresi): ad, öğretim türü, sınıf. Kod ve dönem salt okunur gösterilir; istekte gönderilse bile değişmez.
+- **Ders silme** (`DELETE /api/dersler/{dersId}`, "Dersi Sil" + onay penceresi): yalnızca derste hiç sınav kaydı yoksa. Sınav varsa düğme pasif ve
+  sunucu da reddeder ("Bu derste sınav kaydı (…) olduğu için ders silinemez. Önce sınavları silin."). Silinince dersin yılındaki panoya dönülür.
+  Sınav varlığı Aşama 4'te geleceği için kural `IDersSinavSorgusu` arkasında; şimdilik her ders "sınavsız" sayılıyor, kural birim testlerinde sahte sınav verisiyle doğrulanıyor.
+- Düzenleme ve silme de `DersErisimHandler`'dan geçiyor: başka öğretim üyesi 403 alır.
 
 ## Bilinen eksikler
-- Ders düzenleme ve silme yok. Öğretim türü ve sınıf yalnızca ders eklenirken girilebiliyor.
+- Ders kodu ve dönemi değiştirilemez (yanlışsa ders silinip yeniden açılır).
+- Silme dersin herhangi bir eğitmenine açık.
 - Derse eğitmen ekleme/çıkarma Aşama 10'da.
 - Sınav kaydı henüz yok: Sınavı Düzenle ve Analiz pasif, Dönem Değerlendirme her zaman kapalı. Yeni Sınav Girişi şimdilik bir yer tutucu sayfaya gidiyor (sihirbaz Aşama 4'te).
 - Takvim kuralı kodda sabit; istenirse `SistemAyari`'na taşınabilir.
@@ -54,18 +69,23 @@ cd frontend && npm run dev                          # http://localhost:5173
 |---|---|---|
 | 1 | `hoca@selcuk.edu.tr` / `hoca10003*` ile giriş | `/dersler`; yıl seçicide `2026-2027 (güncel)`; "2026-2027 akademik yılında dersiniz yok." |
 | 2 | **+ Yeni Ders Ekle** → boşken **Dersi Ekle** | "Ders kodu giriniz.", "Ders adı giriniz." |
-| 3 | Kod `bil301`, ad `Veri Yapıları`, Öğretim Türü `NÖ + İÖ`, Sınıf `3` → Dersi Ekle | Toast "BİL301 – Veri Yapıları dersi eklendi"; Güz Dönemi altında kart, `NÖ+İÖ` ve `3. Sınıf` etiketleri |
-| 4 | Tekrar Yeni Ders: kod `BİL301`, ad `Deneme` | Pencerede hata: "2026-2027 Güz döneminde BİL301 kodlu bir ders zaten var. …" |
+| 3 | Kod `bil301`, ad `Veri Yapıları`, Öğretim Türü `NÖ + İÖ`, Sınıf `3` → Dersi Ekle | Toast "BIL301 – Veri Yapıları dersi eklendi"; Güz Dönemi altında kart, `NÖ+İÖ` ve `3. Sınıf` etiketleri |
+| 4 | Tekrar Yeni Ders: kod `BİL301` (Türkçe İ ile), ad `Deneme` | Pencerede hata: "2026-2027 Güz döneminde BIL301 kodlu bir ders zaten var. …" (aynı kod sayıldı) |
+| 4b | Kod `3301258`, ad `Rakamlı Ders` | Ders eklenir (yalnız rakamlı kod geçerli) |
 | 5 | Kod `BIL_301` | "Ders kodu yalnızca harf, rakam, boşluk ve "-" içerebilir." |
 | 6 | Kod `MAT102`, ad `Lineer Cebir`, Dönem `Bahar` | Bahar Dönemi altında kart |
 | 7 | Yıl seçicide `2024-2025` | Adres `?yil=2024-2025`; "Geçmiş bir akademik yılı (2024-2025) görüntülüyorsunuz."; ders yok |
-| 8 | Bu yılda Yeni Ders (`BİL301`) | Dönem varsayılanı Güz; ders eklenir (yıl farklı olduğu için tekrar hatası çıkmaz) |
+| 8 | Bu yılda Yeni Ders (`BIL301`) | Dönem varsayılanı Güz; ders eklenir (yıl farklı olduğu için tekrar hatası çıkmaz) |
 | 9 | Adres çubuğuna `localhost:5173/dersler?yil=2015-2016` yaz, bir ders ekle, sonra seçiciden güncel yıla dön ve F5 | Seçicide `2015-2016` de listelenir (dersiniz olan eski yıl); seçip o dersi görebilirsiniz |
-| 10 | `BİL301` kartına tıkla | Breadcrumb "Sınav Değerlendirme Sistemi › BİL301 – Veri Yapıları"; "2026-2027 Güz Dönemi · NÖ+İÖ · 3. Sınıf"; eğitmen adı; 4 kart |
+| 10 | `BIL301` kartına tıkla | Breadcrumb "Sınav Değerlendirme Sistemi › BIL301 – Veri Yapıları"; "2026-2027 Güz Dönemi · NÖ+İÖ · 3. Sınıf"; eğitmen adı; 4 kart |
 | 11 | Dönem Değerlendirme kartı | "Kapalı" rozeti, "…Vize + Final ya da Vize + Bütünleme." açıklaması, düğme pasif |
 | 12 | Final kartında ⋮ | Yeni Sınav Girişi etkin; Sınavı Düzenle ve Analiz gri, "Henüz sınav girişi yapılmadı." |
 | 13 | Yeni Sınav Girişi → **Açık Uçlu** | `/dersler/…/final/yeni?format=acik-uclu`, breadcrumb "… › Final › Yeni Sınav Girişi", yer tutucu metin; "Ders sayfasına dön" çalışır |
-| 14 | Ders sayfasının adresini kopyala; Çıkış Yap → `yonetici.hoca@selcuk.edu.tr` / `yonetici.hoca10002*` | Girişten sonra **kendi** panosuna gelir (öncekinin sayfasına değil); dersi görmez |
+| 13b | **Dersi Düzenle** | Kod ve dönem gri (değiştirilemez), ad/öğretim türü/sınıf dolu. Adı `Algoritmalar`, sınıfı `2` yap → Kaydet: toast "Ders bilgileri güncellendi", başlık "BIL301 · Algoritmalar", "… · 2. Sınıf" |
+| 13c | Düzenle → adı sil → Kaydet | "Ders adı giriniz."; kaydedilmez |
+| 13d | **Dersi Sil** → Vazgeç | Pencere kapanır, ders durur |
+| 13e | Rakamlı ders (`3301258`) sayfasında **Dersi Sil** → **Evet, Sil** | Toast "3301258 – Rakamlı Ders dersi silindi", panoya dönülür, kart yok, diğer dersler duruyor |
+| 14 | `BIL301` ders sayfasının adresini kopyala; Çıkış Yap → `yonetici.hoca@selcuk.edu.tr` / `yonetici.hoca10002*` | Girişten sonra **kendi** panosuna gelir (öncekinin sayfasına değil); dersi görmez |
 | 15 | Kopyalanan adresi aç | "Ders bulunamadı ya da bu derse erişim yetkiniz yok." + "Derslerime dön" |
 | 16 | `/dersler/abc` adresini aç | Aynı mesaj |
 | 17 | `admin@selcuk.edu.tr` / `admin10001*` ile giriş, `/dersler`'e git | `/yonetim`'e yönlendirilir |
