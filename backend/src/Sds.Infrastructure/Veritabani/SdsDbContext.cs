@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Sds.Domain;
 using Sds.Application.Ortak;
+using Sds.Domain;
+using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.Sinavlar;
 
 namespace Sds.Infrastructure.Veritabani;
 
@@ -14,6 +16,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<GirisDenemesi> GirisDenemeleri => Set<GirisDenemesi>();
     public DbSet<AkademikDonem> AkademikDonemler => Set<AkademikDonem>();
     public DbSet<Ders> Dersler => Set<Ders>();
+    public DbSet<Sinav> Sinavlar => Set<Sinav>();
+    public DbSet<SistemAyari> SistemAyarlari => Set<SistemAyari>();
 
     /// <summary>
     /// Tekillik ihlali (örn. aynı anda iki istekle aynı dönemde aynı kodlu ders) 500 yerine kullanıcıya gösterilebilir

@@ -1,5 +1,6 @@
 using Sds.Application.Dersler;
 using Sds.Domain.Dersler;
+using Sds.Domain.Sinavlar;
 
 namespace Sds.UnitTests.Sahte;
 
@@ -9,8 +10,18 @@ public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu, IDersSinavSor
     public List<Ders> Dersler { get; } = [];
     public List<AkademikDonem> Donemler { get; } = [];
 
-    /// <summary>Ders kimliğine göre girilmiş sınav türleri (sınav varlığı gelene kadar).</summary>
-    public Dictionary<Guid, List<SinavTuru>> Sinavlar { get; } = [];
+    /// <summary>Ders kimliğine göre girilmiş sınavlar.</summary>
+    public Dictionary<Guid, List<DersSinavOzeti>> Sinavlar { get; } = [];
+
+    public void SinavEkle(Guid dersId, SinavTuru tur, SinavDurumu durum = SinavDurumu.Tamamlandi)
+    {
+        if (!Sinavlar.TryGetValue(dersId, out var liste))
+        {
+            Sinavlar[dersId] = liste = [];
+        }
+
+        liste.Add(new DersSinavOzeti(tur, SinavFormati.CoktanSecmeli, durum, durum == SinavDurumu.Tamamlandi ? 5 : 1));
+    }
 
     // IDersDeposu (AkademikDonem gezinti özelliği EF'in Include'unu taklit etmek için yansımayla doldurulur)
     public Task<Ders?> GetirAsync(Guid id, CancellationToken ct = default) =>
@@ -35,8 +46,8 @@ public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu, IDersSinavSor
     public void Sil(Ders ders) => Dersler.Remove(ders);
 
     // IDersSinavSorgusu
-    public Task<IReadOnlyList<SinavTuru>> GirilenSinavlarAsync(Guid dersId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<SinavTuru>>(Sinavlar.GetValueOrDefault(dersId) ?? []);
+    public Task<IReadOnlyList<DersSinavOzeti>> SinavlarAsync(Guid dersId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<DersSinavOzeti>>(Sinavlar.GetValueOrDefault(dersId) ?? []);
 
     // IAkademikDonemDeposu
     public Task<AkademikDonem?> GetirAsync(string yil, Donem donem, CancellationToken ct = default) =>

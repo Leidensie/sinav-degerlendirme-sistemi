@@ -1,0 +1,76 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Sds.Application.Ortak;
+using Sds.Domain.Ayarlar;
+using Sds.Domain.Optik;
+
+namespace Sds.Application.Ayarlar;
+
+public interface ISistemAyariDeposu
+{
+    Task<SistemAyari?> GetirAsync(string anahtar, CancellationToken ct = default);
+
+    void Ekle(SistemAyari ayar);
+}
+
+/// <summary>
+/// Yönetici ayarlarının okunduğu yer. Kayıt yoksa (ya da bozuksa) varsayılan değer kullanılır; ilk açılışta varsayılanlar
+/// veritabanına yazılır (<see cref="VarsayilanlariEkleAsync"/>). Düzenleme sayfası Aşama 10'da.
+/// </summary>
+public class SistemAyarlari(ISistemAyariDeposu depo, IBirimIs birimIs, TimeProvider saat)
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>Optik alan konumları; geçersizse varsayılan.</summary>
+    public async Task<OptikFormatAyari> OptikFormatAsync(CancellationToken ct = default)
+    {
+        var ayar = await OkuAsync<OptikFormatAyari>(SistemAyari.OptikFormat, ct);
+        return ayar is not null && ayar.Dogrula().Count == 0 ? ayar : OptikFormatAyari.Varsayilan;
+    }
+
+    public async Task<SinavTuruKodlari> SinavTuruKodlariAsync(CancellationToken ct = default) =>
+        await OkuAsync<SinavTuruKodlari>(SistemAyari.OptikSinavTuruKodlari, ct) ?? SinavTuruKodlari.Varsayilan;
+
+    public async Task VarsayilanlariEkleAsync(CancellationToken ct = default)
+    {
+        var eklendi = await EksikseEkleAsync(SistemAyari.OptikFormat, OptikFormatAyari.Varsayilan, ct);
+        eklendi |= await EksikseEkleAsync(SistemAyari.OptikSinavTuruKodlari, SinavTuruKodlari.Varsayilan, ct);
+        if (eklendi)
+        {
+            await birimIs.KaydetAsync(ct);
+        }
+    }
+
+    private async Task<bool> EksikseEkleAsync<T>(string anahtar, T deger, CancellationToken ct)
+    {
+        if (await depo.GetirAsync(anahtar, ct) is not null)
+        {
+            return false;
+        }
+
+        depo.Ekle(new SistemAyari(anahtar, JsonSerializer.Serialize(deger, Json), saat.GetUtcNow()));
+        return true;
+    }
+
+    private async Task<T?> OkuAsync<T>(string anahtar, CancellationToken ct)
+        where T : class
+    {
+        var kayit = await depo.GetirAsync(anahtar, ct);
+        if (kayit is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<T>(kayit.DegerJson, Json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+}

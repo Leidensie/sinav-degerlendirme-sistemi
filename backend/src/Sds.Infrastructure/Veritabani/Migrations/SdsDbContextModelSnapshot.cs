@@ -22,6 +22,24 @@ namespace Sds.Infrastructure.Veritabani.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Sds.Domain.Ayarlar.SistemAyari", b =>
+                {
+                    b.Property<string>("Anahtar")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("DegerJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Anahtar");
+
+                    b.ToTable("sistem_ayarlari", (string)null);
+                });
+
             modelBuilder.Entity("Sds.Domain.Dersler.AkademikDonem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -200,6 +218,296 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.ToTable("sifre_sifirlama_talepleri", (string)null);
                 });
 
+            modelBuilder.Entity("Sds.Domain.Sinavlar.KitapcikAnahtari", b =>
+                {
+                    b.Property<Guid>("SinavId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kitapcik")
+                        .HasMaxLength(1)
+                        .HasColumnType("character varying(1)");
+
+                    b.Property<int?>("KaynakSatirNo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sorular")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("SinavId", "Kitapcik");
+
+                    b.ToTable("sinav_cevap_anahtarlari", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.Sinav", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AnahtarOnaylandi")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CokluDogru")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("DersId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("DinamikPuan")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("EslestirmeBaslatildi")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EslestirmeOnaylandi")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("KitapcikSayisi")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("MaksPuan")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid>("OlusturanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("OnerilenSoruSayisi")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OptikFormati")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int?>("SoruSayisi")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OlusturanId");
+
+                    b.HasIndex("DersId", "Tur")
+                        .IsUnique();
+
+                    b.ToTable("sinavlar", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavDosyaIcerigi", b =>
+                {
+                    b.Property<Guid>("DosyaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Icerik")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("DosyaId");
+
+                    b.ToTable("sinav_dosya_icerikleri", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavDosyasi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Boyut")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DosyaAdi")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)");
+
+                    b.Property<string>("Hatalar")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("HataliSatirlar")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Kodlama")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("SinavId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Uyarilar")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("YuklemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("YukleyenId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("YukleyenId");
+
+                    b.HasIndex("SinavId", "Tur", "Sira")
+                        .IsUnique();
+
+                    b.ToTable("sinav_dosyalari", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavListeOgrencisi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdSoyad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("DosyaSira")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("GozArdi")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("OgrenciNo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("SatirNo")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SinavId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinavId");
+
+                    b.ToTable("sinav_liste_ogrencileri", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavOgrencisi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdSoyad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Cevaplar")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EslesmeKaynagi")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("HamPuan")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Kitapcik")
+                        .HasMaxLength(1)
+                        .HasColumnType("character varying(1)");
+
+                    b.Property<string>("OgrenciNo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int?>("OptikSatirNo")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SinavId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinavId");
+
+                    b.ToTable("sinav_ogrencileri", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavOptikKaydi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdSoyad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Cevaplar")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("EslesenListeOgrenciId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("EslesmeKaynagi")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("GozArdi")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kitapcik")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<bool>("NumaraBos")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("OgrenciNo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("SatirNo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SeciliKitapcik")
+                        .HasMaxLength(1)
+                        .HasColumnType("character varying(1)");
+
+                    b.Property<Guid>("SinavId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SinavTuruKodu")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinavId", "SatirNo")
+                        .IsUnique();
+
+                    b.ToTable("sinav_optik_kayitlari", (string)null);
+                });
+
             modelBuilder.Entity("Sds.Domain.Dersler.Ders", b =>
                 {
                     b.HasOne("Sds.Domain.Dersler.AkademikDonem", "AkademikDonem")
@@ -248,9 +556,97 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Navigation("Kullanici");
                 });
 
+            modelBuilder.Entity("Sds.Domain.Sinavlar.KitapcikAnahtari", b =>
+                {
+                    b.HasOne("Sds.Domain.Sinavlar.Sinav", null)
+                        .WithMany("Anahtarlar")
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.Sinav", b =>
+                {
+                    b.HasOne("Sds.Domain.Dersler.Ders", null)
+                        .WithMany()
+                        .HasForeignKey("DersId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sds.Domain.Kullanicilar.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("OlusturanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavDosyaIcerigi", b =>
+                {
+                    b.HasOne("Sds.Domain.Sinavlar.SinavDosyasi", null)
+                        .WithOne()
+                        .HasForeignKey("Sds.Domain.Sinavlar.SinavDosyaIcerigi", "DosyaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavDosyasi", b =>
+                {
+                    b.HasOne("Sds.Domain.Sinavlar.Sinav", null)
+                        .WithMany("Dosyalar")
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sds.Domain.Kullanicilar.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("YukleyenId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavListeOgrencisi", b =>
+                {
+                    b.HasOne("Sds.Domain.Sinavlar.Sinav", null)
+                        .WithMany("ListeOgrencileri")
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavOgrencisi", b =>
+                {
+                    b.HasOne("Sds.Domain.Sinavlar.Sinav", null)
+                        .WithMany("Ogrenciler")
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavOptikKaydi", b =>
+                {
+                    b.HasOne("Sds.Domain.Sinavlar.Sinav", null)
+                        .WithMany("OptikKayitlari")
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Sds.Domain.Dersler.Ders", b =>
                 {
                     b.Navigation("Egitmenler");
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.Sinav", b =>
+                {
+                    b.Navigation("Anahtarlar");
+
+                    b.Navigation("Dosyalar");
+
+                    b.Navigation("ListeOgrencileri");
+
+                    b.Navigation("Ogrenciler");
+
+                    b.Navigation("OptikKayitlari");
                 });
 #pragma warning restore 612, 618
         }

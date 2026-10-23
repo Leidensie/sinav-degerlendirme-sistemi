@@ -1,4 +1,5 @@
 using Sds.Domain.Dersler;
+using Sds.Domain.Sinavlar;
 
 namespace Sds.Application.Dersler;
 
@@ -23,13 +24,13 @@ public interface IDersDeposu
     void Sil(Ders ders);
 }
 
-/// <summary>
-/// Derste hangi türlerde sınav kaydı olduğunu söyler (kart durumları, dönem değerlendirme ve silme kuralı).
-/// Sınav varlığı Aşama 4'te eklenecek; o zamana kadar altyapıdaki uygulama boş liste döner.
-/// </summary>
+/// <summary>Derse girilmiş (taslak ya da tamamlanmış) bir sınav.</summary>
+public record DersSinavOzeti(SinavTuru Tur, SinavFormati Format, SinavDurumu Durum, int TamamlananAdim);
+
+/// <summary>Derste hangi sınavların olduğunu söyler (kart durumları, dönem değerlendirme ve silme kuralı).</summary>
 public interface IDersSinavSorgusu
 {
-    Task<IReadOnlyList<SinavTuru>> GirilenSinavlarAsync(Guid dersId, CancellationToken ct = default);
+    Task<IReadOnlyList<DersSinavOzeti>> SinavlarAsync(Guid dersId, CancellationToken ct = default);
 }
 
 public interface IAkademikDonemDeposu

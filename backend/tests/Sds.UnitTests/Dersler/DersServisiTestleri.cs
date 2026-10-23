@@ -4,6 +4,7 @@ using Sds.Application.Ortak;
 using Sds.Domain;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.Sinavlar;
 using Sds.UnitTests.Sahte;
 
 namespace Sds.UnitTests.Dersler;
@@ -162,13 +163,33 @@ public class DersServisiTestleri
     public async Task Ders_detayi_girilen_sinavlari_ve_acilan_donem_degerlendirmesini_gosterir()
     {
         var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
-        _d.Sinavlar[dto.Id] = [SinavTuru.Vize, SinavTuru.Final];
+        _d.SinavEkle(dto.Id, SinavTuru.Vize);
+        _d.SinavEkle(dto.Id, SinavTuru.Final);
 
         var detay = await Servis().DetayAsync(dto.Id);
 
         detay.Sinavlar.Where(s => s.SinavVar).Select(s => s.Tur).Should().Equal(SinavTuru.Vize, SinavTuru.Final);
         detay.DonemDegerlendirmeAcik.Should().BeTrue();
         detay.DonemDegerlendirmeAciklamasi.Should().BeNull();
+        detay.Silinebilir.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Taslak_sinav_kartta_gorunur_ama_donem_degerlendirmesini_acmaz_dersin_silinmesini_engeller()
+    {
+        var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
+        _d.SinavEkle(dto.Id, SinavTuru.Vize);
+        _d.SinavEkle(dto.Id, SinavTuru.Final, SinavDurumu.Taslak);
+
+        var detay = await Servis().DetayAsync(dto.Id);
+
+        var final = detay.Sinavlar.Single(s => s.Tur == SinavTuru.Final);
+        final.SinavVar.Should().BeTrue();
+        final.Durum.Should().Be(SinavDurumu.Taslak);
+        final.Format.Should().Be(SinavFormati.CoktanSecmeli);
+        final.TamamlananAdim.Should().Be(1);
+        detay.Sinavlar.Single(s => s.Tur == SinavTuru.Butunleme).Durum.Should().BeNull();
+        detay.DonemDegerlendirmeAcik.Should().BeFalse();
         detay.Silinebilir.Should().BeFalse();
     }
 
@@ -215,7 +236,7 @@ public class DersServisiTestleri
     public async Task Sinavi_olan_ders_silinemez()
     {
         var dto = await Servis().OlusturAsync(_hoca.Id, Istek());
-        _d.Sinavlar[dto.Id] = [SinavTuru.Butunleme];
+        _d.SinavEkle(dto.Id, SinavTuru.Butunleme, SinavDurumu.Taslak);
 
         var islem = () => Servis().SilAsync(dto.Id);
 

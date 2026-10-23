@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sds.Application.Auth;
+using Sds.Application.Ayarlar;
 using Sds.Application.Kullanicilar;
 using Sds.Application.Ortak;
 using Sds.Domain.Kullanicilar;
@@ -8,7 +9,7 @@ using Sds.Infrastructure.Veritabani;
 namespace Sds.Api.Tohumlama;
 
 /// <summary>
-/// Başlangıçta migration'ları uygular ve (<c>Tohumlama:DemoHesaplar</c> kapalı değilse) veritabanı boşsa demo
+/// Başlangıçta migration'ları uygular, eksik yönetici ayarlarını varsayılanlarla yazar ve (<c>Tohumlama:DemoHesaplar</c> kapalı değilse) veritabanı boşsa demo
 /// hesaplarını ekler (GEREKSINIMLER §15). Demo hesaplarında ilk girişte şifre değiştirme zorunlu değildir;
 /// yöneticinin eklediği gerçek kullanıcılarda zorunludur.
 /// </summary>
@@ -30,6 +31,7 @@ public static class VeriTohumlayici
         var sp = scope.ServiceProvider;
 
         await sp.GetRequiredService<SdsDbContext>().Database.MigrateAsync(ct);
+        await sp.GetRequiredService<SistemAyarlari>().VarsayilanlariEkleAsync(ct);
 
         if (sp.GetRequiredService<IConfiguration>().GetValue("Tohumlama:DemoHesaplar", true))
         {

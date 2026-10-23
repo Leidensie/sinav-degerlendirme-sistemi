@@ -1,4 +1,5 @@
 using Sds.Domain.Dersler;
+using Sds.Domain.Sinavlar;
 
 namespace Sds.Application.Dersler;
 
@@ -15,8 +16,9 @@ public record DersOzetiDto(Guid Id, string Kod, string Ad, string Yil, Donem Don
 
 public record EgitmenDto(Guid Id, string AdSoyad, string? Unvan);
 
-/// <summary>Ders sayfasındaki Vize / Final / Bütünleme kartı.</summary>
-public record SinavKartiDto(SinavTuru Tur, bool SinavVar);
+/// <summary>Ders sayfasındaki Vize / Final / Bütünleme kartı. Sınav yoksa format, durum ve adım boştur.</summary>
+/// <param name="TamamlananAdim">Taslakta sihirbazın tamamlanan son adımı ("Kaldığınız yerden devam edin").</param>
+public record SinavKartiDto(SinavTuru Tur, bool SinavVar, SinavFormati? Format, SinavDurumu? Durum, int? TamamlananAdim);
 
 public record DersDetayDto(
     Guid Id,
