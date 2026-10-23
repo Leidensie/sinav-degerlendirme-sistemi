@@ -7,8 +7,9 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 0. Kurulum ve iskelet | ✅ Tamamlandı |
 | 1. Kimlik ve roller | ✅ Tamamlandı |
 | 2. Örnek veri üretici + dosya okuyucular | ✅ Tamamlandı |
-| 3. Dersler | ⏳ Sırada |
-| 4–11 | — |
+| 3. Dersler | 🔍 İncelemede (`asama-3-dersler`, merge onay bekliyor) |
+| 4. Çoktan seçmeli sihirbaz 1–3 | ⏳ Sırada |
+| 5–11 | — |
 
 ---
 
@@ -153,3 +154,46 @@ sınıf listesi ve puan listesi okuyucular) + kapsamlı birim testleri.
 
 ### Sonraki adım
 Aşama 3 – Dersler: akademik yıl/dönem, ders panosu, yeni ders, ders sayfası (4 kart), `DersErisimHandler`.
+
+---
+
+## Aşama 3 – Dersler (`asama-3-dersler`)
+
+### Yapılanlar
+- **Domain** (`Sds.Domain/Dersler`):
+  - `AkademikYil` ("2026-2027"; ikinci yıl = ilki + 1, 1900 ve sonrası), `Donem` (Güz/Bahar), `AkademikDonem` (Yil + Donem tekil, ilk ders eklenirken oluşur).
+  - `AkademikTakvimKurali.Varsayilan`: akademik yıl ve Güz Eylül'de, Bahar Şubat'ta başlar (Eylül–Ocak Güz, Şubat–Ağustos Bahar).
+    Yıl seçicide güncel yıl + önceki 4 yıl + kullanıcının ders kaydı olan tüm yıllar (yeniden eskiye). Güncel yıl Türkiye saatiyle (UTC+3) hesaplanır.
+  - `DersKodu`: Türkçe kurallarla büyük harf (`bil301` → `BİL301`), boşluklar sadeleşir; 2–20 karakter, harf/rakam/boşluk/`-`.
+  - `Ders` (kod, ad ≤ 200, akademik dönem, opsiyonel `OgretimTuru` NÖ/İÖ/NÖ+İÖ ve sınıf 1–6, oluşturan, tarih) + `DersEgitmen`. Oluşturan kişi eğitmen olur; aynı eğitmen iki kez eklenmez.
+  - `SinavTuru` (Vize/Final/Bütünleme) ve `DonemDegerlendirmeKurali`: Vize + Final ya da Vize + Bütünleme girilmeden açılmaz.
+- **Application**: `DersServisi` (yıl seçenekleri, yıla göre derslerim, yeni ders, ders detayı, `ErisebilirMiAsync`); `IDersDeposu`, `IAkademikDonemDeposu`.
+  **Bir dönemde aynı kodla tek ders** olur; ikinci kez açılmak istenirse Türkçe hata ("… kodlu bir ders zaten var. … sistem yöneticisinden eğitmen olarak eklenmenizi isteyin.").
+- **Infrastructure**: `akademik_donemler`, `dersler` (dönem + kod tekil), `ders_egitmenleri` tabloları, migration `Dersler`. Tekillik ihlali (eş zamanlı iki istek) 500 yerine 400 + Türkçe mesaj.
+- **API**:
+  - `GET /api/akademik-yillar`, `GET /api/dersler?yil=2026-2027`, `POST /api/dersler` (201), `GET /api/dersler/{dersId}`.
+  - `OgretimUyesi` politikası (yalnız admin bu uçlara 403 alır). `DersErisimi` politikası + **`DersErisimHandler`**: rotadaki `{dersId}` dersinin eğitmeni olmak gerekir;
+    ders erişim kontrolünün yapıldığı tek yer. Başkasının dersi ve olmayan ders aynı şekilde 403 (dersin varlığı belli olmaz). Sınav uçları Aşama 4'te aynı handler'ı kullanacak.
+- **Frontend**:
+  - **Ders panosu** (`/dersler`): akademik yıl seçici (adres çubuğunda `?yil=`, güncel yıl varsayılan, geçmiş yılda bilgi kutusu), Güz/Bahar bölümlerinde ders kartları
+    (kod, ad, NÖ+İÖ / sınıf etiketleri), boş durum, **Yeni Ders Ekle** penceresi (kod, ad, dönem, öğretim türü, sınıf; Zod doğrulaması, sunucu hatası pencerede).
+  - **Ders sayfası** (`/dersler/:dersId`): breadcrumb, başlık (yıl/dönem/öğretim türü/sınıf/eğitmenler), 4 kart: Vize, Final, Bütünleme (⋮ menü: Yeni Sınav Girişi,
+    Sınavı Düzenle, Analiz; sınav yokken son ikisi pasif ve nedeni yazılı) ve Dönem Değerlendirme (kapalı, nedeni yazılı). Yeni Sınav Girişi önce
+    **Çoktan Seçmeli / Açık Uçlu** sorar ve `/dersler/:dersId/:tur/yeni?format=…` yer tutucu sayfasına gider (sihirbazlar Aşama 4 ve 7'de).
+  - Erişim yoksa: "Ders bulunamadı ya da bu derse erişim yetkiniz yok."
+  - Ortak bileşenler: `Modal`, `SecimAlani`, `Breadcrumb`, `AcilirMenu`, `useDisariTiklama` (kullanıcı menüsü de bunu kullanıyor).
+  - Düzeltme (Aşama 1'den): elle "Çıkış Yap"tan sonra aynı sekmede giren başka kullanıcı öncekinin son sayfasına yönlenmiyor (oturum süresi dolunca dönüş korunuyor).
+- **Testler**: birim 176 → 233 (akademik yıl/takvim, ders kodu, ders/eğitmen, dönem değerlendirme kuralı, ders servisi), entegrasyon 11 → 17 (ders uçları, yetki, tekrar eden kod,
+  geçersiz istek, yıl seçici), Vitest 4 → 10 (form şeması, dönem gruplama, yıl seçenekleri, sınav türü yolları).
+  Arayüz ayrıca Playwright ile ayrı bir `sds_e2e` veritabanında uçtan uca denendi (iş bitince silindi).
+
+### Bilinen eksikler / notlar
+- Ders düzenleme ve silme yok (gereksinimde bu aşamada istenmiyor). Öğretim türü ve sınıf yalnızca ders eklerken girilebiliyor.
+- Derse eğitmen ekleme/çıkarma arayüzü ve ucu Aşama 10'da (domain'de `Ders.EgitmenEkle` hazır).
+- Sınav kaydı henüz yok: kartlarda hep "Henüz sınav girişi yapılmadı", Sınavı Düzenle / Analiz pasif, Dönem Değerlendirme kapalı. Sınav varlığı Aşama 4'te.
+- Takvim ayları (Eylül/Şubat) ve gösterilen geçmiş yıl sayısı (4) kodda sabit (`AkademikTakvimKurali.Varsayilan`); istenirse `SistemAyari`'na taşınabilir.
+- Gelecek akademik yıl seçicide yok (yeni yıla geçiş Eylül'de kendiliğinden olur).
+- `BIL301` (noktasız I) ile `BİL301` farklı kod sayılır; kod Türkçe kurallarla büyütüldüğü için klavyeden küçük harfle yazılırsa `BİL` olur.
+
+### Sonraki adım
+Aşama 4 – Çoktan seçmeli sihirbaz 1–3: `Sinav` varlığı (taslak, sihirbaz adımı), `SistemAyari` (optik format), dosya yükleme, cevap anahtarı, veri eşleştirme.
