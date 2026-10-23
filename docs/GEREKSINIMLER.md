@@ -77,6 +77,10 @@ Sihirbazın durumu sunucuda taslak olarak saklanır; sayfa yenilense de kaybolma
 - Uyarı kutusu: "Sistem yöneticisi tarafından girilmiş güncel optik format kullanılmaktadır."
 - "Sınıf Listesi Formatı Nasıl Olmalı?" açılır yardım kutusu.
 - Yüklemede dosyalar ayrıştırılır. Hatalar satır numarasıyla gösterilir.
+  Hatalı satırı olan dosya **kabul edilir** (karar verildi): okunamayan satırlar listelenir, o öğrenciler optikte yokmuş gibi olur. Hiç kayıt okunamazsa dosya alınmaz.
+  Okunamayan satırlar eşleştirme adımında da gösterilir; satırdan okunabilen numara sınıf listesinde eşleşmemiş bir öğrenciye aitse o öğrenci "N. satır hatalı" diye işaretlenir.
+- Optikteki **sınav türü alanı** girilen sınavla uyuşmuyorsa (örn. final girişinde vize işaretli kayıtlar) uyarı verilir, engellenmez (karar verildi).
+  `[AÇIK]` Alanın kodları netleşmedi; varsayılan 1 = Vize, 2 = Final, 3 = Bütünleme (`SistemAyari`: `OptikSinavTuruKodlari`).
 - **Numarası boş optik kayıtları** tespit edilir ve geçici numara verilir (bildirim: "2 adet numarası boş kayıt tespit edildi ve otomatik olarak tanımlandı"). Bunlar eşleştirme adımında elle eşleştirilir.
 
 #### Optik .txt formatı
@@ -113,6 +117,8 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
      Çoklu doğru için soru içinde köşeli parantez: `AB[CD]E` (3. soru C veya D). Boş geçilecek soru için `-`.
 - **İptal edilen soru**: birden fazla şıkkı (veya tüm şıkları) doğru kabul ederek ifade edilir.
 - Her kitapçık panelinin altında "Düzenle" ile tekrar açılabilir.
+- **Kitapçığı boş ya da tanımsız kayıt** (karar verildi): sınav tek kitapçıklıysa her kayıt A sayılır. Birden fazla kitapçık varsa bu kayıtlar adım 2'de uyarıyla bildirilir,
+  eşleştirme adımında hoca her biri için kitapçığı seçer; eşleşen bir kaydın kitapçığı seçilmeden adım 3 tamamlanmaz.
 
 ### 7.3 Adım 3 – Veri eşleştirme
 - Sınıf listesindeki her öğrenci, optik kaydıyla öğrenci numarasından eşleştirilir.
@@ -231,6 +237,8 @@ Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme F
 - Ağırlıklar admin ayarıdır: vize %40, final %60 (toplam 100 olmalı, arayüz kontrol eder).
 - **Bütünleme**: finalin yerine geçer ve aynı ağırlığı taşır. Öğrencinin lehine olan kullanılır: Etkin Sınav = max(final, bütünleme), bütünlemeye girdiyse.
 - Ağırlıklı ortalama = vize × 0,40 + etkin sınav × 0,60. Girmediği sınav 0 sayılır (ağırlıklıda), raporlarda "-" gösterilir.
+- **Yuvarlama (karar verildi)**: soru puanları ondalıklı tutulur (dinamik dağıtımda 100/30 = 3,33…). Öğrencinin sınav puanı en yakın tam sayıya, yarım yukarı yuvarlanır (72,5 → 73).
+  Dönem ağırlıklı ortalaması da tam sayıya yuvarlanır ve harf notu yuvarlanmış değere göre verilir. Yuvarlama tek bir Domain fonksiyonundadır (`PuanYuvarlama`).
 - **Geçme kuralı (karar verildi)**: Öğrencinin dersteki durumu üç değerden biridir:
   - **Geçti**: ağırlıklı ortalama ≥ 60 (CC ve üstü).
   - **Şartlı (DC)**: harf notu DC. Öğrenci, **genel not ortalaması (GANO) 2,50 ve üzeri** ise geçer, altındaysa kalır.

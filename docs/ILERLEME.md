@@ -8,8 +8,9 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 1. Kimlik ve roller | ✅ Tamamlandı |
 | 2. Örnek veri üretici + dosya okuyucular | ✅ Tamamlandı |
 | 3. Dersler | ✅ Tamamlandı |
-| 4. Çoktan seçmeli sihirbaz 1–3 | ⏳ Sırada |
-| 5–11 | — |
+| 4. Çoktan seçmeli sihirbaz 1–3 | 🔍 Bitti, onay bekliyor (`asama-4-cs-sihirbaz-1-3`) |
+| 5. Puanlama + Not düzenleme | ⏳ Sırada |
+| 6–11 | — |
 
 ---
 
@@ -209,3 +210,50 @@ Aşama 3 – Dersler: akademik yıl/dönem, ders panosu, yeni ders, ders sayfas�
 
 ### Sonraki adım
 Aşama 4 – Çoktan seçmeli sihirbaz 1–3: `Sinav` varlığı (taslak, sihirbaz adımı), `SistemAyari` (optik format), dosya yükleme, cevap anahtarı, veri eşleştirme.
+
+---
+
+## Aşama 4 – Çoktan seçmeli sihirbaz 1–3 (`asama-4-cs-sihirbaz-1-3`)
+
+### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER'e işlendi)
+- Optik dosyasında hatalı satır: dosya kabul edilir, satırlar listelenir; hatalı satırlar 3. adımda da gösterilir.
+- Sınav türü alanı uyuşmuyorsa uyarı, engel yok. `[AÇIK]` kodlar: 1 Vize, 2 Final, 3 Bütünleme (ayar).
+- Kitapçık: tek kitapçıkta herkes A; çoklu kitapçıkta boş/tanımsız kayıt 3. adımda elle seçilir, seçilmeden adım tamamlanmaz.
+- Yuvarlama: soru puanı ondalıklı; sınav puanı ve dönem ortalaması tam sayıya yarım yukarı; tek fonksiyon `PuanYuvarlama`.
+- Taslak sınav da "sınav kaydı"dır (dersin silinmesini engeller) ama dönem değerlendirmesini açmaz (yalnız tamamlanmış sınavlar).
+
+### Yapılanlar
+- **Domain** (`Sinavlar/`, `Eslestirme/`): `Sinav` aggregate'i sihirbaz taslağının tamamını tutar (dosyalar, optik kayıtları, liste öğrencileri,
+  kitapçık anahtarları, eşleştirme kararları, sınav öğrencileri). Tamamlanan adım veriden hesaplanır. Geri dönüp değişiklikte:
+  optik değişirse anahtarın "optikten seçilen" satırları ve eşleştirme, liste değişirse eşleştirme, anahtar satırı / kitapçık sayısı değişirse eşleştirme sıfırlanır;
+  anahtarın başka bir değişikliği adımı yeniden onaya düşürür ama eşleştirmeyi korur.
+  `AnahtarMetni` (`AB[CD]-E`), `CevapAnahtariKurali` (taslak için yapı, İleri için tamamlanma), `Kitapciklar`, `EslestirmeKurali` (tam eşleşme; benzer numara önerisi:
+  aynı uzunluk, tek hane farkı, iki yönde tek aday, birden fazla adayda baştaki hane farkı tercih edilir; optikte iki kez geçen numara otomatik eşleşmez),
+  `ListeBirlestirme` (iki şube), `SinavTuruKodlari`, `PuanYuvarlama`, `AdSoyadKurali.UyumluMu` (eşleşmede "adlar farklı" ipucu; ASCII ve kesilme hoşgörülü).
+  `DosyaMesaji` Domain'e taşındı. Optik parser okunamayan satırın numarasını/adını da döner (`HataliOptikSatiri`).
+- **Application**: `SinavServisi`, `SinavDosyaServisi`, `CevapAnahtariServisi`, `EslestirmeServisi`, `SistemAyarlari` (optik format + sınav türü kodları;
+  başlangıçta varsayılanla yazılır, yüklemede kullanılan format sınava snapshot olarak kaydedilir). `IDersSinavSorgusu` artık format/durum/adım döner.
+- **Infrastructure**: tablolar `sinavlar`, `sinav_dosyalari`, `sinav_dosya_icerikleri` (ham dosya, ayrı tablo), `sinav_optik_kayitlari`, `sinav_liste_ogrencileri`,
+  `sinav_cevap_anahtarlari` (sorular jsonb), `sinav_ogrencileri`, `sistem_ayarlari`; migration `SinavTaslagi`.
+- **API** (`/api/dersler/{dersId}/sinavlar`, yetki `DersErisimHandler`): `POST` (taslak aç), `GET/DELETE {tur}`;
+  `{tur}/dosyalar` (+ `optik`, `sinif-listesi`, `sinif-listesi/{sira}`, `sifirla`); `{tur}/optik-satirlari`; `{tur}/cevap-anahtari` (GET, PUT taslak, `tamamla`, `sifirla`);
+  `{tur}/eslestirme` (+ `eslestir`, `coz`, `goz-ardi`, `kitapcik`, `sifirla`, `tamamla`). Dosya sınırı 5 MB.
+- **Frontend**: `components/ui/Stepper`, `OnayModali`; `features/sinav-sihirbazi` (sihirbaz sayfası, adım adreste `?adim=`, Sınavı Sil);
+  `features/coktan-secmeli` (3 adım). Ders kartı taslağı, tamamlanan adımı, "Kaldığınız Yerden Devam Edin" ve menüde Sınavı Düzenle / Sınavı Sil gösterir.
+- **Örnek veri**: `optik-hatali-satir.txt` (bir öğrencinin satırı kesik) eklendi.
+- **Testler**: birim 249 → 351, entegrasyon 21 → 29 (örnek veriyle uçtan uca 3 adım, hatalı satır, sınav türü uyarısı, dosya sınırları, yetki, silme),
+  Vitest 13 → 33. Arayüz Playwright ile ayrı `sds_e2e` veritabanında uçtan uca denendi (masaüstü + mobil; sonra silindi).
+
+### Bilinen eksikler / notlar
+- 4. ve 5. adımlar yok: 3. adım kaydedilince sihirbaz orada kalır, ders kartı "3/5 adım" der. Sınav "Tamamlandı" durumuna henüz geçemez (Aşama 6).
+- 3. adım her yeniden tamamlanışta sınav öğrencilerini baştan oluşturur. Aşama 5'te elle düzeltmeler gelince bunların korunacağı biçimde ele alınmalı.
+- Tamamlanmış sınavda sihirbaz adımları kilitli (düzenleme akışı Aşama 5/6'da).
+- Açık uçlu sınav taslağı açılamaz (Aşama 7).
+- "Seçili Kayıtları Eşleştir" her seferinde bir optik + bir liste kaydı eşleştirir; toplu işlem öneriler ve göz ardı için var.
+- Numarası boş kayıtlar için ada göre öneri yapılmıyor (gereksinimde yok); hoca arama ile bulur.
+- Aynı taslağı iki eğitmen aynı anda düzenlerse son yazan kazanır.
+- Ham dosyalar veritabanında saklanıyor, indirme ucu yok.
+- Optik form ayarlarının yönetim sayfası Aşama 10'da (ayar şimdilik varsayılan değerle veritabanında).
+
+### Sonraki adım
+Aşama 5 – Puanlama + Not düzenleme (ham puan `PuanYuvarlama` ile, ek not kalemleri, elle düzeltme, özet istatistik, Excel'e aktar).
