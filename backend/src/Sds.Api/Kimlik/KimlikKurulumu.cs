@@ -49,7 +49,14 @@ public static class KimlikKurulumu
             .SetDefaultPolicy(varsayilan)
             .SetFallbackPolicy(varsayilan)
             .AddPolicy(Politikalar.SifreDegistirmeIzinli, p => p.RequireAuthenticatedUser())
-            .AddPolicy(Politikalar.Yonetici, p => p.Combine(varsayilan).RequireRole(nameof(Rol.Admin)));
+            .AddPolicy(Politikalar.Yonetici, p => p.Combine(varsayilan).RequireRole(nameof(Rol.Admin)))
+            .AddPolicy(Politikalar.OgretimUyesi, p => p.Combine(varsayilan).RequireRole(nameof(Rol.OgretimUyesi)))
+            .AddPolicy(Politikalar.DersErisimi, p => p
+                .Combine(varsayilan)
+                .RequireRole(nameof(Rol.OgretimUyesi))
+                .AddRequirements(new DersErisimGereksinimi()));
+        services.AddHttpContextAccessor();
+        services.AddScoped<IAuthorizationHandler, DersErisimHandler>();
 
         return services;
     }
