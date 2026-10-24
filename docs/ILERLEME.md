@@ -299,6 +299,15 @@ Aşama 5 – Puanlama + Not düzenleme (ham puan `PuanYuvarlama` ile, ek not kal
   liste yeniden yüklenip kaydedilince her şeyin aynı kalması, Excel çıktısı ve şablon, hatalı/eşleşmeyen satırlar, yetki), Vitest 33 → 45.
   Arayüz Playwright ile ayrı `sds_e2e` veritabanında uçtan uca denendi (masaüstü + mobil; sonra silindi).
 
+### 2. tur (kullanıcı isteği): "Girmedi" görünen öğrenciye elle puan
+- Optik kağıdı okunamadı / kayboldu durumu: "Girmedi" öğrenciye **açıklamayla** elle ham ya da düzeltilmiş puan girilebilir; öğrenci girmiş sayılır
+  (`NotSatiri.Girdi` / `ElleGirdi`), kalemleri uygulanır, istatistiğe katılır, geçmişe yazılır. `ElleDuzeltme.GirmeyeneGirildi` (migration `GirmeyeneElleGirilenPuan`)
+  girmişken yapılan düzeltmeyi bundan ayırır: o tür düzeltme, öğrenci sonradan girmedi olursa uygulanmaz (önceki karar korunur).
+- Arayüz: girmeyen satırda **Puan Gir** düğmesi, zorunlu açıklama, "Elle girildi" rozeti; Excel çıktısında "Girdi (elle)".
+- **Sonraki aşamalara not**: sınava girip girmediği için `SinavOgrencisi.Durum` değil not tablosunun `Girdi`si kullanılmalı (analiz, dönem değerlendirmesi, raporlar).
+  Elle girdi sayılan öğrencinin optik cevabı yoktur; soru bazlı analize katılmaz.
+- Testler: birim 420 → 426, entegrasyon 36 → 37.
+
 ### Bilinen eksikler / notlar
 - **Harf Notu sütunu yok**: harf şeması henüz yok (Aşama 8/10). Şema gelince düzeltilmiş puana uygulanıp tabloya ve Excel'e eklenecek.
 - 5. adım (öğrenme çıktıları) yok; "Notları Kaydet" sonrası sınav hâlâ taslak, "Tamamlandı"ya Aşama 6'da geçecek. Tamamlanmış sınavı düzenleme akışı da Aşama 6'da.

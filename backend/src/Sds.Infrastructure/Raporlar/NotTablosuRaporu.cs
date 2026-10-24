@@ -40,13 +40,13 @@ public class NotTablosuRaporu : IRaporOlusturucu<NotTablosuRaporVerisi>
         foreach (var o in t.Ogrenciler)
         {
             r++;
-            var girdi = o.Durum == OgrenciDurumu.Girdi;
+            var girdi = o.Girdi;
             var c = 1;
             s.Cell(r, c++).Value = r - baslikSatiri;
             RaporYardimcisi.MetinYaz(s.Cell(r, c++), o.OgrenciNo);
             s.Cell(r, c++).Value = o.AdSoyad;
             s.Cell(r, c++).Value = o.Kitapcik ?? string.Empty;
-            PuanYaz(s.Cell(r, c++), girdi ? o.HamPuan : null);
+            PuanYaz(s.Cell(r, c++), girdi && o.HamPuan != SinavOgrencisi.GirmediPuani ? o.HamPuan : null);
             foreach (var k in t.Kalemler)
             {
                 var deger = o.Kalemler.GetValueOrDefault(k.Id);
@@ -61,6 +61,7 @@ public class NotTablosuRaporu : IRaporOlusturucu<NotTablosuRaporVerisi>
             PuanYaz(s.Cell(r, c++), girdi ? o.DuzeltilmisPuan : null);
             s.Cell(r, c++).Value = o.Durum switch
             {
+                _ when o.ElleGirdi => "Girdi (elle)",
                 OgrenciDurumu.Girdi => "Girdi",
                 OgrenciDurumu.Girmedi => "Girmedi",
                 _ => "Göz ardı",
@@ -97,12 +98,17 @@ public class NotTablosuRaporu : IRaporOlusturucu<NotTablosuRaporVerisi>
     private static string Aciklama(NotSatiriDto o)
     {
         var notlar = new List<string>();
-        if (o.HamElle)
+        if (o.ElleGirdi)
+        {
+            notlar.Add("Optik kaydı yok; puan elle girildi");
+        }
+
+        if (o.HamElle && !o.ElleGirdi)
         {
             notlar.Add($"Ham puan elle girildi (hesaplanan {o.HesaplananHam:0.##})");
         }
 
-        if (o.DuzeltilmisElle)
+        if (o.DuzeltilmisElle && !o.ElleGirdi)
         {
             notlar.Add($"Düzeltilmiş puan elle girildi (hesaplanan {o.HesaplananDuzeltilmis:0.##})");
         }

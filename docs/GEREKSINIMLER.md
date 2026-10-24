@@ -149,11 +149,17 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
   - Kalem adı boş olamaz, en fazla 40 karakter; aynı sınavda aynı ad (Türkçe harf ve büyük/küçük harf farkı yok sayılarak) iki kez kullanılamaz.
   - Ağırlıkların toplamı **%100** olursa sınav puanının ağırlığı 0 kalır; kaydetmeden önce uyarı gösterilir ("Sınav puanı nota hiç katılmayacak, emin misiniz?").
   - Excel'den yüklemede hoca değerlerin yazılacağı kalemi seçer: **mevcut bir kalem** ya da **yeni kalem** (ad, tür, ağırlık).
-- **Sınava girmeyen öğrenci (karar verildi)**: kalem değerleri ve elle düzeltmeler saklanır ama uygulanmaz; öğrenci "Girmedi" (−1) kalır ve istatistiklere katılmaz.
+- **Sınava girmeyen öğrenci (karar verildi)**: kalem değerleri saklanır ama uygulanmaz; öğrenci "Girmedi" (−1) kalır ve istatistiklere katılmaz.
+- **"Girmedi" görünen öğrenciye elle puan (karar verildi)**: optik kağıdı okunamadı ya da kaybolduysa hoca bu öğrenciye elle ham ya da düzeltilmiş puan girebilir.
+  **Açıklama zorunludur.** Öğrenci sınava **girmiş sayılır** ("Girdi (elle)"), saklı kalem değerleri uygulanır, istatistiklere katılır; kayıt elle düzeltme
+  geçmişine açıklamasıyla yazılır. Puan kaldırılınca yeniden "Girmedi" olur. Öğrenci girmişken yapılmış bir düzeltme, öğrenci sonradan (eşleşme çözülünce)
+  girmedi olursa uygulanmaz, saklanır (o düzeltme başka birinin optik kaydının puanına aitti). Kağıt sonradan bulunup eşleşirse elle puan geçerli kalır ve
+  "hesaplanan puan değişti" diye işaretlenir. Optik cevabı olmadığından bu öğrenci soru bazlı analizlere katılmaz.
 - **Yuvarlama sırası (karar verildi)**: ham puan `PuanYuvarlama` ile tam sayıya yuvarlanır ve tabloda öyle görünür; düzeltilmiş puan bu yuvarlanmış ham puandan
   hesaplanır (hoca elle doğrulayabilsin) ve sonuç bir kez daha tam sayıya yuvarlanır. Elle girilen puanlar da tam sayı olarak saklanır.
 - **Elle düzeltme**: ham puan ya da düzeltilmiş puan için ayrı ayrı yapılır, kaldırılabilir; her değişiklik geçmişe yazılır (kim, ne zaman, alan, eski/yeni, açıklama).
-  Elle ham puan girilmişse kalemler bu puana uygulanır; elle düzeltilmiş puan girilmişse doğrudan o kullanılır.
+  Elle ham puan girilmişse kalemler bu puana uygulanır; elle düzeltilmiş puan girilmişse doğrudan o kullanılır. Elle puanlar tam sayıdır;
+  değeri girilmemiş kalem 0 sayılır; eşleştirmede göz ardı edilen kayıtlar not tablosunda gösterilmez (karar verildi).
 - **Eşleştirme adımı yeniden kaydedilince korunan veriler (karar verildi)**: ek not kalemleri, değerleri ve elle düzeltmeler öğrenci numarasına bağlı tutulur.
   3. adım (ya da 1–2. adım) değişip yeniden kaydedilse de silinmez, aynı numaralı öğrenciye yeniden uygulanır; yalnızca 4. adımın onayı düşer.
   Listeden çıkan öğrencinin değerleri saklanır ve 4. adımda "listede olmayan öğrenci" uyarısıyla bildirilir. Elle düzeltilmiş öğrencinin hesaplanan puanı sonradan

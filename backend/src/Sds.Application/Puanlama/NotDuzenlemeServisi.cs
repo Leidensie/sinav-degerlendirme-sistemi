@@ -66,7 +66,7 @@ public class NotDuzenlemeServisi(
             .ToDictionary(k => k.Id, k => k.AdSoyad);
         return kayitlar
             .Select(k => new ElleDuzeltmeDto(
-                k.Sira, k.Alan, k.EskiPuan, k.YeniPuan, k.HesaplananPuan, k.Aciklama, adlar.GetValueOrDefault(k.KullaniciId, "Bilinmeyen kullanıcı"), k.Tarih))
+                k.Sira, k.Alan, k.EskiPuan, k.YeniPuan, k.HesaplananPuan, k.Aciklama, k.GirmeyeneGirildi, adlar.GetValueOrDefault(k.KullaniciId, "Bilinmeyen kullanıcı"), k.Tarih))
             .ToList();
     }
 
@@ -126,13 +126,14 @@ public class NotDuzenlemeServisi(
         sinav.EkNotDegerleriniYaz(kalem.Id, yazilacak.Select(s => (s.OgrenciNo, s.Puan)).ToList(), kullaniciId, zaman);
         await birimIs.KaydetAsync(ct);
 
+        var girenler = sinav.NotTablosu().Where(s => s.Girdi).Select(s => s.Ogrenci.OgrenciNo).ToHashSet();
         return new EkNotYuklemeSonucuDto(
             false,
             okuma.Sutunlar,
             kalem.Id,
             kalem.Ad,
             yazilacak.Count,
-            yazilacak.Count(s => tablodaki[s.OgrenciNo].Durum != OgrenciDurumu.Girdi),
+            yazilacak.Count(s => !girenler.Contains(s.OgrenciNo)),
             listedeOlmayan,
             okuma.Satirlar.Count(s => s.Puan is null && tablodaki.ContainsKey(s.OgrenciNo)),
             okuma.Hatalar,
@@ -186,6 +187,8 @@ public class NotDuzenlemeServisi(
                 r.Ogrenci.OgrenciNo,
                 r.Ogrenci.AdSoyad,
                 r.Ogrenci.Durum,
+                r.Girdi,
+                r.ElleGirdi,
                 r.Ogrenci.Kitapcik,
                 r.HesaplananHam,
                 r.HamPuan,

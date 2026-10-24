@@ -275,15 +275,119 @@ public class NotDuzenlemeTestleri
     }
 
     [Fact]
-    public void Elle_puan_sifir_ile_maks_arasinda_tam_sayi_olmali_girmeyen_duzeltilemez()
+    public void Elle_puan_sifir_ile_maks_arasinda_tam_sayi_olmali()
     {
         Hazirla();
 
         FluentActions.Invoking(() => _s.ElleDuzelt(Ali, PuanAlani.HamPuan, 101, null, Hoca, Zaman)).Should().Throw<IsKuraliHatasi>();
         FluentActions.Invoking(() => _s.ElleDuzelt(Ali, PuanAlani.HamPuan, 70.5m, null, Hoca, Zaman))
             .Should().Throw<IsKuraliHatasi>().WithMessage("Puan 0 ile 100 arasında bir tam sayı olmalıdır.");
-        FluentActions.Invoking(() => _s.ElleDuzelt(Deniz, PuanAlani.DuzeltilmisPuan, 50, null, Hoca, Zaman))
-            .Should().Throw<IsKuraliHatasi>().WithMessage("Sınava girmeyen öğrencinin puanı düzeltilemez*");
+    }
+
+    // ---- "Girmedi" görünen öğrenciye elle puan (optik kağıdı okunamadı / kayboldu) ----
+
+    [Fact]
+    public void Girmedi_gorunen_ogrenciye_aciklamasiz_puan_girilemez()
+    {
+        Hazirla();
+
+        FluentActions.Invoking(() => _s.ElleDuzelt(Deniz, PuanAlani.HamPuan, 70, "  ", Hoca, Zaman))
+            .Should().Throw<IsKuraliHatasi>().WithMessage("Sınava girmedi görünen öğrenciye puan girerken açıklama zorunludur*");
+        Satir(Deniz).Girdi.Should().BeFalse();
+        _s.ElleDuzeltmeler.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Girmedi_gorunen_ogrenciye_elle_ham_puan_girilince_girdi_sayilir_kalemler_uygulanir_istatistige_katilir()
+    {
+        Hazirla();
+        var sunum = Sunum();
+        _s.EkNotDegerleriniYaz(sunum.Id, [(Deniz, 10)], Hoca, Zaman);
+        _s.NotIstatistigi().Giren.Should().Be(3);
+
+        _s.ElleDuzelt(Deniz, PuanAlani.HamPuan, 70, "Optik kağıdı okunamadı", Hoca, Zaman);
+
+        var d = Satir(Deniz);
+        d.Girdi.Should().BeTrue();
+        d.ElleGirdi.Should().BeTrue();
+        d.Ogrenci.Durum.Should().Be(OgrenciDurumu.Girmedi, "optik kaydı hâlâ yok");
+        d.HamPuan.Should().Be(70);
+        d.DuzeltilmisPuan.Should().Be(80, "saklı sunum puanı artık uygulanır");
+        d.HamDegisti.Should().BeFalse();
+        var o = _s.NotIstatistigi();
+        o.Toplam.Should().Be(4);
+        o.Giren.Should().Be(4);
+        o.EnDusuk.Should().Be(40);
+        o.Ortalama.Should().Be((80 + 100 + 40 + 80) / 4m);
+
+        var kayit = _s.ElleDuzeltmeler.Single();
+        kayit.GirmeyeneGirildi.Should().BeTrue();
+        kayit.EskiPuan.Should().BeNull("öğrencinin önceden puanı yoktu");
+        kayit.YeniPuan.Should().Be(70);
+        kayit.HesaplananPuan.Should().BeNull();
+        kayit.Aciklama.Should().Be("Optik kağıdı okunamadı");
+        kayit.KullaniciId.Should().Be(Hoca);
+    }
+
+    [Fact]
+    public void Girmedi_gorunen_ogrenciye_yalniz_duzeltilmis_puan_girilebilir()
+    {
+        Hazirla();
+        Sunum();
+
+        _s.ElleDuzelt(Deniz, PuanAlani.DuzeltilmisPuan, 55, "Kağıt kayboldu, sınav tutanağından", Hoca, Zaman);
+
+        var d = Satir(Deniz);
+        d.Girdi.Should().BeTrue();
+        d.HamPuan.Should().Be(SinavOgrencisi.GirmediPuani, "ham puan yok");
+        d.DuzeltilmisPuan.Should().Be(55);
+        _s.NotIstatistigi().Giren.Should().Be(4);
+    }
+
+    [Fact]
+    public void Girmeyen_ogrencinin_elle_puani_kaldirilinca_yeniden_girmedi_olur()
+    {
+        Hazirla();
+        _s.ElleDuzelt(Deniz, PuanAlani.HamPuan, 70, "Optik kağıdı okunamadı", Hoca, Zaman);
+
+        _s.ElleDuzelt(Deniz, PuanAlani.HamPuan, null, "Yanlış öğrenciye girilmiş", Hoca, Zaman);
+
+        Satir(Deniz).Girdi.Should().BeFalse();
+        Satir(Deniz).DuzeltilmisPuan.Should().Be(SinavOgrencisi.GirmediPuani);
+        _s.NotIstatistigi().Giren.Should().Be(3);
+        _s.ElleDuzeltmeler.OrderBy(d => d.Sira).Select(d => $"{d.EskiPuan}>{d.YeniPuan}:{d.Aciklama}")
+            .Should().Equal(">70:Optik kağıdı okunamadı", "70>:Yanlış öğrenciye girilmiş");
+    }
+
+    [Fact]
+    public void Girmeyen_ogrenciye_girilen_puan_eslestirme_yeniden_kaydedilince_korunur()
+    {
+        Hazirla();
+        _s.ElleDuzelt(Deniz, PuanAlani.HamPuan, 70, "Optik kağıdı okunamadı", Hoca, Zaman);
+
+        _s.EslestirmeyiSifirla(Zaman);
+        _s.EslestirmeyiTamamla(Zaman);
+
+        Satir(Deniz).Girdi.Should().BeTrue();
+        Satir(Deniz).HamPuan.Should().Be(70);
+    }
+
+    [Fact]
+    public void Kayip_kagit_sonradan_optikte_bulunursa_elle_puan_kalir_ve_hesaplananin_degistigi_isaretlenir()
+    {
+        Hazirla();
+        _s.ElleDuzelt(Deniz, PuanAlani.HamPuan, 70, "Optik kağıdı okunamadı", Hoca, Zaman);
+
+        OptikYukle((Ali, "A", "ABCDA"), (Ayse, "B", "EDCBA"), (Can, "A", "AB---"), (Deniz, "A", "ABC--"));
+        _s.CevapAnahtariniTamamla(Zaman);
+        _s.EslestirmeyiTamamla(Zaman);
+
+        var d = Satir(Deniz);
+        d.Ogrenci.Durum.Should().Be(OgrenciDurumu.Girdi);
+        d.ElleGirdi.Should().BeFalse();
+        d.HesaplananHam.Should().Be(60);
+        d.HamPuan.Should().Be(70);
+        d.HamDegisti.Should().BeTrue("elle girildiğinde hesaplanan puan yoktu; hoca kontrol edip düzeltmeyi kaldırabilir");
     }
 
     [Fact]
@@ -448,8 +552,9 @@ public class NotDuzenlemeTestleri
         HocaGirdileriYerinde(proje, sunum);
     }
 
+    /// <summary>Öğrenci girmişken yapılan düzeltme optik kaydının puanını düzeltir; kayıt başkasınınsa uygulanmamalı.</summary>
     [Fact]
-    public void Girmis_ogrenci_girmedi_olursa_degerleri_saklanir_ama_uygulanmaz()
+    public void Girmis_ogrenci_girmedi_olursa_degerleri_ve_o_zamanki_duzeltmesi_saklanir_ama_uygulanmaz()
     {
         Hazirla();
         var (proje, _) = HocaGirdileri();

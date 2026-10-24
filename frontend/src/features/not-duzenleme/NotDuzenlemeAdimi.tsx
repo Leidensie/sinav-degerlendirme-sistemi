@@ -208,7 +208,7 @@ export function NotDuzenlemeAdimi({ s, geri, dersYolu }: Props) {
         kaydet={(alan, yeniPuan, aciklama) =>
           calistir(
             { tur: 'elle-duzelt', ogrenciNo: duzeltilen!, alan, yeniPuan, aciklama },
-            yeniPuan === null ? 'Düzeltme kaldırıldı' : 'Puan düzeltildi',
+            yeniPuan === null ? 'Düzeltme kaldırıldı' : duzeltilenSatir?.durum === 'Girdi' ? 'Puan düzeltildi' : 'Puan girildi',
             () => undefined,
           )
         }

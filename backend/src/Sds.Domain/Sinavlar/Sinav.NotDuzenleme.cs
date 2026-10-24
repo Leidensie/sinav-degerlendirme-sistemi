@@ -6,7 +6,8 @@ namespace Sds.Domain.Sinavlar;
 /// Sihirbazın 4. adımı: not düzenleme (GEREKSINIMLER §7.4). Ek not kalemleri, değerleri ve elle düzeltmeler öğrenci numarasına
 /// bağlıdır, sınav öğrencilerine değil: eşleştirme adımı (ya da daha önceki bir adım) değişip sınav öğrencileri baştan oluşsa da
 /// silinmez, aynı numaralı öğrenciye yeniden uygulanır. Yalnızca adımın onayı düşer. Sınava girmeyen öğrencinin değerleri saklanır
-/// ama uygulanmaz.
+/// ama uygulanmaz; ancak "Girmedi" görünen öğrenciye elle puan girilirse (optik kağıdı okunamadı / kayboldu) öğrenci sınava girmiş
+/// sayılır (<see cref="NotSatiri.ElleGirdi"/>).
 /// </summary>
 public partial class Sinav
 {
@@ -121,7 +122,8 @@ public partial class Sinav
 
     /// <summary>
     /// Ham ya da düzeltilmiş puanı elle değiştirir (<c>null</c> = düzeltmeyi kaldır). Puan 0 ile Maks arasında tam sayı olmalıdır.
-    /// Sınava girmeyen öğrencinin puanı düzeltilemez (sınava girdiyse eşleştirme adımında düzeltilir).
+    /// "Girmedi" görünen öğrenciye de puan girilebilir (optik kağıdı okunamadı / kayboldu): açıklama zorunludur, öğrenci sınava girmiş
+    /// sayılır ve istatistiklere katılır. Düzeltme kaldırılınca yeniden "Girmedi" olur.
     /// </summary>
     public void ElleDuzelt(string ogrenciNo, PuanAlani alan, decimal? yeniPuan, string? aciklama, Guid kullaniciId, DateTimeOffset zaman)
     {
@@ -133,9 +135,17 @@ public partial class Sinav
 
         var ogrenci = NotOgrencileri.FirstOrDefault(o => o.OgrenciNo == ogrenciNo)
             ?? throw new IsKuraliHatasi($"{ogrenciNo} numaralı öğrenci bu sınavın listesinde yok.");
-        if (ogrenci.Durum != OgrenciDurumu.Girdi)
+        var girmedi = ogrenci.Durum != OgrenciDurumu.Girdi;
+        var temizAciklama = string.IsNullOrWhiteSpace(aciklama) ? null : aciklama.Trim();
+        if (temizAciklama is { Length: > 500 })
         {
-            throw new IsKuraliHatasi("Sınava girmeyen öğrencinin puanı düzeltilemez. Öğrenci sınava girdiyse eşleştirme adımında düzeltin.");
+            throw new IsKuraliHatasi("Açıklama en fazla 500 karakter olabilir.");
+        }
+
+        if (girmedi && yeniPuan is not null && temizAciklama is null)
+        {
+            throw new IsKuraliHatasi(
+                "Sınava girmedi görünen öğrenciye puan girerken açıklama zorunludur (örn. \"Optik kağıdı okunamadı\").");
         }
 
         if (yeniPuan is { } p && (p < 0 || p > MaksPuan || p != decimal.Truncate(p)))
@@ -145,7 +155,7 @@ public partial class Sinav
 
         var gecerli = GecerliDuzeltmeler();
         var satir = Satir(ogrenci, SiraliKalemler, gecerli);
-        var mevcut = gecerli.GetValueOrDefault((ogrenciNo, alan));
+        var mevcut = Etkin(ogrenci, gecerli.GetValueOrDefault((ogrenciNo, alan)));
         if (yeniPuan is null && mevcut is null)
         {
             throw new IsKuraliHatasi("Bu puan elle düzeltilmemiş.");
@@ -156,17 +166,14 @@ public partial class Sinav
             return;
         }
 
+        // Girmeyen öğrencide "-1" puan değil "puan yok" demektir; geçmişe boş yazılır.
+        static decimal? Puan(decimal p) => p == SinavOgrencisi.GirmediPuani ? null : p;
         var (eski, hesaplanan) = alan == PuanAlani.HamPuan
             ? (satir.HamPuan, satir.HesaplananHam)
             : (satir.DuzeltilmisPuan, satir.HesaplananDuzeltilmis);
-        var temizAciklama = string.IsNullOrWhiteSpace(aciklama) ? null : aciklama.Trim();
-        if (temizAciklama is { Length: > 500 })
-        {
-            throw new IsKuraliHatasi("Açıklama en fazla 500 karakter olabilir.");
-        }
 
         _elleDuzeltmeler.Add(new ElleDuzeltme(
-            Id, SiradakiDuzeltmeNo(), ogrenciNo, alan, eski, yeniPuan, hesaplanan, temizAciklama, kullaniciId, zaman));
+            Id, SiradakiDuzeltmeNo(), ogrenciNo, alan, Puan(eski), yeniPuan, Puan(hesaplanan), temizAciklama, girmedi, kullaniciId, zaman));
         NotlarDegisti(zaman);
     }
 
@@ -178,7 +185,7 @@ public partial class Sinav
         foreach (var d in GecerliDuzeltmeler().Values)
         {
             _elleDuzeltmeler.Add(new ElleDuzeltme(
-                Id, SiradakiDuzeltmeNo(), d.OgrenciNo, d.Alan, d.YeniPuan, null, null, "Not düzenleme sıfırlandı.", kullaniciId, zaman));
+                Id, SiradakiDuzeltmeNo(), d.OgrenciNo, d.Alan, d.YeniPuan, null, null, "Not düzenleme sıfırlandı.", d.GirmeyeneGirildi, kullaniciId, zaman));
         }
 
         NotlarDegisti(zaman);
@@ -200,13 +207,24 @@ public partial class Sinav
         if (o.Durum != OgrenciDurumu.Girdi)
         {
             const decimal girmedi = SinavOgrencisi.GirmediPuani;
-            return new NotSatiri(o, girmedi, girmedi, degerler, girmedi, girmedi, hamDuzeltmesi, sonDuzeltmesi, false, false);
+            var elleHam = Etkin(o, hamDuzeltmesi);
+            var elleSon = Etkin(o, sonDuzeltmesi);
+            if (elleHam is null && elleSon is null)
+            {
+                // Değerler ve (girmişken yapılmış) düzeltmeler saklanır ama uygulanmaz.
+                return new NotSatiri(o, girmedi, girmedi, degerler, girmedi, girmedi, hamDuzeltmesi, sonDuzeltmesi, false, false);
+            }
+
+            // Optik kaydı yok ama hoca puan girdi: sınava girmiş sayılır. Yalnız düzeltilmiş puan girildiyse ham puan yoktur.
+            var elleHamPuan = elleHam?.YeniPuan ?? girmedi;
+            var elleHesaplanan = elleHam is null ? girmedi : Duzeltilmis(elleHamPuan, kalemler, degerler);
+            return new NotSatiri(
+                o, girmedi, elleHamPuan, degerler, elleHesaplanan, elleSon?.YeniPuan ?? elleHesaplanan, elleHam, elleSon, false, false, ElleGirdi: true);
         }
 
         var hesaplananHam = o.HamPuan ?? 0;
         var ham = hamDuzeltmesi?.YeniPuan ?? hesaplananHam;
-        var hesaplanan = DuzeltilmisPuanKurali.Hesapla(
-            ham, kalemler.Select(k => new KalemDegeri(k.Tur, k.Agirlik, degerler[k.Id])).ToList(), MaksPuan);
+        var hesaplanan = Duzeltilmis(ham, kalemler, degerler);
         return new NotSatiri(
             o,
             hesaplananHam,
@@ -219,6 +237,16 @@ public partial class Sinav
             hamDuzeltmesi is not null && hamDuzeltmesi.HesaplananPuan != hesaplananHam,
             sonDuzeltmesi is not null && sonDuzeltmesi.HesaplananPuan != hesaplanan);
     }
+
+    private decimal Duzeltilmis(decimal ham, IReadOnlyList<EkNotKalemi> kalemler, IReadOnlyDictionary<Guid, decimal?> degerler) =>
+        DuzeltilmisPuanKurali.Hesapla(ham, kalemler.Select(k => new KalemDegeri(k.Tur, k.Agirlik, degerler[k.Id])).ToList(), MaksPuan);
+
+    /// <summary>
+    /// Öğrenciye uygulanan düzeltme. Girmeyen öğrencide yalnızca o "Girmedi" iken girilen puanlar uygulanır; öğrenci girmişken yapılıp
+    /// sonradan (eşleşme çözülünce) girmedi olan düzeltmeler saklanır ama uygulanmaz.
+    /// </summary>
+    private static ElleDuzeltme? Etkin(SinavOgrencisi o, ElleDuzeltme? d) =>
+        o.Durum == OgrenciDurumu.Girdi || d is { GirmeyeneGirildi: true } ? d : null;
 
     /// <summary>(numara, alan) → geçerli düzeltme; son kaydı "kaldırıldı" olanlar dahil edilmez.</summary>
     private Dictionary<(string OgrenciNo, PuanAlani Alan), ElleDuzeltme> GecerliDuzeltmeler() =>

@@ -44,11 +44,20 @@ Branch: `asama-5-puanlama-not-duzenleme` (push edildi, **merge edilmedi**).
 - **Özet istatistik** (canlı): Toplam / Giren, Ortalama, Medyan, Std. Sapma (örneklem, n−1), En Yüksek, En Düşük; yalnız girenlerin düzeltilmiş puanı.
 - **Excel'e Aktar**: her kalem ayrı sütun, elle düzeltilenler açıklamalı, girmeyenler "-", altta özet.
 
+## 2. tur – "Girmedi" görünen öğrenciye elle puan (kullanıcı isteği)
+- Optik kağıdı okunamadı / kayboldu: "Girmedi" satırında **Puan Gir** → ham ya da düzeltilmiş puan + **zorunlu açıklama**. Öğrenci "Girdi (elle)" sayılır,
+  saklı kalem değerleri uygulanır, istatistiklere katılır, geçmişe açıklamasıyla ("optik kaydı yokken girildi") yazılır. Puan kaldırılınca yeniden "Girmedi".
+- Ayrım: öğrenci *girmişken* yapılıp sonradan girmedi olan bir düzeltme (o optik kaydı başkasınınmış) yine uygulanmaz. Kağıt sonradan bulunup eşleşirse elle puan
+  kalır, ⚠ "hesaplanan puan değişti" işareti çıkar.
+- Testler: birim +6 (açıklama zorunlu, ham ile girdi sayılma + kalem + istatistik + geçmiş, yalnız düzeltilmiş puan, kaldırınca girmedi, eşleştirme yeniden
+  kaydedilince korunma, kağıt sonradan bulununca), entegrasyon +1 (API, istatistik, geçmiş, Excel "Girdi (elle)", 3. adım sonrası korunma, kaldırma).
+- Kontroller: build 0 uyarı, birim **426/426**, entegrasyon **37/37**, lint temiz, Vitest 45/45, frontend build ✅.
+
 ## Sizin onayınızı bekleyen küçük varsayımlarım
-Dokümanda açıkça yoktu, en doğal davranışı seçtim ve GEREKSINIMLER §7.4'e yazdım; farklı isterseniz kolayca değişir:
+✅ 1, 2 ve 4 onaylandı; 3 yukarıdaki 2. turla değişti.
 1. Değeri girilmemiş kalem **0** sayılır (proje notu girilmemiş öğrencinin proje notu 0).
 2. Elle girilen puanlar **tam sayı** olmalıdır (sınav puanı tam sayı olduğu için).
-3. Sınava girmeyen öğrencinin puanı elle düzeltilemez ("sınava girdiyse eşleştirme adımında düzeltin" uyarısı).
+3. ~~Sınava girmeyen öğrencinin puanı elle düzeltilemez.~~ → Açıklamayla girilebilir, öğrenci girmiş sayılır.
 4. Eşleştirmede göz ardı edilen kayıtlar not tablosunda gösterilmez (sayısı tablonun altında yazar).
 
 ## Bilinen eksikler
@@ -88,4 +97,7 @@ Başlatma: `docker compose up -d db`, `cd backend && dotnet run --project src/Sd
     onlarca optik kaydını tek tek göz ardı etmeyi gerektirdiği için listede yok.)
 17. **Sıfırla** (4. adım) → onay → tüm kalemler silinmeli, elle düzeltmeler kalkmalı; bir öğrencinin Düzelt penceresinde geçmiş hâlâ görünmeli ("Not düzenleme sıfırlandı").
 18. Mobil genişlikte (≈390 px) 4. adım: kartlar iki sütun, tablo yatay kayar, sayfa taşmaz.
-19. Yetki: `yonetici.hoca@selcuk.edu.tr` / `yonetici.hoca10002*` ile aynı sihirbaz adresi açılmamalı ("Ders bulunamadı ya da bu derse erişim yetkiniz yok.").
+19. **Girmedi öğrenciye puan:** girmeyen bir öğrencinin satırında **Puan Gir** → açıklamasız Kaydet: "açıklama zorunludur" hatası. Açıklama "Optik kağıdı okunamadı",
+    ham puan 64 → satırda "Elle girildi" rozeti, Toplam / Giren **110 / 109**, ortalama değişmeli; geçmişte "puan yok → 64 · optik kaydı yokken girildi".
+    3. adıma dönüp eşleştirmeyi yeniden kaydedin: hâlâ 109 giren. **Düzeltmeyi Kaldır** → yeniden "Girmedi", 108 giren. Excel'de durum "Girdi (elle)".
+20. Yetki: `yonetici.hoca@selcuk.edu.tr` / `yonetici.hoca10002*` ile aynı sihirbaz adresi açılmamalı ("Ders bulunamadı ya da bu derse erişim yetkiniz yok.").

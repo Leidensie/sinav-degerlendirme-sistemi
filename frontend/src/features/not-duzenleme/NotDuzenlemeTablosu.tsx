@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { degerAyristir, kalemBasligi, sayiYaz, tabloyuSuz, type Siralama, type SiralamaAnahtari } from './notYardimcilari'
-import type { EkNotKalemi, NotDuzenleme, NotSatiri } from './types'
+import { GIRMEDI_PUANI, type EkNotKalemi, type NotDuzenleme, type NotSatiri } from './types'
 
 type Props = {
   veri: NotDuzenleme
@@ -117,7 +117,7 @@ export function NotDuzenlemeTablosu({ veri, secili, setSecili, degerKaydet, duze
               </tr>
             )}
             {gorunen.map((s) => {
-              const girdi = s.durum === 'Girdi'
+              const girdi = s.girdi
               return (
                 <tr key={s.ogrenciNo} className={`${secili.has(s.ogrenciNo) ? 'bg-vurgu-50' : ''} ${girdi ? '' : 'text-gray-500'}`}>
                   <td className="px-2 py-1">
@@ -127,9 +127,21 @@ export function NotDuzenlemeTablosu({ veri, secili, setSecili, degerKaydet, duze
                   <td className="px-2 py-1">
                     {s.adSoyad}
                     {!girdi && <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">Girmedi</span>}
+                    {s.elleGirdi && (
+                      <span
+                        className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-[11px] text-blue-800"
+                        title="Optik kaydı yok; puan elle girildi, sınava girmiş sayılır."
+                      >
+                        Elle girildi
+                      </span>
+                    )}
                   </td>
                   <td className="px-2 py-1 text-right tabular-nums">
-                    {girdi ? <PuanHucresi puan={s.hamPuan} elle={s.hamElle} hesaplanan={s.hesaplananHam} degisti={s.hamDegisti} /> : '–'}
+                    {girdi && s.hamPuan !== GIRMEDI_PUANI ? (
+                      <PuanHucresi puan={s.hamPuan} elle={s.hamElle} hesaplanan={s.hesaplananHam} degisti={s.hamDegisti} />
+                    ) : (
+                      '–'
+                    )}
                   </td>
                   {veri.kalemler.map((k) => (
                     <td key={k.id} className="px-2 py-1">
@@ -151,11 +163,14 @@ export function NotDuzenlemeTablosu({ veri, secili, setSecili, degerKaydet, duze
                     )}
                   </td>
                   <td className="px-2 py-1 text-right">
-                    {girdi && (
-                      <Button varyant="hayalet" boyut="kucuk" onClick={() => duzelt(s)}>
-                        Düzelt
-                      </Button>
-                    )}
+                    <Button
+                      varyant="hayalet"
+                      boyut="kucuk"
+                      onClick={() => duzelt(s)}
+                      title={girdi ? undefined : 'Optik kağıdı okunamadı ya da kaybolduysa puanını girin.'}
+                    >
+                      {girdi ? 'Düzelt' : 'Puan Gir'}
+                    </Button>
                   </td>
                 </tr>
               )
@@ -168,6 +183,7 @@ export function NotDuzenlemeTablosu({ veri, secili, setSecili, degerKaydet, duze
 }
 
 function PuanHucresi({ puan, elle, hesaplanan, degisti }: { puan: number; elle: boolean; hesaplanan: number; degisti: boolean }) {
+  const hesaplananMetni = hesaplanan === GIRMEDI_PUANI ? 'yok (optik kaydı yok)' : sayiYaz(hesaplanan)
   return (
     <span className="inline-flex items-center justify-end gap-1">
       {degisti && (
@@ -176,7 +192,7 @@ function PuanHucresi({ puan, elle, hesaplanan, degisti }: { puan: number; elle: 
         </span>
       )}
       {elle && (
-        <span className="rounded bg-blue-100 px-1 text-[10px] font-medium text-blue-800" title={`Elle girildi. Hesaplanan: ${sayiYaz(hesaplanan)}`}>
+        <span className="rounded bg-blue-100 px-1 text-[10px] font-medium text-blue-800" title={`Elle girildi. Hesaplanan: ${hesaplananMetni}`}>
           elle
         </span>
       )}

@@ -270,6 +270,9 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Property<decimal?>("EskiPuan")
                         .HasColumnType("numeric");
 
+                    b.Property<bool>("GirmeyeneGirildi")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal?>("HesaplananPuan")
                         .HasColumnType("numeric");
 

@@ -300,8 +300,57 @@ public class NotDuzenlemeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
             $"{Notlar}/kalemler/{t.Kalemler[0].Id}/degerler", new { degerler = new[] { new { ogrenciNo = no, deger = 120 } } }, JsonAyarlari.Api);
         aralik.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var girmeyen = t.Ogrenciler.First(s => s.Durum == OgrenciDurumu.Girmedi).OgrenciNo;
-        (await Istemci(_token).PostAsJsonAsync($"{Notlar}/elle-duzeltme", new { ogrenciNo = girmeyen, alan = "HamPuan", yeniPuan = 50 }, JsonAyarlari.Api))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var aciklamasiz = await Istemci(_token).PostAsJsonAsync(
+            $"{Notlar}/elle-duzeltme", new { ogrenciNo = girmeyen, alan = "HamPuan", yeniPuan = 50 }, JsonAyarlari.Api);
+        aciklamasiz.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await aciklamasiz.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail.Should().StartWith("Sınava girmedi görünen öğrenciye puan girerken açıklama zorunludur");
+    }
+
+    [Fact]
+    public async Task Girmedi_gorunen_ogrenciye_aciklamayla_girilen_puan_onu_girdi_sayar_ve_gecmise_yazilir()
+    {
+        await UcAdimiTamamlaAsync();
+        var girmeyen = Veri.Girmeyenler[0].No;
+        var once = await GetAsync<NotDuzenlemeDto>(Notlar);
+        once.Ozet.Giren.Should().Be(108);
+
+        var t = await PostAsync<NotDuzenlemeDto>(
+            $"{Notlar}/elle-duzeltme", new { ogrenciNo = girmeyen, alan = "HamPuan", yeniPuan = 64, aciklama = "Optik kağıdı okunamadı" });
+
+        var satir = t.Ogrenciler.Single(s => s.OgrenciNo == girmeyen);
+        satir.Durum.Should().Be(OgrenciDurumu.Girmedi);
+        satir.Girdi.Should().BeTrue();
+        satir.ElleGirdi.Should().BeTrue();
+        satir.HamPuan.Should().Be(64);
+        satir.DuzeltilmisPuan.Should().Be(64);
+        t.Ozet.Giren.Should().Be(109);
+        t.Ozet.Toplam.Should().Be(110);
+        var puanlar = t.Ogrenciler.Where(s => s.Girdi).Select(s => s.DuzeltilmisPuan).ToList();
+        t.Ozet.Ortalama.Should().Be(puanlar.Average());
+
+        var gecmis = await GetAsync<List<ElleDuzeltmeDto>>($"{Notlar}/gecmis/{girmeyen}");
+        gecmis.Should().ContainSingle();
+        gecmis[0].EskiPuan.Should().BeNull();
+        gecmis[0].YeniPuan.Should().Be(64);
+        gecmis[0].Aciklama.Should().Be("Optik kağıdı okunamadı");
+        gecmis[0].GirmeyeneGirildi.Should().BeTrue();
+        gecmis[0].Kullanici.Should().Be("Test Kullanıcısı");
+
+        using (var kitap = new XLWorkbook(new MemoryStream(await (await Istemci(_token).GetAsync($"{Notlar}/excel")).Content.ReadAsByteArrayAsync())))
+        {
+            var r = kitap.Worksheet("Notlar").RowsUsed().First(x => x.Cell(2).GetString() == girmeyen);
+            r.Cell(5).GetDouble().Should().Be(64);
+            r.Cell(7).GetString().Should().Be("Girdi (elle)");
+            r.Cell(8).GetString().Should().Contain("puan elle girildi");
+        }
+
+        // 3. adım yeniden kaydedilince de girmiş sayılmaya devam eder; puan kaldırılınca yeniden girmedi olur.
+        await PostAsync<EslestirmeDto>($"{_sinav}/eslestirme/sifirla");
+        await EslestirmeyiKaydetAsync();
+        (await GetAsync<NotDuzenlemeDto>(Notlar)).Ozet.Giren.Should().Be(109);
+        t = await PostAsync<NotDuzenlemeDto>($"{Notlar}/elle-duzeltme", new { ogrenciNo = girmeyen, alan = "HamPuan", yeniPuan = (int?)null });
+        t.Ogrenciler.Single(s => s.OgrenciNo == girmeyen).Girdi.Should().BeFalse();
+        t.Ozet.Giren.Should().Be(108);
     }
 
     [Fact]

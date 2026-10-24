@@ -141,6 +141,13 @@ public class ElleDuzeltme
     public decimal? HesaplananPuan { get; private set; }
 
     public string? Aciklama { get; private set; }
+
+    /// <summary>
+    /// Puan, öğrenci "Girmedi" görünürken girildi (optik kağıdı okunamadı / kayboldu): öğrenci sınava girmiş sayılır.
+    /// Öğrenci girmişken yapılan düzeltme, sonradan girmedi olursa uygulanmaz.
+    /// </summary>
+    public bool GirmeyeneGirildi { get; private set; }
+
     public Guid KullaniciId { get; private set; }
     public DateTimeOffset Tarih { get; private set; }
 
@@ -150,11 +157,12 @@ public class ElleDuzeltme
 
     internal ElleDuzeltme(
         Guid sinavId, int sira, string ogrenciNo, PuanAlani alan, decimal? eskiPuan, decimal? yeniPuan, decimal? hesaplananPuan,
-        string? aciklama, Guid kullaniciId, DateTimeOffset zaman)
+        string? aciklama, bool girmeyeneGirildi, Guid kullaniciId, DateTimeOffset zaman)
     {
         Id = Guid.NewGuid();
         SinavId = sinavId;
         Sira = sira;
+        GirmeyeneGirildi = girmeyeneGirildi;
         OgrenciNo = ogrenciNo;
         Alan = alan;
         EskiPuan = eskiPuan;
@@ -166,13 +174,17 @@ public class ElleDuzeltme
     }
 }
 
-/// <summary>Not düzenleme tablosunun bir satırı (girmeyenlerde puanlar <see cref="SinavOgrencisi.GirmediPuani"/>).</summary>
+/// <summary>
+/// Not düzenleme tablosunun bir satırı (girmeyenlerde puanlar <see cref="SinavOgrencisi.GirmediPuani"/>). Sınava girip girmediği
+/// <see cref="Girdi"/>'dir, <see cref="SinavOgrencisi.Durum"/> değil: "Girmedi" öğrenciye elle puan girildiyse girmiş sayılır.
+/// </summary>
 /// <param name="HesaplananHam">Optikten hesaplanan, tam sayıya yuvarlanmış ham puan.</param>
 /// <param name="HamPuan">Tabloda görünen ham puan: elle girilmişse o, değilse hesaplanan.</param>
 /// <param name="Kalemler">Kalem kimliği → öğrencinin değeri (girilmemişse boş).</param>
 /// <param name="HesaplananDuzeltilmis">Kalemler uygulanmış puan (elle düzeltilmiş puan hariç).</param>
 /// <param name="DuzeltilmisPuan">Son puan: elle düzeltilmişse o, değilse hesaplanan.</param>
 /// <param name="HamDegisti">Elle ham puan girildikten sonra hesaplanan ham puan değişti (örn. anahtar düzeltildi).</param>
+/// <param name="ElleGirdi">Optik kaydı yok ("Girmedi") ama elle puan girildi; sınava girmiş sayılır.</param>
 public record NotSatiri(
     SinavOgrencisi Ogrenci,
     decimal HesaplananHam,
@@ -183,7 +195,8 @@ public record NotSatiri(
     ElleDuzeltme? HamDuzeltmesi,
     ElleDuzeltme? DuzeltilmisDuzeltmesi,
     bool HamDegisti,
-    bool DuzeltilmisDegisti)
+    bool DuzeltilmisDegisti,
+    bool ElleGirdi = false)
 {
-    public bool Girdi => Ogrenci.Durum == OgrenciDurumu.Girdi;
+    public bool Girdi => Ogrenci.Durum == OgrenciDurumu.Girdi || ElleGirdi;
 }

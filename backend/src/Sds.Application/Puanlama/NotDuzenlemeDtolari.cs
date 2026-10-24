@@ -9,6 +9,9 @@ namespace Sds.Application.Puanlama;
 /// <param name="DegerEnAz">Kalemde girilebilecek en küçük değer (ek puanda −Maks, ağırlıklıda 0).</param>
 public record EkNotKalemiDto(Guid Id, string Ad, EkNotTuru Tur, decimal? Agirlik, int Sira, decimal DegerEnAz, decimal DegerEnFazla, int DegerSayisi);
 
+/// <param name="Durum">Eşleştirmedeki durum; sınava girmiş sayılıp sayılmadığı <see cref="Girdi"/>'dir.</param>
+/// <param name="Girdi">Sınava girmiş sayılır (istatistiklere katılır): optik kaydı eşleşti ya da "Girmedi" öğrenciye elle puan girildi.</param>
+/// <param name="ElleGirdi">Optik kaydı yok ama elle puan girildi (optik kağıdı okunamadı / kayboldu).</param>
 /// <param name="Kalemler">Kalem kimliği → değer (girilmemişse boş).</param>
 /// <param name="HamElle">Ham puan elle girildi; <see cref="HesaplananHam"/> optikten hesaplanandır.</param>
 /// <param name="HamDegisti">Elle girildikten sonra hesaplanan ham puan değişti.</param>
@@ -17,6 +20,8 @@ public record NotSatiriDto(
     string OgrenciNo,
     string AdSoyad,
     OgrenciDurumu Durum,
+    bool Girdi,
+    bool ElleGirdi,
     string? Kitapcik,
     decimal HesaplananHam,
     decimal HamPuan,
@@ -53,8 +58,17 @@ public record DegerlerIstegi(IReadOnlyList<DegerGirdisi>? Degerler);
 /// <param name="YeniPuan">Boşsa düzeltme kaldırılır.</param>
 public record ElleDuzeltIstegi(string OgrenciNo, PuanAlani Alan, decimal? YeniPuan, string? Aciklama);
 
+/// <param name="GirmeyeneGirildi">Puan, öğrenci "Girmedi" görünürken girildi.</param>
 public record ElleDuzeltmeDto(
-    int Sira, PuanAlani Alan, decimal? EskiPuan, decimal? YeniPuan, decimal? HesaplananPuan, string? Aciklama, string Kullanici, DateTimeOffset Tarih);
+    int Sira,
+    PuanAlani Alan,
+    decimal? EskiPuan,
+    decimal? YeniPuan,
+    decimal? HesaplananPuan,
+    string? Aciklama,
+    bool GirmeyeneGirildi,
+    string Kullanici,
+    DateTimeOffset Tarih);
 
 /// <summary>Excel'den ek not yükleme: değerler mevcut bir kaleme (<see cref="KalemId"/>) ya da yeni bir kaleme yazılır.</summary>
 /// <param name="DegerSutunu">Değer sütunu bulunamadığında kullanıcının seçtiği sütun (1 tabanlı).</param>

@@ -17,11 +17,19 @@ export type EkNotKalemi = {
   degerSayisi: number
 }
 
+/** Girmeyen öğrencide puan alanlarının değeri ("puan yok"). */
+export const GIRMEDI_PUANI = -1
+
 export type NotSatiri = {
   id: string
   ogrenciNo: string
   adSoyad: string
+  /** Eşleştirmedeki durum; sınava girmiş sayılıp sayılmadığı `girdi`dir. */
   durum: OgrenciDurumu
+  /** Sınava girmiş sayılır: optik kaydı eşleşti ya da "Girmedi" öğrenciye elle puan girildi. */
+  girdi: boolean
+  /** Optik kaydı yok ama elle puan girildi (optik kağıdı okunamadı / kayboldu). */
+  elleGirdi: boolean
   kitapcik: string | null
   hesaplananHam: number
   hamPuan: number
@@ -66,6 +74,8 @@ export type ElleDuzeltme = {
   yeniPuan: number | null
   hesaplananPuan: number | null
   aciklama: string | null
+  /** Puan, öğrenci "Girmedi" görünürken girildi. */
+  girmeyeneGirildi: boolean
   kullanici: string
   tarih: string
 }
