@@ -36,6 +36,8 @@ public class SinavDeposu(SdsDbContext db) : ISinavDeposu, IDersSinavSorgusu
             .Include(s => s.ListeOgrencileri)
             .Include(s => s.Anahtarlar)
             .Include(s => s.Ogrenciler)
+            .Include(s => s.EkNotKalemleri).ThenInclude(k => k.Degerler)
+            .Include(s => s.ElleDuzeltmeler)
             .AsSplitQuery();
 }
 

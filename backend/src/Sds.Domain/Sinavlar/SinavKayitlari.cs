@@ -217,8 +217,9 @@ public class KitapcikAnahtari
 }
 
 /// <summary>
-/// Eşleştirme adımı tamamlanınca oluşan sınav öğrencisi (puanlama Aşama 5'te). Sınıf listesinde olup optikte olmayan öğrenci
-/// girmemiş sayılır ve puanı <see cref="GirmediPuani"/> olarak saklanır (GEREKSINIMLER §7.3).
+/// Eşleştirme adımı tamamlanınca oluşan sınav öğrencisi. Sınıf listesinde olup optikte olmayan öğrenci
+/// girmemiş sayılır ve puanı <see cref="GirmediPuani"/> olarak saklanır (GEREKSINIMLER §7.3). Ek notlar ve elle düzeltmeler
+/// buraya değil öğrenci numarasına bağlıdır (<see cref="EkNotKalemi"/>, <see cref="ElleDuzeltme"/>).
 /// </summary>
 public class SinavOgrencisi
 {
@@ -234,7 +235,10 @@ public class SinavOgrencisi
     public string? Cevaplar { get; private set; }
     public EslesmeKaynagi? EslesmeKaynagi { get; private set; }
 
-    /// <summary>Girmeyenlerde <see cref="GirmediPuani"/>; girenlerde puanlama adımında hesaplanır.</summary>
+    /// <summary>
+    /// Optikten hesaplanan, tam sayıya yuvarlanmış ham puan (<see cref="PuanYuvarlama"/>); girmeyenlerde <see cref="GirmediPuani"/>,
+    /// göz ardı edilenlerde boş.
+    /// </summary>
     public decimal? HamPuan { get; private set; }
 
     private SinavOgrencisi()
@@ -242,7 +246,7 @@ public class SinavOgrencisi
     }
 
     internal SinavOgrencisi(
-        Guid sinavId, string ogrenciNo, string adSoyad, OgrenciDurumu durum, SinavOptikKaydi? optik, string? kitapcik)
+        Guid sinavId, string ogrenciNo, string adSoyad, OgrenciDurumu durum, SinavOptikKaydi? optik, string? kitapcik, decimal? hamPuan)
     {
         Id = Guid.NewGuid();
         SinavId = sinavId;
@@ -253,6 +257,13 @@ public class SinavOgrencisi
         Cevaplar = optik?.Cevaplar;
         EslesmeKaynagi = durum == OgrenciDurumu.Girdi ? optik?.EslesmeKaynagi : null;
         Kitapcik = kitapcik;
-        HamPuan = durum == OgrenciDurumu.Girmedi ? GirmediPuani : null;
+        HamPuan = durum switch
+        {
+            OgrenciDurumu.Girdi => hamPuan,
+            OgrenciDurumu.Girmedi => GirmediPuani,
+            _ => null,
+        };
     }
+
+    internal void HamPuanYaz(decimal hamPuan) => HamPuan = hamPuan;
 }

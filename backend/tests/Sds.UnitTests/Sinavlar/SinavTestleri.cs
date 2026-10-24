@@ -330,8 +330,8 @@ public class SinavTestleri
 
         _s.TamamlananAdim.Should().Be(3);
         _s.Ogrenciler.Select(o => (o.OgrenciNo, o.Durum, o.HamPuan)).Should().Equal(
-            ("233301014", OgrenciDurumu.Girdi, (decimal?)null),
-            ("243301078", OgrenciDurumu.Girdi, null),
+            ("233301014", OgrenciDurumu.Girdi, (decimal?)80),
+            ("243301078", OgrenciDurumu.Girdi, 80),
             ("233301044", OgrenciDurumu.Girmedi, SinavOgrencisi.GirmediPuani),
             ("233301056", OgrenciDurumu.Girmedi, SinavOgrencisi.GirmediPuani),
             ("BOS-01", OgrenciDurumu.GozArdi, null));

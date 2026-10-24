@@ -143,8 +143,23 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
   Değerler üç yoldan girilir: tablodan tek tek, "herkese aynı değer" (seçili öğrencilere toplu) ve **Excel'den yükleme** (`OGRENCINO`, `ADSOYAD`, `SINAVNOTU`; numaraya göre eşleşir, eşleşmeyen satırlar raporlanır). Pencerede örnek tablo ve kurallar gösterilir.
   Kalemlerin her biri ve kim tarafından ne zaman girildiği saklanır; raporlarda ve Excel çıktısında ayrı sütun olarak çıkar.
 - Düzeltilmiş puan = önce ağırlıklı kalemler uygulanır, sonra ek puanlar eklenir; sonuç [0, Maks] aralığına kırpılır. Elle düzeltme en son uygulanır ve önceliklidir.
-- **Özet istatistikler** (canlı): Toplam / Giren, Ortalama, Medyan, Std. Sapma, En Yüksek, En Düşük.
-- **Excel'e Aktar** (bu tablo).
+- **Kalem değerleri ve uyarılar (karar verildi)**:
+  - Ek puan değeri **−Maks ile +Maks** arasındadır; negatif değer ceza olarak kullanılabilir (örn. −5). Sonuç her zaman [0, Maks] aralığına kırpılır.
+  - Ağırlıklı not değeri 0–100; kalem ağırlığı %1–%100. Değer girilmemiş ağırlıklı kalem 0, ek puan kalemi 0 sayılır.
+  - Ağırlıkların toplamı **%100** olursa sınav puanının ağırlığı 0 kalır; kaydetmeden önce uyarı gösterilir ("Sınav puanı nota hiç katılmayacak, emin misiniz?").
+  - Excel'den yüklemede hoca değerlerin yazılacağı kalemi seçer: **mevcut bir kalem** ya da **yeni kalem** (ad, tür, ağırlık).
+- **Sınava girmeyen öğrenci (karar verildi)**: kalem değerleri ve elle düzeltmeler saklanır ama uygulanmaz; öğrenci "Girmedi" (−1) kalır ve istatistiklere katılmaz.
+- **Yuvarlama sırası (karar verildi)**: ham puan `PuanYuvarlama` ile tam sayıya yuvarlanır ve tabloda öyle görünür; düzeltilmiş puan bu yuvarlanmış ham puandan
+  hesaplanır (hoca elle doğrulayabilsin) ve sonuç bir kez daha tam sayıya yuvarlanır. Elle girilen puanlar da tam sayı olarak saklanır.
+- **Elle düzeltme**: ham puan ya da düzeltilmiş puan için ayrı ayrı yapılır, kaldırılabilir; her değişiklik geçmişe yazılır (kim, ne zaman, alan, eski/yeni, açıklama).
+  Elle ham puan girilmişse kalemler bu puana uygulanır; elle düzeltilmiş puan girilmişse doğrudan o kullanılır.
+- **Eşleştirme adımı yeniden kaydedilince korunan veriler (karar verildi)**: ek not kalemleri, değerleri ve elle düzeltmeler öğrenci numarasına bağlı tutulur.
+  3. adım (ya da 1–2. adım) değişip yeniden kaydedilse de silinmez, aynı numaralı öğrenciye yeniden uygulanır; yalnızca 4. adımın onayı düşer.
+  Listeden çıkan öğrencinin değerleri saklanır ve 4. adımda "listede olmayan öğrenci" uyarısıyla bildirilir. Elle düzeltilmiş öğrencinin hesaplanan puanı sonradan
+  değişirse tabloda belirtilir.
+- **Özet istatistikler** (canlı): Toplam / Giren, Ortalama, Medyan, Std. Sapma, En Yüksek, En Düşük. Yalnızca sınava girenlerin düzeltilmiş puanı katılır.
+  **Standart sapma örneklem standart sapmasıdır** (n−1; Excel'deki STDSAPMA / STDEV.S ile aynı sonuç, karar verildi). Tek öğrenci girdiyse 0.
+- **Excel'e Aktar** (bu tablo): her kalem ayrı sütun, elle düzeltilenler işaretli, altta özet istatistikler.
 
 ### 7.5 Adım 5 – Öğrenme çıktıları
 - **Kitapçık Soru Eşleştirme (zorunlu, birden fazla kitapçık varsa)**: B (C, D) kitapçığındaki her sorunun A kitapçığındaki karşılığı seçilir (açılır listeden; seçilen numara diğer hücrelerde tekrar seçilemez). "Tüm hücreleri doldurun" uyarısı, sıfırla, **Kaydet**. Kaydedilmeden çıktı girişi açılmaz.

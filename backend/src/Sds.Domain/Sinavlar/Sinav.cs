@@ -11,10 +11,11 @@ namespace Sds.Domain.Sinavlar;
 /// <para>
 /// Bir adım ancak öncekiler tamamsa tamamlanır. Önceki bir adım değişirse ona bağlı adımlar geçersiz olur:
 /// optik dosyası değişirse anahtarın optikten seçilen satırları ve eşleştirme; sınıf listesi değişirse eşleştirme;
-/// anahtar satırları ya da kitapçık sayısı değişirse eşleştirme sıfırlanır.
+/// anahtar satırları ya da kitapçık sayısı değişirse eşleştirme sıfırlanır. Not düzenleme (4. adım) verileri öğrenci numarasına
+/// bağlıdır ve bu sıfırlamalarda silinmez (bkz. <c>Sinav.NotDuzenleme.cs</c>).
 /// </para>
 /// </summary>
-public class Sinav
+public partial class Sinav
 {
     public const int SinifListesiEnFazla = 2;
 
@@ -96,8 +97,8 @@ public class Sinav
 
     public bool EslestirmeTamam => AnahtarTamam && EslestirmeOnaylandi;
 
-    /// <summary>Tamamlanan son adım (0–3); sihirbaz bir sonrakinde açılır.</summary>
-    public int TamamlananAdim => EslestirmeTamam ? 3 : AnahtarTamam ? 2 : DosyalarTamam ? 1 : 0;
+    /// <summary>Tamamlanan son adım (0–4); sihirbaz bir sonrakinde açılır.</summary>
+    public int TamamlananAdim => NotDuzenlemeTamam ? 4 : EslestirmeTamam ? 3 : AnahtarTamam ? 2 : DosyalarTamam ? 1 : 0;
 
     // ---- Adım 1: dosyalar ----
 
@@ -249,6 +250,7 @@ public class Sinav
         }
 
         AnahtarOnaylandi = false;
+        NotDuzenlemeOnaylandi = false;
         if (eslestirmeyiEtkiler)
         {
             EslestirmeyiTemizle();
@@ -273,6 +275,12 @@ public class Sinav
         if (!EslestirmeBaslatildi)
         {
             EslestirmeyiBaslat();
+        }
+
+        // Eşleştirmeyi etkilemeyen anahtar düzeltmesinde (örn. bir sorunun cevabı) sınav öğrencileri korunur; ham puanları yeni anahtarla hesaplanır.
+        foreach (var o in _ogrenciler.Where(o => o.Durum == OgrenciDurumu.Girdi))
+        {
+            o.HamPuanYaz(HamPuanHesapla(_optikKayitlari.Single(k => k.SatirNo == o.OptikSatirNo), o.Kitapcik!));
         }
 
         Guncellendi(zaman);
@@ -488,8 +496,9 @@ public class Sinav
     }
 
     /// <summary>
-    /// Adım 3'ün "İleri"si: sınav öğrencileri oluşur. Eşleşenler girdi, listede olup optikte olmayanlar girmedi
-    /// (puan <see cref="SinavOgrencisi.GirmediPuani"/>), göz ardı edilenler (iki taraftan da) göz ardı.
+    /// Adım 3'ün "İleri"si: sınav öğrencileri oluşur. Eşleşenler girdi (ham puanları hesaplanır), listede olup optikte olmayanlar girmedi
+    /// (puan <see cref="SinavOgrencisi.GirmediPuani"/>), göz ardı edilenler (iki taraftan da) göz ardı. Öğrenciler her seferinde baştan
+    /// oluşur; not düzenleme verileri numaraya bağlı olduğu için korunur.
     /// </summary>
     public void EslestirmeyiTamamla(DateTimeOffset zaman)
     {
@@ -509,15 +518,17 @@ public class Sinav
         {
             var o = eslesen.GetValueOrDefault(l.Id);
             var durum = o is not null ? OgrenciDurumu.Girdi : l.GozArdi ? OgrenciDurumu.GozArdi : OgrenciDurumu.Girmedi;
-            _ogrenciler.Add(new SinavOgrencisi(Id, l.OgrenciNo, l.AdSoyad, durum, o, o is null ? null : EtkinKitapcik(o)));
+            var kitapcik = o is null ? null : EtkinKitapcik(o);
+            _ogrenciler.Add(new SinavOgrencisi(Id, l.OgrenciNo, l.AdSoyad, durum, o, kitapcik, o is null ? null : HamPuanHesapla(o, kitapcik!)));
         }
 
         foreach (var o in optik.Where(o => o.GozArdi))
         {
-            _ogrenciler.Add(new SinavOgrencisi(Id, o.OgrenciNo, o.AdSoyad, OgrenciDurumu.GozArdi, o, EtkinKitapcik(o)));
+            _ogrenciler.Add(new SinavOgrencisi(Id, o.OgrenciNo, o.AdSoyad, OgrenciDurumu.GozArdi, o, EtkinKitapcik(o), null));
         }
 
         EslestirmeOnaylandi = true;
+        NotDuzenlemeOnaylandi = false;
         Guncellendi(zaman);
     }
 
@@ -553,11 +564,13 @@ public class Sinav
         _ogrenciler.Clear();
         EslestirmeBaslatildi = false;
         EslestirmeOnaylandi = false;
+        NotDuzenlemeOnaylandi = false;
     }
 
     private void EslestirmeDegisti(DateTimeOffset zaman)
     {
         EslestirmeOnaylandi = false;
+        NotDuzenlemeOnaylandi = false;
         _ogrenciler.Clear();
         Guncellendi(zaman);
     }
