@@ -149,6 +149,9 @@ export function DosyaYuklemeAdimi({ s, ileri }: Props) {
         }}
       >
         <p>{onay?.metin}</p>
+        {d.sinav.tamamlananAdim >= 3 && (
+          <p className="text-gray-600">Not düzenlemede girdiğiniz ek notlar ve elle düzeltmeler silinmez; eşleştirmeyi yeniden kaydedince öğrenci numarasına göre yeniden uygulanır.</p>
+        )}
       </OnayModali>
     </div>
   )

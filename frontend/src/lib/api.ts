@@ -80,3 +80,35 @@ export async function apiYukle<T>(yol: string, dosya: File): Promise<T> {
   form.append('dosya', dosya)
   return (await apiIstegi(yol, { method: 'POST', body: form })).json() as Promise<T>
 }
+
+/** Dosya + form alanları (multipart). Boş alanlar gönderilmez. */
+export async function apiFormGonder<T>(yol: string, dosya: File, alanlar: Record<string, string | number | null | undefined>): Promise<T> {
+  const form = new FormData()
+  form.append('dosya', dosya)
+  for (const [ad, deger] of Object.entries(alanlar)) {
+    if (deger !== null && deger !== undefined && deger !== '') form.append(ad, String(deger))
+  }
+  return (await apiIstegi(yol, { method: 'POST', body: form })).json() as Promise<T>
+}
+
+/** Content-Disposition'daki dosya adı (filename* öncelikli). */
+export function dosyaAdiniOku(baslik: string | null, varsayilan: string): string {
+  if (!baslik) return varsayilan
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(baslik)
+  if (utf8) return decodeURIComponent(utf8[1])
+  const duz = /filename="?([^";]+)"?/i.exec(baslik)
+  return duz ? duz[1] : varsayilan
+}
+
+/** Sunucunun ürettiği dosyayı (Excel) indirir. */
+export async function apiIndir(yol: string, varsayilanAd: string): Promise<void> {
+  const yanit = await apiIstegi(yol)
+  const url = URL.createObjectURL(await yanit.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = dosyaAdiniOku(yanit.headers.get('Content-Disposition'), varsayilanAd)
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
