@@ -1,6 +1,17 @@
 # Aşama 4 özeti – Çoktan seçmeli sihirbaz 1–3
 
-Branch: `asama-4-cs-sihirbaz-1-3` (push edildi; PR açılmadı, merge edilmedi).
+Branch: `asama-4-cs-sihirbaz-1-3` → `main` (merge edildi).
+
+## Teslim durumu
+| Adım | Sonuç |
+|---|---|
+| Arka plandaki sunucular | ✅ durduruldu (API 5080 ve Vite 5173 kapalı; Docker `db` çalışıyor) |
+| Push | ✅ `origin/asama-4-cs-sihirbaz-1-3` |
+| PR | ✅ [#5](https://github.com/Leidensie/sinav-degerlendirme-sistemi/pull/5) |
+| CI (PR) | ✅ Backend (build + test) ve Frontend (lint + test + build) geçti |
+| Merge | ✅ 2026-10-24, merge commit `52e919b` |
+| CI (main, merge sonrası) | ✅ [başarılı](https://github.com/Leidensie/sinav-degerlendirme-sistemi/actions/runs/40088329957) |
+| Yerel | `main`'e geçildi, güncel |
 
 ## Kontrol sonuçları (yerel)
 

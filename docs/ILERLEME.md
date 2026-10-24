@@ -8,7 +8,7 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 1. Kimlik ve roller | ✅ Tamamlandı |
 | 2. Örnek veri üretici + dosya okuyucular | ✅ Tamamlandı |
 | 3. Dersler | ✅ Tamamlandı |
-| 4. Çoktan seçmeli sihirbaz 1–3 | 🔍 Bitti, onay bekliyor (`asama-4-cs-sihirbaz-1-3`) |
+| 4. Çoktan seçmeli sihirbaz 1–3 | ✅ Tamamlandı |
 | 5. Puanlama + Not düzenleme | ⏳ Sırada |
 | 6–11 | — |
 
@@ -214,6 +214,8 @@ Aşama 4 – Çoktan seçmeli sihirbaz 1–3: `Sinav` varlığı (taslak, sihirb
 ---
 
 ## Aşama 4 – Çoktan seçmeli sihirbaz 1–3 (`asama-4-cs-sihirbaz-1-3`)
+
+✅ Tamamlandı: PR #5 ile 2026-10-24'te main'e merge edildi (`52e919b`), CI yeşil (PR ve merge sonrası main).
 
 ### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER'e işlendi)
 - Optik dosyasında hatalı satır: dosya kabul edilir, satırlar listelenir; hatalı satırlar 3. adımda da gösterilir.
