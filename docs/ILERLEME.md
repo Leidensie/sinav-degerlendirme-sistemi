@@ -331,7 +331,8 @@ Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav An
 ### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER §7.5, §7.6, §9.1'e işlendi)
 - Tamamlanmış sınav salt okunur açılır; "Düzenlemeye Aç" verileriyle taslağa döndürür, analiz yeniden tamamlanana kadar kapanır.
 - **Çıktı kimliği metinden bağımsız ve kalıcı** (ders kodu düzeyinde katalog `ogrenme_ciktilari`); her sınav metnin o anki halini snapshot olarak yazar.
-  Getir / kopyala aynı kimliği kullanır, yeni çıktı yeni kimlik alır; aynı metin yeniden yazılırsa mevcut çıktı önerilir (otomatik birleştirme yok).
+  Getir / kopyala aynı kimliği kullanır, yeni çıktı yeni kimlik alır (otomatik birleştirme yok).
+- Mevcut çıktı önerisi (aynı/benzer metin yazınca) kaldırıldı; yapay zeka servisi gelince eklenecek (2. tur, kullanıcı isteği).
 - p(s) öğrencinin kendi kitapçığından; eşlenen sorularda puan farkı uyarıdır, engel değil.
 - Optik cevabı olmayan (elle puan girilen) öğrenci kartlara/başarı oranına/dağılıma katılır, soru-şık-çıktı analizine katılmaz.
 - Şık dağılımında kitapçık süzgeci. "Excel İndir" şimdilik sade analiz Excel'i; resmi form Aşama 9.
@@ -351,7 +352,7 @@ Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav An
 - **API**: `{tur}/ogrenme-ciktilari` (GET, PUT, `tamamla`, `kopya-kaynaklari`), `{tur}/kitapcik-eslemesi` (PUT, `sifirla`), `{tur}/duzenlemeye-ac`,
   `{tur}/analiz` (+ `excel`), `/api/dersler/{dersId}/ogrenme-ciktilari` (Getir). Hepsi `DersErisimHandler` ile.
 - **Frontend**: `features/ogrenme-ciktilari` (ortak `OgrenmeCiktilariAdimi`, `CiktiMatrisi`: sabit başlık/sütun, sürükleyerek aralık, klavye, satırı temizle,
-  tüm sorular, sütun uyarısı, satır sonu soru·puan; Getir ve Kopyala pencereleri; aynı metin önerisi; taslak kaydet), `coktan-secmeli/KitapcikEslestirmePaneli`
+  tüm sorular, sütun uyarısı, satır sonu soru·puan; Getir ve Kopyala pencereleri; listede aynı metin engeli; taslak kaydet), `coktan-secmeli/KitapcikEslestirmePaneli`
   (seçilen numara tekrar seçilemez, toplu giriş, puan uyarıları), `features/analiz` (ayrı parça: kartlar, genel bilgiler, puan dağılımı (Recharts),
   çıktı başarısı, soru halkaları, şık dağılımı, öğrenci incelemesi, yazdırma CSS'i, Excel İndir). Sihirbaz 5 adım; tamamlanmış sınavda adımlar
   `fieldset disabled` ile salt okunur. Ders kartında Analiz menüsü ve "Analizi Gör".
@@ -373,6 +374,7 @@ Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav An
 
 ### Sonraki aşamalara devreden işler
 - [ ] **Aşama 10:** `AnalizKurallari` (`GecmeEsigi` 60, `CiktiEsigi` %50) ayrı `SistemAyari` olmaktan çıkarılıp notlandırma yönetmeliği şemasıyla birleştirilecek; geçme eşiği yönetmelikten okunacak, sınava snapshot yine `Tamamla` anında yazılacak. Mevcut sınavlardaki snapshot'lar değişmeyecek; ayarın taşınması için migration gerekir.
+- [ ] **Yapay zeka gelince eklenecek:** öğrenme çıktısı eklerken dersin mevcut çıktılarından aynı/benzer olanı önerme. Sunucuda yer hazır: `Sds.Application/YapayZeka/IYapayZekaServisi.BenzerCiktilariOnerAsync` (şimdilik `BosYapayZekaServisi` boş liste döner, DI'da kayıtlı). Yapılacak: gerçek servis + `ogrenme-ciktilari/oneri` ucu; arayüzde `OgrenmeCiktilariAdimi` › `yeniEkle` içindeki işaretli yerde öneri kutusu ("Mevcut Çıktıyı Kullan" aynı kimlikle ekler, "Yeni Çıktı Olarak Ekle" yeni kimlik). Kimlik kuralı aynı kalır, otomatik birleştirme yok.
 
 ### Sonraki adım
 Aşama 7 – Açık uçlu sihirbaz ve açık uçlu analiz.

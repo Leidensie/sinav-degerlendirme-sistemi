@@ -20,7 +20,7 @@ Branch: `asama-6-ogrenme-ciktilari-analiz` (push edildi, **merge edilmedi**; inc
 | `npm run lint` | ✅ temiz |
 | `npm test` (Vitest) | ✅ 60/60 (önceki 45 + 15 yeni) |
 | `npm run build` | ✅ (ana paket 431 kB değişmedi; analiz sayfası ayrı parça, 400 kB / gzip 113 kB, yalnız analiz açılınca yüklenir) |
-| Playwright uçtan uca (ayrı `sds_e2e` veritabanı, sonra silindi) | ✅ Notları Kaydet → 5. adım; eşleme kilidi; seçilen numaranın diğer hücrede pasif olması; toplu giriş; listede aynı metin engeli; matriste sürükleyerek ekleme ve çıkarma; klavyeyle işaretleme; sorusuz çıktı uyarısı; onaylı silme; taslak kaydedip yenileyince matrisin korunması; Kaydet ve Analizi Gör; **raporda ÖÇ değerleri API ile birebir**; kitapçık süzgeci; B kitapçıklı öğrencinin incelemesi; yazdırma görünümü; Excel İndir; ders kartından Analiz; salt okunur sihirbaz; Düzenlemeye Aç (analiz kapanır); finalde aynı metin önerisi, Getir, Önceki Sınavdan Kopyala (aynı kimlikler); tek kitapçıkta eşleme paneli yok; mobilde yatay taşma yok; konsol hatası yok |
+| Playwright uçtan uca (ayrı `sds_e2e` veritabanı, sonra silindi) | ✅ Notları Kaydet → 5. adım; eşleme kilidi; seçilen numaranın diğer hücrede pasif olması; toplu giriş; listede aynı metin engeli; matriste sürükleyerek ekleme ve çıkarma; klavyeyle işaretleme; sorusuz çıktı uyarısı; onaylı silme; taslak kaydedip yenileyince matrisin korunması; Kaydet ve Analizi Gör; **raporda ÖÇ değerleri API ile birebir**; kitapçık süzgeci; B kitapçıklı öğrencinin incelemesi; yazdırma görünümü; Excel İndir; ders kartından Analiz; salt okunur sihirbaz; Düzenlemeye Aç (analiz kapanır); finalde Getir, Önceki Sınavdan Kopyala (aynı kimlikler); tek kitapçıkta eşleme paneli yok; mobilde yatay taşma yok; konsol hatası yok |
 
 ## Commit'ler
 1. `feat(ogrenme-ciktilari)`: çıktı başarısı, kitapçık eşlemesi ve sınav analizi Domain kuralları (+ elle hesaplanmış örnekle birim testleri)
@@ -47,7 +47,7 @@ analiz sınava kopyalanmış eşikleri kullanır. Örnek veriyle (110 öğrenci,
 - **Kitapçık soru eşleştirmesi**: B (C, D) kitapçığının her sorusu için A karşılığı. Seçilen numara aynı kitapçıkta tekrar seçilemez, toplu giriş ("6, 25, 22, ..."),
   "Tüm hücreleri doldurun" uyarısı, sıfırla. Kaydedilmeden çıktı girişi açılmaz. Eşlenen sorularda puan farkı varsa uyarı. Tek kitapçıkta panel yok.
 - **Öğrenme çıktıları**: ekle, metni düzenle, sırala, onaylı sil. **Getir**: dersin (aynı kod, her yıl) önceki çıktıları, kullanıldığı sınavlarla.
-  **Önceki sınavdan kopyala**: soru sayısı tutan sınavın çıktıları ve matrisi. Aynı metin yazılırsa mevcut çıktı önerilir ("Mevcut Çıktıyı Kullan" / "Yeni Çıktı Olarak Ekle").
+  **Önceki sınavdan kopyala**: soru sayısı tutan sınavın çıktıları ve matrisi. Listede aynı metin engellenir. Mevcut çıktı önerisi yok (2. turda kaldırıldı, yapay zeka gelince).
 - **Matris**: A numarasına göre sütunlar, başlık satırı ve çıktı sütunu sabit, yatay kaydırma; sürükleyerek aralık seçme (boş hücreden başlarsa ekler,
   doludan başlarsa çıkarır), "Tüm sorular", "Satırı temizle", klavyeyle işaretleme; sütun altında bağlı değilse ⚠; satır sonunda soru sayısı · toplam puan.
   Uyarılar ("3 soru hiçbir çıktıya bağlı değil", "ÖÇ4'e hiç soru bağlanmadı") kaydı engellemez. Değişiklikler "Taslağı Kaydet" ya da "Kaydet ve Analizi Gör" ile yazılır.
@@ -81,14 +81,15 @@ B→A eşlemesi `cevap-anahtari.txt`'nin altında.
 15. Ders sayfası: Vize kartı "sınav girişi tamamlandı" ve "Analizi Gör"; menüde Analiz açık.
 16. Sınavı Düzenle: "Sınav girişi tamamlandı" bandı; adımlar gezilebilir ama düğmeler pasif. "Düzenlemeye Aç" → taslak; analiz adresi hata vermeli.
     5. adımda yeniden "Kaydet ve Analizi Gör" → rapor geri gelmeli.
-17. Final sınavı açın (1–4. adımlar), 5. adımda vizedeki bir çıktının metnini farklı yazımla yazın ("Temel Veri Yapilarini Aciklar"): **mevcut çıktı önerisi** çıkmalı.
+17. Final sınavı açın (1–4. adımlar), 5. adımda vizedeki bir çıktının metnini farklı yazımla yazın ("Temel Veri Yapilarini Aciklar"): **öneri çıkmamalı**,
+    doğrudan yeni çıktı olarak eklenmeli. Aynı sınavın listesinde zaten olan metni yeniden eklemek ise engellenmeli.
     "Öğrenme Çıktılarını Getir" vizenin çıktılarını "2026-2027 Güz · Vize" etiketiyle listelemeli. "Önceki Sınavdan Kopyala" vizeyi göstermeli (soru sayısı farklıysa pasif).
 18. Finalde getirilen bir çıktının metnini düzeltip tamamlayın; **vize raporunda eski metin**, final raporunda yeni metin görünmeli.
 19. Tek kitapçıklı sınavda kitapçık eşleştirme paneli hiç görünmemeli.
 20. Telefon genişliğinde (390 px) analiz ve 5. adım yatay taşmamalı; matris kendi içinde kaymalı.
 21. Başka bir hocayla girip aynı dersin analiz adresini açın: yetki hatası.
 
-## Sizin onayınızı bekleyen küçük varsayımlarım
+## Varsayımlar (✅ onaylandı)
 1. Soru bağlanmamış çıktı **sınavın tamamlanmasını engellemez** (uyarı verir); raporda "hesaplanamadı" görünür.
 2. Analiz eşikleri (geçme 60, çıktı %50) şimdilik ayrı bir ayar (`AnalizKurallari`); Aşama 10'da notlandırma yönetmeliğindeki geçme eşiğiyle birleştirilecek.
 3. Kaydedilip sonra sınavdan çıkarılan çıktı katalogda kalır ama hiçbir sınavda kullanılmıyorsa "Getir"de gösterilmez.

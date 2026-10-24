@@ -7,6 +7,7 @@ using Sds.Application.Eslestirme;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Puanlama;
 using Sds.Application.Sinavlar;
+using Sds.Application.YapayZeka;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
 
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<NotDuzenlemeServisi>();
         services.AddScoped<OgrenmeCiktisiServisi>();
         services.AddScoped<SinavAnalizServisi>();
+        services.AddSingleton<IYapayZekaServisi, BosYapayZekaServisi>();
         return services;
     }
 }

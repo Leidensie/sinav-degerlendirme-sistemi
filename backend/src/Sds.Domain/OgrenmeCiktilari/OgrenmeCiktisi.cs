@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Sds.Domain.OgrenmeCiktilari;
@@ -67,22 +66,6 @@ public static partial class CiktiMetni
         }
 
         return temiz;
-    }
-
-    /// <summary>
-    /// "Aynı metin" karşılaştırması için anahtar: Türkçe harf, büyük/küçük harf, boşluk ve noktalama farkı yok sayılır.
-    /// Hoca var olan bir çıktının metnini yeniden yazarsa mevcut çıktı önerilir (otomatik birleştirilmez).
-    /// </summary>
-    public static string KarsilastirmaAnahtari(string metin)
-    {
-        var ascii = TurkceMetin.AsciiBuyukHarf(metin);
-        var sb = new StringBuilder(ascii.Length);
-        foreach (var c in ascii.Where(char.IsLetterOrDigit))
-        {
-            sb.Append(c);
-        }
-
-        return sb.ToString();
     }
 
     [GeneratedRegex(@"\s+")]

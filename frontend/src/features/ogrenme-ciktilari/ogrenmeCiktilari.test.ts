@@ -27,20 +27,13 @@ describe('karsilastirmaAnahtari', () => {
 })
 
 describe('eklemeDenetle', () => {
-  const katalog = [{ id: 'k1', aciklama: 'Problem çözer', kullanimlar: ['2026-2027 Güz · Vize'] }]
-
-  it('aynı metin katalogdaysa mevcut çıktıyı önerir', () => {
-    expect(eklemeDenetle('problem cozer', [], katalog)).toEqual({ tur: 'katalogda', cikti: katalog[0] })
+  it('listede aynı metin varsa engeller', () => {
+    expect(eklemeDenetle('PROBLEM ÇÖZER!', [taslak('A'), taslak('Problem çözer')])).toEqual({ tur: 'listede', kod: 'ÖÇ2' })
   })
 
-  it('katalogdaki çıktı listede zaten kullanılıyorsa önermez, listede aynı metin varsa engeller', () => {
-    expect(eklemeDenetle('Problem çözer', [taslak('Başka', [], 'k1')], katalog)).toEqual({ tur: 'yeni' })
-    expect(eklemeDenetle('PROBLEM ÇÖZER!', [taslak('A'), taslak('Problem çözer')], katalog)).toEqual({ tur: 'listede', kod: 'ÖÇ2' })
-  })
-
-  it('boş metin ve yeni metin', () => {
-    expect(eklemeDenetle('  . ', [], katalog)).toEqual({ tur: 'bos' })
-    expect(eklemeDenetle('Kod yazar', [], katalog)).toEqual({ tur: 'yeni' })
+  it('boş metni engeller, gerisini yeni çıktı olarak ekler (mevcut çıktı önerisi yok)', () => {
+    expect(eklemeDenetle('  . ', [])).toEqual({ tur: 'bos' })
+    expect(eklemeDenetle('Kod yazar', [taslak('Problem çözer', [], 'k1')])).toEqual({ tur: 'yeni' })
   })
 })
 

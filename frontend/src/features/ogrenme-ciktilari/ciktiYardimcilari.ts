@@ -1,11 +1,8 @@
-import type { KaynakCiktisi, SinavCiktisi, TaslakCikti } from './types'
+import type { SinavCiktisi, TaslakCikti } from './types'
 
 const TURKCE: Record<string, string> = { ı: 'I', i: 'I', İ: 'I', ş: 'S', Ş: 'S', ğ: 'G', Ğ: 'G', ü: 'U', Ü: 'U', ö: 'O', Ö: 'O', ç: 'C', Ç: 'C' }
 
-/**
- * "Aynı metin" karşılaştırması (sunucudaki CiktiMetni.KarsilastirmaAnahtari ile aynı): Türkçe harf, büyük/küçük harf, boşluk ve
- * noktalama farkı yok sayılır.
- */
+/** Listede "aynı metin" karşılaştırması: Türkçe harf, büyük/küçük harf, boşluk ve noktalama farkı yok sayılır. */
 export function karsilastirmaAnahtari(metin: string): string {
   return [...metin]
     .map((c) => TURKCE[c] ?? c.toUpperCase())
@@ -16,24 +13,17 @@ export function karsilastirmaAnahtari(metin: string): string {
 /** Baştaki/sondaki boşlukları atar, iç boşlukları teke indirir. */
 export const metniTemizle = (metin: string) => metin.replace(/\s+/g, ' ').trim()
 
-export type EklemeSonucu =
-  | { tur: 'bos' }
-  | { tur: 'listede'; kod: string }
-  | { tur: 'katalogda'; cikti: KaynakCiktisi }
-  | { tur: 'yeni' }
+export type EklemeSonucu = { tur: 'bos' } | { tur: 'listede'; kod: string } | { tur: 'yeni' }
 
 /**
- * Yeni çıktı eklenirken: metin listede zaten varsa engellenir; dersin önceki bir çıktısıyla aynıysa o çıktı önerilir
- * (hoca isterse yine de yeni çıktı olarak ekler).
+ * Yeni çıktı eklenirken: boş metin ve listede zaten olan metin engellenir, gerisi yeni çıktı (yeni kimlik) olarak eklenir.
+ * Dersin mevcut çıktılarından benzerini önerme yapay zeka servisi gelince eklenecek (sunucuda IYapayZekaServisi.BenzerCiktilariOnerAsync).
  */
-export function eklemeDenetle(metin: string, liste: TaslakCikti[], katalog: KaynakCiktisi[]): EklemeSonucu {
+export function eklemeDenetle(metin: string, liste: TaslakCikti[]): EklemeSonucu {
   const anahtar = karsilastirmaAnahtari(metin)
   if (anahtar === '') return { tur: 'bos' }
   const listedeki = liste.findIndex((c) => karsilastirmaAnahtari(c.aciklama) === anahtar)
-  if (listedeki >= 0) return { tur: 'listede', kod: `ÖÇ${listedeki + 1}` }
-  const kullanilan = new Set(liste.map((c) => c.ogrenmeCiktisiId))
-  const katalogdaki = katalog.find((k) => !kullanilan.has(k.id) && karsilastirmaAnahtari(k.aciklama) === anahtar)
-  return katalogdaki ? { tur: 'katalogda', cikti: katalogdaki } : { tur: 'yeni' }
+  return listedeki >= 0 ? { tur: 'listede', kod: `ÖÇ${listedeki + 1}` } : { tur: 'yeni' }
 }
 
 let sayac = 0

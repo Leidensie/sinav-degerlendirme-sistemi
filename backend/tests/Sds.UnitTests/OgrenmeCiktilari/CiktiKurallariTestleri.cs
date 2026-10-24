@@ -88,12 +88,6 @@ public class CiktiKurallariTestleri
         KitapcikEslemeKurali.PuanFarklari(a, b, [2, 1]).Should().Equal((2, 1));
     }
 
-    [Theory]
-    [InlineData("Problem çözer.", "problem   ÇÖZER")]
-    [InlineData("Veri yapılarını açıklar", "Veri Yapilarini Açıklar!")]
-    public void Ayni_metin_karsilastirmasi_harf_bosluk_noktalama_duyarsiz(string a, string b) =>
-        CiktiMetni.KarsilastirmaAnahtari(a).Should().Be(CiktiMetni.KarsilastirmaAnahtari(b));
-
     [Fact]
     public void Cikti_metni_bosluklari_temizlenir_bos_reddedilir()
     {

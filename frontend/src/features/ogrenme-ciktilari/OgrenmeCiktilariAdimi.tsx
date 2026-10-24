@@ -62,7 +62,6 @@ function CiktiBolumu({ s, v, geri, analizeGit }: { s: SinavRef; v: OgrenmeCiktil
   const toast = useToast()
   const [taslak, setTaslak] = useState<TaslakCikti[]>(() => v.ciktilar.map(taslaga))
   const [yeniMetin, setYeniMetin] = useState('')
-  const [oneri, setOneri] = useState<KaynakCiktisi | null>(null)
   const [eklemeHatasi, setEklemeHatasi] = useState<string | null>(null)
   const [silinecek, setSilinecek] = useState<number | null>(null)
   const [getirAcik, setGetirAcik] = useState(false)
@@ -82,7 +81,7 @@ function CiktiBolumu({ s, v, geri, analizeGit }: { s: SinavRef; v: OgrenmeCiktil
   const yeniEkle = () => {
     setEklemeHatasi(null)
     const metin = metniTemizle(yeniMetin)
-    const sonuc = eklemeDenetle(metin, taslak, katalogListesi)
+    const sonuc = eklemeDenetle(metin, taslak)
     switch (sonuc.tur) {
       case 'bos':
         setEklemeHatasi('Çıktının açıklamasını yazın.')
@@ -90,10 +89,8 @@ function CiktiBolumu({ s, v, geri, analizeGit }: { s: SinavRef; v: OgrenmeCiktil
       case 'listede':
         setEklemeHatasi(`Bu çıktı listede zaten var (${sonuc.kod}).`)
         return
-      case 'katalogda':
-        setOneri(sonuc.cikti)
-        return
       case 'yeni':
+        // Yapay zeka servisi gelince: eklemeden önce dersin katalogundaki benzer çıktılar önerilecek (IYapayZekaServisi).
         ekle({ ogrenmeCiktisiId: null, aciklama: metin, sorular: [] })
         setYeniMetin('')
     }
@@ -160,7 +157,6 @@ function CiktiBolumu({ s, v, geri, analizeGit }: { s: SinavRef; v: OgrenmeCiktil
               value={yeniMetin}
               onChange={(e) => {
                 setYeniMetin(e.target.value)
-                setOneri(null)
                 setEklemeHatasi(null)
               }}
               placeholder="örn. Temel veri yapılarını açıklar ve uygun olanı seçer."
@@ -171,38 +167,6 @@ function CiktiBolumu({ s, v, geri, analizeGit }: { s: SinavRef; v: OgrenmeCiktil
             </Button>
           </div>
           {eklemeHatasi && <p className="text-sm text-red-600">{eklemeHatasi}</p>}
-          {oneri && (
-            <Uyari tur="uyari">
-              <p>
-                Bu metin dersin mevcut bir çıktısıyla aynı: <strong>“{oneri.aciklama}”</strong>
-                {oneri.kullanimlar.length > 0 && <span className="text-gray-600"> ({oneri.kullanimlar.join(', ')})</span>}. Mevcut çıktıyı
-                kullanırsanız dönem değerlendirmesinde aynı çıktı sayılır.
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button
-                  boyut="kucuk"
-                  onClick={() => {
-                    ekle({ ogrenmeCiktisiId: oneri.id, aciklama: oneri.aciklama, sorular: [] })
-                    setOneri(null)
-                    setYeniMetin('')
-                  }}
-                >
-                  Mevcut Çıktıyı Kullan
-                </Button>
-                <Button
-                  boyut="kucuk"
-                  varyant="ikincil"
-                  onClick={() => {
-                    ekle({ ogrenmeCiktisiId: null, aciklama: metniTemizle(yeniMetin), sorular: [] })
-                    setOneri(null)
-                    setYeniMetin('')
-                  }}
-                >
-                  Yeni Çıktı Olarak Ekle
-                </Button>
-              </div>
-            </Uyari>
-          )}
         </div>
 
         {taslak.length === 0 ? (

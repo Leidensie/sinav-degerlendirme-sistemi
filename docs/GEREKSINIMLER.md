@@ -181,8 +181,9 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
   taslağa döndürür; analiz raporu yeniden "Kaydet ve Analizi Gör" denene kadar kapalıdır. Yeniden tamamlanınca o anki analiz eşikleri yeniden kopyalanır.
 - **Çıktı kimliği (karar verildi)**: çıktının kimliği metinden bağımsız ve kalıcıdır (ders kodu düzeyinde katalog). Metin düzeltilse de kimlik değişmez.
   Her sınav, kullandığı metnin o anki halini kendi kaydına snapshot olarak yazar; eski sınavların raporu bu snapshot'ı gösterir. "Getir" ve "Önceki sınavdan
-  kopyala" ile gelen çıktı aynı kimliği kullanır; yeni eklenen çıktı yeni kimlik alır. Hoca dersin mevcut bir çıktısının metnini yeniden yazarsa
-  (Türkçe harf, büyük/küçük harf, boşluk, noktalama farkı yok sayılarak) mevcut çıktı önerilir; otomatik birleştirilmez. Dönem düzeyinde birleştirme kimliğe göre yapılır.
+  kopyala" ile gelen çıktı aynı kimliği kullanır; yeni eklenen çıktı yeni kimlik alır. Otomatik birleştirme yoktur. Dönem düzeyinde birleştirme kimliğe göre yapılır.
+- **Mevcut çıktı önerisi (karar verildi)**: hoca yeni çıktı yazarken dersin mevcut çıktılarından benzerini önerme şimdilik yok; yapay zeka servisi
+  gelince `IYapayZekaServisi` üzerinden eklenecek (§12). Aynı sınavın listesinde aynı metin (harf/boşluk/noktalama farkı yok sayılarak) yine engellenir.
 - Kitapçık sayısı değişirse kitapçık eşleştirmesi, soru sayısı değişirse eşleştirme ve matris silinir (çıktılar korunur).
 
 ### 7.6 Öğrenme çıktısı – soru ilişkilendirme kuralları (kritik bölüm)
@@ -303,6 +304,7 @@ Sol menü: **Şifre Sıfırlama**, **Kullanıcı İşlemleri**, **Notlandırma Y
 ## 12. Yapay zeka modülü (yer tutucu)
 
 - Backend: `IYapayZekaServisi` arayüzü (örn. `SinavYorumuUret(sinavAnalizi)`), şimdilik `BosYapayZekaServisi` döner: "Yapay zeka servisi henüz yapılandırılmadı".
+- Öğrenme çıktısı eklerken dersin katalogundaki anlamca benzer çıktıların önerilmesi (`BenzerCiktilariOnerAsync`; §7.6). Arayüz ve boş uygulama hazır, öneri arayüzü servis gelince.
 - Ayar: `appsettings` → `YapayZeka:ApiUrl`, `YapayZeka:ApiKey` (boş).
 - Arayüz: analiz raporunda "Yapay Zeka Yorumu" kartı, servis yoksa "Yakında" rozeti.
 
