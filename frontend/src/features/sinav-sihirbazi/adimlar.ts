@@ -1,8 +1,8 @@
-/** Çoktan seçmeli sihirbazın adımları (GEREKSINIMLER §7). 4 ve 5 sonraki aşamalarda gelecek. */
+/** Çoktan seçmeli sihirbazın adımları (GEREKSINIMLER §7). 5. adım sonraki aşamada gelecek. */
 export const COKTAN_SECMELI_ADIMLARI = ['Dosya Yükleme', 'Cevap Anahtarı', 'Veri Eşleştirme', 'Not Düzenleme', 'Öğrenme Çıktıları']
 
 /** Şu an çalışan son adım. */
-export const HAZIR_ADIM_SAYISI = 3
+export const HAZIR_ADIM_SAYISI = 4
 
 /**
  * Adres çubuğundaki adımı geçerli aralığa çeker: bir adım tamamlanmadan sonrakine geçilmez.

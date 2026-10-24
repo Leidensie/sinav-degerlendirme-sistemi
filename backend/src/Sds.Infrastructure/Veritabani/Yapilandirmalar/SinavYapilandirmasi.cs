@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.Puanlama;
 using Sds.Domain.Sinavlar;
 
 namespace Sds.Infrastructure.Veritabani.Yapilandirmalar;
@@ -25,13 +26,21 @@ public class SinavYapilandirmasi : IEntityTypeConfiguration<Sinav>
         b.Ignore(s => s.OgrenciOptikKayitlari);
         b.Ignore(s => s.CevapAnahtari);
         b.Ignore(s => s.AnahtarSatirlari);
+        b.Ignore(s => s.NotOgrencileri);
+        b.Ignore(s => s.SiraliKalemler);
 
         b.HasMany(s => s.Dosyalar).WithOne().HasForeignKey(d => d.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.OptikKayitlari).WithOne().HasForeignKey(k => k.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.ListeOgrencileri).WithOne().HasForeignKey(o => o.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.Anahtarlar).WithOne().HasForeignKey(a => a.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.Ogrenciler).WithOne().HasForeignKey(o => o.SinavId).OnDelete(DeleteBehavior.Cascade);
-        foreach (var gezinti in new[] { nameof(Sinav.Dosyalar), nameof(Sinav.OptikKayitlari), nameof(Sinav.ListeOgrencileri), nameof(Sinav.Anahtarlar), nameof(Sinav.Ogrenciler) })
+        b.HasMany(s => s.EkNotKalemleri).WithOne().HasForeignKey(k => k.SinavId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(s => s.ElleDuzeltmeler).WithOne().HasForeignKey(d => d.SinavId).OnDelete(DeleteBehavior.Cascade);
+        foreach (var gezinti in new[]
+                 {
+                     nameof(Sinav.Dosyalar), nameof(Sinav.OptikKayitlari), nameof(Sinav.ListeOgrencileri), nameof(Sinav.Anahtarlar),
+                     nameof(Sinav.Ogrenciler), nameof(Sinav.EkNotKalemleri), nameof(Sinav.ElleDuzeltmeler),
+                 })
         {
             b.Navigation(gezinti).UsePropertyAccessMode(PropertyAccessMode.Field);
         }
@@ -121,6 +130,49 @@ public class SinavOgrencisiYapilandirmasi : IEntityTypeConfiguration<SinavOgrenc
         b.Property(o => o.OgrenciNo).HasMaxLength(40).IsRequired();
         b.Property(o => o.AdSoyad).HasMaxLength(200).IsRequired();
         b.Property(o => o.Kitapcik).HasMaxLength(1);
+    }
+}
+
+/// <summary>Not düzenleme verileri öğrenci numarasına bağlıdır (sınav öğrencisine değil); eşleştirme yeniden kaydedilse de korunur.</summary>
+public class EkNotKalemiYapilandirmasi : IEntityTypeConfiguration<EkNotKalemi>
+{
+    public void Configure(EntityTypeBuilder<EkNotKalemi> b)
+    {
+        b.ToTable("sinav_ek_not_kalemleri");
+        b.HasKey(k => k.Id);
+        // Kimlik domain'de atanır; EF'in gezintiyle bulduğu yeni kaydı "var olan" sanıp UPDATE etmemesi için.
+        b.Property(k => k.Id).ValueGeneratedNever();
+        b.HasIndex(k => k.SinavId);
+        b.Property(k => k.Ad).HasMaxLength(EkNotKurali.AdEnFazla).IsRequired();
+        b.HasOne<Kullanici>().WithMany().HasForeignKey(k => k.OlusturanId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(k => k.Degerler).WithOne().HasForeignKey(d => d.KalemId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(nameof(EkNotKalemi.Degerler)).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+public class OgrenciEkNotYapilandirmasi : IEntityTypeConfiguration<OgrenciEkNot>
+{
+    public void Configure(EntityTypeBuilder<OgrenciEkNot> b)
+    {
+        b.ToTable("sinav_ek_not_degerleri");
+        b.HasKey(d => new { d.KalemId, d.OgrenciNo });
+        b.Property(d => d.OgrenciNo).HasMaxLength(40);
+        b.HasOne<Kullanici>().WithMany().HasForeignKey(d => d.KullaniciId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class ElleDuzeltmeYapilandirmasi : IEntityTypeConfiguration<ElleDuzeltme>
+{
+    public void Configure(EntityTypeBuilder<ElleDuzeltme> b)
+    {
+        b.ToTable("sinav_elle_duzeltmeler");
+        b.HasKey(d => d.Id);
+        // Kimlik domain'de atanır; EF'in gezintiyle bulduğu yeni kaydı "var olan" sanıp UPDATE etmemesi için.
+        b.Property(d => d.Id).ValueGeneratedNever();
+        b.HasIndex(d => new { d.SinavId, d.Sira }).IsUnique();
+        b.Property(d => d.OgrenciNo).HasMaxLength(40).IsRequired();
+        b.Property(d => d.Aciklama).HasMaxLength(500);
+        b.HasOne<Kullanici>().WithMany().HasForeignKey(d => d.KullaniciId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

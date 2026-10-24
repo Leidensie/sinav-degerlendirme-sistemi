@@ -7,7 +7,7 @@ export type Sinav = {
   tur: SinavTuru
   format: SinavFormati
   durum: SinavDurumu
-  /** 0–3: sihirbaz bir sonraki adımda açılır. */
+  /** 0–4: sihirbaz bir sonraki adımda açılır. */
   tamamlananAdim: number
   olusturmaTarihi: string
   guncellemeTarihi: string

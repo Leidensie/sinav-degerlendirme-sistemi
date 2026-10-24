@@ -8,11 +8,14 @@ using Sds.Application.Kullanicilar;
 using Sds.Application.Optik;
 using Sds.Application.Ortak;
 using Sds.Application.PuanListesi;
+using Sds.Application.Puanlama;
+using Sds.Application.Raporlama;
 using Sds.Application.Sinavlar;
 using Sds.Application.SinifListesi;
 using Sds.Infrastructure.Depolar;
 using Sds.Infrastructure.Dosyalar;
 using Sds.Infrastructure.Kimlik;
+using Sds.Infrastructure.Raporlar;
 using Sds.Infrastructure.Veritabani;
 
 namespace Sds.Infrastructure;
@@ -46,6 +49,9 @@ public static class DependencyInjection
         services.AddSingleton<IOptikParser, OptikParser>();
         services.AddSingleton<ISinifListesiOkuyucu>(_ => new SinifListesiOkuyucu());
         services.AddSingleton<IPuanListesiOkuyucu, PuanListesiOkuyucu>();
+
+        services.AddSingleton<IRaporOlusturucu<NotTablosuRaporVerisi>, NotTablosuRaporu>();
+        services.AddSingleton<IRaporOlusturucu<EkNotSablonuVerisi>, EkNotSablonu>();
 
         return services;
     }

@@ -11,6 +11,7 @@ import { DosyaYuklemeAdimi } from '@/features/coktan-secmeli/DosyaYuklemeAdimi'
 import { EslestirmeAdimi } from '@/features/coktan-secmeli/EslestirmeAdimi'
 import { useDers } from '@/features/dersler/api'
 import { DersHatasi } from '@/features/dersler/DersSayfasi'
+import { NotDuzenlemeAdimi } from '@/features/not-duzenleme/NotDuzenlemeAdimi'
 import { sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru } from '@/features/dersler/etiketler'
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { ApiHatasi } from '@/lib/api'
@@ -109,7 +110,8 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           </Card>
           {adim === 1 && <DosyaYuklemeAdimi s={ref} ileri={() => git(2)} />}
           {adim === 2 && <CevapAnahtariAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />}
-          {adim === 3 && <EslestirmeAdimi s={ref} geri={() => git(2)} dersYolu={dersYolu} />}
+          {adim === 3 && <EslestirmeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />}
+          {adim === 4 && <NotDuzenlemeAdimi s={ref} geri={() => git(3)} dersYolu={dersYolu} />}
         </>
       )}
 

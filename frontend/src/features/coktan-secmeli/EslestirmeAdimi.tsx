@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { OnayModali } from '@/components/ui/OnayModali'
@@ -22,7 +21,7 @@ import {
 } from './eslestirmeYardimcilari'
 import type { Eslestirme, EslestirmeListe, EslestirmeOptik } from './types'
 
-type Props = { s: { dersId: string; tur: SinavTuru }; geri: () => void; dersYolu: string }
+type Props = { s: { dersId: string; tur: SinavTuru }; geri: () => void; ileri: () => void }
 
 const durumRenkleri: Record<KayitDurumu, { serit: string; nokta: string; rozet: string }> = {
   eslesti: { serit: 'border-l-green-500', nokta: 'bg-green-500', rozet: 'bg-green-100 text-green-800' },
@@ -31,8 +30,11 @@ const durumRenkleri: Record<KayitDurumu, { serit: string; nokta: string; rozet: 
   gozArdi: { serit: 'border-l-gray-300', nokta: 'bg-gray-300', rozet: 'bg-gray-100 text-gray-500' },
 }
 
-/** Adım 3 (GEREKSINIMLER §7.3). Her işlem taslağa hemen yazılır; İleri sınav öğrencilerini oluşturur. */
-export function EslestirmeAdimi({ s, geri, dersYolu }: Props) {
+/**
+ * Adım 3 (GEREKSINIMLER §7.3). Her işlem taslağa hemen yazılır; İleri sınav öğrencilerini oluşturur.
+ * 4. adımda girilen ek notlar ve elle düzeltmeler öğrenci numarasına bağlıdır; bu adım yeniden kaydedilse de korunur.
+ */
+export function EslestirmeAdimi({ s, geri, ileri }: Props) {
   const eslestirme = useEslestirme(s)
   const islem = useEslestirmeIslemi(s)
   const toast = useToast()
@@ -74,10 +76,6 @@ export function EslestirmeAdimi({ s, geri, dersYolu }: Props) {
       {e.tamamlandi && (
         <Uyari tur="basari">
           Eşleştirme kaydedildi: {e.sayilar.eslesen} öğrenci sınava girdi, {e.sayilar.listeEslesmemis} öğrenci girmedi olarak kaydedildi.
-          Not düzenleme (4. adım) bir sonraki aşamada eklenecek.{' '}
-          <Link to={dersYolu} className="font-medium underline">
-            Ders sayfasına dön
-          </Link>
         </Uyari>
       )}
 
@@ -330,10 +328,10 @@ export function EslestirmeAdimi({ s, geri, dersYolu }: Props) {
         sifirla={() => setSifirlaAcik(true)}
         ileri={
           e.tamamlandi
-            ? undefined
+            ? { tikla: ileri }
             : {
                 etiket: 'Eşleştirmeyi Kaydet',
-                tikla: () => calistir({ tur: 'tamamla' }, 'Eşleştirme kaydedildi'),
+                tikla: () => calistir({ tur: 'tamamla' }, 'Eşleştirme kaydedildi', ileri),
                 yukleniyor: islem.isPending && islem.variables?.tur === 'tamamla',
                 pasif: e.tamamlanmaHatalari.length > 0,
                 pasifNedeni: 'Her optik kaydı eşleştirilmeli ya da göz ardı edilmeli.',

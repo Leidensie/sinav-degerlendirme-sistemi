@@ -3,6 +3,7 @@ using Sds.Application.Auth;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.Eslestirme;
+using Sds.Application.Puanlama;
 using Sds.Application.Sinavlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
@@ -24,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<SinavDosyaServisi>();
         services.AddScoped<CevapAnahtariServisi>();
         services.AddScoped<EslestirmeServisi>();
+        services.AddScoped<NotDuzenlemeServisi>();
         return services;
     }
 }

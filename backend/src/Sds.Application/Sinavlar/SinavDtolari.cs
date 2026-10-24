@@ -7,7 +7,7 @@ namespace Sds.Application.Sinavlar;
 
 public record SinavOlusturIstegi(SinavTuru Tur, SinavFormati Format);
 
-/// <param name="TamamlananAdim">0–3; sihirbaz bir sonraki adımda açılır.</param>
+/// <param name="TamamlananAdim">0–4; sihirbaz bir sonraki adımda açılır.</param>
 public record SinavDto(
     Guid Id,
     SinavTuru Tur,

@@ -97,7 +97,7 @@ public class SinavDosyaServisi(
         return await DtoAsync(sinav, ct);
     }
 
-    private static async Task<byte[]> OkuAsync(Stream icerik, CancellationToken ct)
+    internal static async Task<byte[]> OkuAsync(Stream icerik, CancellationToken ct)
     {
         using var bellek = new MemoryStream();
         await icerik.CopyToAsync(bellek, ct);
@@ -114,7 +114,7 @@ public class SinavDosyaServisi(
         return bellek.ToArray();
     }
 
-    private static string OkunamadiMesaji(string baslik, IReadOnlyList<DosyaMesaji> hatalar) =>
+    internal static string OkunamadiMesaji(string baslik, IReadOnlyList<DosyaMesaji> hatalar) =>
         string.Join(" ", new[] { baslik }.Concat(hatalar.Take(GosterilecekHataSayisi).Select(h => h.ToString()))
             .Concat(hatalar.Count > GosterilecekHataSayisi ? [$"(toplam {hatalar.Count} hata)"] : []));
 
