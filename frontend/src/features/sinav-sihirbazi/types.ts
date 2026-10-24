@@ -7,7 +7,7 @@ export type Sinav = {
   tur: SinavTuru
   format: SinavFormati
   durum: SinavDurumu
-  /** 0–4: sihirbaz bir sonraki adımda açılır. */
+  /** 0–5: sihirbaz bir sonraki adımda açılır; 5 = sınav tamamlandı. */
   tamamlananAdim: number
   olusturmaTarihi: string
   guncellemeTarihi: string

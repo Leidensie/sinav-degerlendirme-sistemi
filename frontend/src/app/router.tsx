@@ -38,6 +38,11 @@ export const router = createBrowserRouter([
                 path: '/dersler/:dersId/:sinavTuru/sihirbaz',
                 lazy: async () => ({ Component: (await import('@/features/sinav-sihirbazi/SihirbazSayfasi')).SihirbazSayfasi }),
               },
+              // Analiz raporu (Recharts) ayrı parça.
+              {
+                path: '/dersler/:dersId/:sinavTuru/analiz',
+                lazy: async () => ({ Component: (await import('@/features/analiz/SinavAnalizSayfasi')).SinavAnalizSayfasi }),
+              },
             ],
           },
           {

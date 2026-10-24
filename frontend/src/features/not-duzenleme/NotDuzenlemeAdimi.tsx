@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { OnayModali } from '@/components/ui/OnayModali'
@@ -16,13 +15,13 @@ import { kalemBasligi, sayiYaz } from './notYardimcilari'
 import { TopluDegerModali } from './TopluDegerModali'
 import type { EkNotKalemi, NotDuzenleme, OzetIstatistik } from './types'
 
-type Props = { s: SinavRef; geri: () => void; dersYolu: string }
+type Props = { s: SinavRef; geri: () => void; ileri: () => void }
 
 /**
  * Adım 4 – Not düzenleme (GEREKSINIMLER §7.4). Her değişiklik hemen kaydedilir; "Notları Kaydet" adımı tamamlar.
  * Kalemler, değerler ve elle düzeltmeler öğrenci numarasına bağlıdır: eşleştirme adımı yeniden kaydedilse de korunur.
  */
-export function NotDuzenlemeAdimi({ s, geri, dersYolu }: Props) {
+export function NotDuzenlemeAdimi({ s, geri, ileri }: Props) {
   const notlar = useNotDuzenleme(s)
   const islem = useNotIslemi(s)
   const toast = useToast()
@@ -80,13 +79,8 @@ export function NotDuzenlemeAdimi({ s, geri, dersYolu }: Props) {
 
   return (
     <div className="space-y-4">
-      {n.tamamlandi && (
-        <Uyari tur="basari">
-          Notlar kaydedildi. Öğrenme çıktıları (5. adım) bir sonraki aşamada eklenecek.{' '}
-          <Link to={dersYolu} className="font-medium underline">
-            Ders sayfasına dön
-          </Link>
-        </Uyari>
+      {n.tamamlandi && n.sinav.durum === 'Taslak' && (
+        <Uyari tur="basari">Notlar kaydedildi. Değişiklik yaparsanız yeniden "Notları Kaydet"e basın.</Uyari>
       )}
 
       <OzetKartlari o={n.ozet} />
@@ -146,10 +140,22 @@ export function NotDuzenlemeAdimi({ s, geri, dersYolu }: Props) {
         sifirla={() => setSifirlaAcik(true)}
         ileri={
           n.tamamlandi
-            ? undefined
+            ? { tikla: ileri }
             : {
                 etiket: 'Notları Kaydet',
-                tikla: () => calistir({ tur: 'tamamla' }, 'Notlar kaydedildi'),
+                tikla: () => {
+                  setHata(null)
+                  islem.mutate(
+                    { tur: 'tamamla' },
+                    {
+                      onSuccess: () => {
+                        toast('Notlar kaydedildi')
+                        ileri()
+                      },
+                      onError: (h) => setHata(h.message),
+                    },
+                  )
+                },
                 yukleniyor: islem.isPending && islem.variables?.tur === 'tamamla',
               }
         }
