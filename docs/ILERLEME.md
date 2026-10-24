@@ -369,6 +369,11 @@ Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav An
 - Kullanılmayan katalog çıktıları (eklenip kaydedilmeden önce silinen değil, kaydedilip sonra sınavdan çıkarılan) veritabanında kalır, "Getir"de görünmez.
 - Analiz sayfası parçası Recharts nedeniyle 400 kB (gzip 113 kB); yalnız analiz açılınca yüklenir.
 
+- `ozet.md`'deki 4 varsayım kullanıcı tarafından onaylandı (sorusuz çıktı tamamlamayı engellemez, `AnalizKurallari` ayrı ayar, kullanılmayan katalog çıktısı "Getir"de görünmez, Kopyala katalogdaki son metni kullanır).
+
+### Sonraki aşamalara devreden işler
+- [ ] **Aşama 10:** `AnalizKurallari` (`GecmeEsigi` 60, `CiktiEsigi` %50) ayrı `SistemAyari` olmaktan çıkarılıp notlandırma yönetmeliği şemasıyla birleştirilecek; geçme eşiği yönetmelikten okunacak, sınava snapshot yine `Tamamla` anında yazılacak. Mevcut sınavlardaki snapshot'lar değişmeyecek; ayarın taşınması için migration gerekir.
+
 ### Sonraki adım
 Aşama 7 – Açık uçlu sihirbaz ve açık uçlu analiz.
 
