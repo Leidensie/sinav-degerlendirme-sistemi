@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Sds.Application.Analiz;
 using Sds.Application.Auth;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.Kullanicilar;
+using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Optik;
 using Sds.Application.Ortak;
 using Sds.Application.PuanListesi;
@@ -44,6 +46,8 @@ public static class DependencyInjection
         services.AddScoped<ISinavDeposu>(sp => sp.GetRequiredService<SinavDeposu>());
         services.AddScoped<IDersSinavSorgusu>(sp => sp.GetRequiredService<SinavDeposu>());
         services.AddScoped<ISistemAyariDeposu, SistemAyariDeposu>();
+        services.AddScoped<IOgrenmeCiktisiDeposu, OgrenmeCiktisiDeposu>();
+        services.AddScoped<IOgrenmeCiktisiKaynagi, SistemOgrenmeCiktisiKaynagi>();
         services.AddSingleton<ISifreHasher, SifreHasher>();
 
         services.AddSingleton<IOptikParser, OptikParser>();
@@ -52,6 +56,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IRaporOlusturucu<NotTablosuRaporVerisi>, NotTablosuRaporu>();
         services.AddSingleton<IRaporOlusturucu<EkNotSablonuVerisi>, EkNotSablonu>();
+        services.AddSingleton<IRaporOlusturucu<SinavAnalizRaporVerisi>, SinavAnalizRaporu>();
 
         return services;
     }

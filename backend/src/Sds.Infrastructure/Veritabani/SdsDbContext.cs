@@ -5,6 +5,7 @@ using Sds.Domain;
 using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Sinavlar;
 
 namespace Sds.Infrastructure.Veritabani;
@@ -18,6 +19,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<Ders> Dersler => Set<Ders>();
     public DbSet<Sinav> Sinavlar => Set<Sinav>();
     public DbSet<SistemAyari> SistemAyarlari => Set<SistemAyari>();
+    public DbSet<OgrenmeCiktisi> OgrenmeCiktilari => Set<OgrenmeCiktisi>();
 
     /// <summary>
     /// Tekillik ihlali (örn. aynı anda iki istekle aynı dönemde aynı kodlu ders) 500 yerine kullanıcıya gösterilebilir

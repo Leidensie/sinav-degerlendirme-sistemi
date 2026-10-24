@@ -218,6 +218,90 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.ToTable("sifre_sifirlama_talepleri", (string)null);
                 });
 
+            modelBuilder.Entity("Sds.Domain.OgrenmeCiktilari.KitapcikSoruEslemesi", b =>
+                {
+                    b.Property<Guid>("SinavId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kitapcik")
+                        .HasMaxLength(1)
+                        .HasColumnType("character varying(1)");
+
+                    b.Property<string>("ASorulari")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("SinavId", "Kitapcik");
+
+                    b.ToTable("sinav_kitapcik_eslemeleri", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.OgrenmeCiktilari.OgrenmeCiktisi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("DersKodu")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OlusturanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersKodu");
+
+                    b.HasIndex("OlusturanId");
+
+                    b.ToTable("ogrenme_ciktilari", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.OgrenmeCiktilari.SinavCiktisi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("OgrenmeCiktisiId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SinavId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sorular")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OgrenmeCiktisiId");
+
+                    b.HasIndex("SinavId", "OgrenmeCiktisiId")
+                        .IsUnique();
+
+                    b.ToTable("sinav_ciktilari", (string)null);
+                });
+
             modelBuilder.Entity("Sds.Domain.Sinavlar.EkNotKalemi", b =>
                 {
                     b.Property<Guid>("Id")
@@ -360,6 +444,9 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Property<bool>("AnahtarOnaylandi")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("AnalizKurallari")
+                        .HasColumnType("jsonb");
+
                     b.Property<bool>("CokluDogru")
                         .HasColumnType("boolean");
 
@@ -407,6 +494,9 @@ namespace Sds.Infrastructure.Veritabani.Migrations
 
                     b.Property<int?>("SoruSayisi")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("TamamlanmaTarihi")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Tur")
                         .HasColumnType("integer");
@@ -672,6 +762,39 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Navigation("Kullanici");
                 });
 
+            modelBuilder.Entity("Sds.Domain.OgrenmeCiktilari.KitapcikSoruEslemesi", b =>
+                {
+                    b.HasOne("Sds.Domain.Sinavlar.Sinav", null)
+                        .WithMany("KitapcikEslemeleri")
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sds.Domain.OgrenmeCiktilari.OgrenmeCiktisi", b =>
+                {
+                    b.HasOne("Sds.Domain.Kullanicilar.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("OlusturanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sds.Domain.OgrenmeCiktilari.SinavCiktisi", b =>
+                {
+                    b.HasOne("Sds.Domain.OgrenmeCiktilari.OgrenmeCiktisi", null)
+                        .WithMany()
+                        .HasForeignKey("OgrenmeCiktisiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sds.Domain.Sinavlar.Sinav", null)
+                        .WithMany("Ciktilar")
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Sds.Domain.Sinavlar.EkNotKalemi", b =>
                 {
                     b.HasOne("Sds.Domain.Kullanicilar.Kullanici", null)
@@ -806,11 +929,15 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                 {
                     b.Navigation("Anahtarlar");
 
+                    b.Navigation("Ciktilar");
+
                     b.Navigation("Dosyalar");
 
                     b.Navigation("EkNotKalemleri");
 
                     b.Navigation("ElleDuzeltmeler");
+
+                    b.Navigation("KitapcikEslemeleri");
 
                     b.Navigation("ListeOgrencileri");
 

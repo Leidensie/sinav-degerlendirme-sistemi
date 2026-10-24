@@ -97,8 +97,8 @@ public partial class Sinav
 
     public bool EslestirmeTamam => AnahtarTamam && EslestirmeOnaylandi;
 
-    /// <summary>Tamamlanan son adım (0–4); sihirbaz bir sonrakinde açılır.</summary>
-    public int TamamlananAdim => NotDuzenlemeTamam ? 4 : EslestirmeTamam ? 3 : AnahtarTamam ? 2 : DosyalarTamam ? 1 : 0;
+    /// <summary>Tamamlanan son adım (0–5); sihirbaz bir sonrakinde açılır. 5 = sınav tamamlandı.</summary>
+    public int TamamlananAdim => Durum == SinavDurumu.Tamamlandi ? 5 : NotDuzenlemeTamam ? 4 : EslestirmeTamam ? 3 : AnahtarTamam ? 2 : DosyalarTamam ? 1 : 0;
 
     // ---- Adım 1: dosyalar ----
 
@@ -230,6 +230,7 @@ public partial class Sinav
         var eslestirmeyiEtkiler = eski is null
             || eski.KitapcikSayisi != g.KitapcikSayisi
             || !KaynakSatirlari(eski).SetEquals(KaynakSatirlari(g));
+        var (eskiSoru, eskiKitapcik) = (SoruSayisi, KitapcikSayisi);
 
         MaksPuan = g.MaksPuan;
         SoruSayisi = g.SoruSayisi;
@@ -249,6 +250,7 @@ public partial class Sinav
             anahtar.Guncelle(k);
         }
 
+        AnahtarYapisiDegisti(eskiSoru, eskiKitapcik);
         AnahtarOnaylandi = false;
         NotDuzenlemeOnaylandi = false;
         if (eslestirmeyiEtkiler)
@@ -289,12 +291,14 @@ public partial class Sinav
     public void CevapAnahtariniSifirla(DateTimeOffset zaman)
     {
         TaslakOlmali();
+        var (eskiSoru, eskiKitapcik) = (SoruSayisi, KitapcikSayisi);
         MaksPuan = CevapAnahtariKurali.VarsayilanMaksPuan;
         SoruSayisi = null;
         KitapcikSayisi = 1;
         DinamikPuan = true;
         CokluDogru = false;
         _anahtarlar.Clear();
+        AnahtarYapisiDegisti(eskiSoru, eskiKitapcik);
         AnahtarOnaylandi = false;
         EslestirmeyiTemizle();
         Guncellendi(zaman);

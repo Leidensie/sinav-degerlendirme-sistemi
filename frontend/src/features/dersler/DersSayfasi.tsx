@@ -5,7 +5,6 @@ import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { SayfaYukleniyor } from '@/components/ui/Spinner'
-import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
 import { ApiHatasi } from '@/lib/api'
 import { useDers } from './api'
@@ -14,7 +13,7 @@ import { DersSilModali } from './DersSilModali'
 import { COKTAN_SECMELI_ADIMLARI } from '@/features/sinav-sihirbazi/adimlar'
 import { useSinavOlustur } from '@/features/sinav-sihirbazi/api'
 import { SinavSilModali } from '@/features/sinav-sihirbazi/SinavSilModali'
-import { donemAdi, sihirbazYolu, sinavFormatiAdi, sinavFormatiYolu, sinavTuruAdi, sinavTuruYolu } from './etiketler'
+import { analizYolu, donemAdi, sihirbazYolu, sinavFormatiAdi, sinavFormatiYolu, sinavTuruAdi, sinavTuruYolu } from './etiketler'
 import { SinavFormatiModali } from './SinavFormatiModali'
 import type { DersDetay, SinavKarti, SinavTuru } from './types'
 import { dersEtiketleri } from './yardimcilar'
@@ -75,6 +74,7 @@ export function DersSayfasi() {
             kart={s}
             yeniSinav={() => setYeniSinavTuru(s.tur)}
             sihirbaz={() => navigate(sihirbazYolu(d.id, s.tur))}
+            analiz={() => navigate(analizYolu(d.id, s.tur))}
             sil={() => setSilinecekSinav(s.tur)}
           />
         ))}
@@ -126,13 +126,11 @@ function DersBasligi({ ders }: { ders: DersDetay }) {
 
 const SINAV_YOK = 'Henüz sınav girişi yapılmadı.'
 
-type KartProps = { kart: SinavKarti; yeniSinav: () => void; sihirbaz: () => void; sil: () => void }
+type KartProps = { kart: SinavKarti; yeniSinav: () => void; sihirbaz: () => void; analiz: () => void; sil: () => void }
 
-function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, sil }: KartProps) {
-  const toast = useToast()
+function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, analiz, sil }: KartProps) {
   const ad = sinavTuruAdi[kart.tur]
   const taslak = kart.durum === 'Taslak'
-  const yakinda = () => toast('Analiz raporu ilerleyen bir aşamada eklenecek.', 'bilgi')
 
   return (
     <Card className="flex flex-col">
@@ -144,7 +142,7 @@ function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, sil }: KartProps) {
           ogeler={[
             { etiket: 'Yeni Sınav Girişi', tikla: yeniSinav, pasifNedeni: kart.sinavVar ? 'Bu türde sınav zaten var.' : undefined },
             { etiket: 'Sınavı Düzenle', tikla: sihirbaz, pasifNedeni: kart.sinavVar ? undefined : SINAV_YOK },
-            { etiket: 'Analiz', tikla: yakinda, pasifNedeni: !kart.sinavVar ? SINAV_YOK : taslak ? 'Sınav girişi henüz tamamlanmadı.' : undefined },
+            { etiket: 'Analiz', tikla: analiz, pasifNedeni: !kart.sinavVar ? SINAV_YOK : taslak ? 'Sınav girişi henüz tamamlanmadı.' : undefined },
             { etiket: 'Sınavı Sil', tikla: sil, pasifNedeni: kart.sinavVar ? undefined : SINAV_YOK },
           ]}
         />
@@ -154,18 +152,20 @@ function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, sil }: KartProps) {
           ? SINAV_YOK
           : taslak
             ? `${kart.format ? sinavFormatiAdi[kart.format] : ''} sınav girişi devam ediyor: ${kart.tamamlananAdim ?? 0}/${COKTAN_SECMELI_ADIMLARI.length} adım tamamlandı.`
-            : 'Sınav girildi.'}
+            : `${kart.format ? sinavFormatiAdi[kart.format] : ''} sınav girişi tamamlandı.`}
       </p>
       {!kart.sinavVar ? (
         <Button varyant="ikincil" className="mt-4" onClick={yeniSinav}>
           Yeni Sınav Girişi
         </Button>
+      ) : taslak ? (
+        <Button className="mt-4" onClick={sihirbaz}>
+          Kaldığınız Yerden Devam Edin
+        </Button>
       ) : (
-        taslak && (
-          <Button className="mt-4" onClick={sihirbaz}>
-            Kaldığınız Yerden Devam Edin
-          </Button>
-        )
+        <Button varyant="ikincil" className="mt-4" onClick={analiz}>
+          Analizi Gör
+        </Button>
       )}
     </Card>
   )

@@ -109,8 +109,11 @@ describe('sihirbaz adımı', () => {
     expect(gecerliAdim(1, 2)).toBe(1)
     expect(gecerliAdim(null, 3)).toBe(4)
     expect(gecerliAdim(5, 3)).toBe(4)
-    expect(gecerliAdim(5, 4)).toBe(4)
+    expect(gecerliAdim(5, 4)).toBe(5)
     expect(gecerliAdim(0, 3)).toBe(1)
+    // Tamamlanmış sınav (5) son adımda açılır; adımlar incelenebilir.
+    expect(gecerliAdim(null, 5)).toBe(5)
+    expect(gecerliAdim(2, 5)).toBe(2)
   })
 })
 

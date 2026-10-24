@@ -1,0 +1,350 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using ClosedXML.Excel;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Sds.Application.Analiz;
+using Sds.Application.Dersler;
+using Sds.Application.Eslestirme;
+using Sds.Application.OgrenmeCiktilari;
+using Sds.Application.Puanlama;
+using Sds.Application.Sinavlar;
+using Sds.Domain.OgrenmeCiktilari;
+using Sds.Domain.Sinavlar;
+using Sds.Infrastructure.Veritabani;
+using Sds.IntegrationTests.Altyapi;
+using Sds.OrnekVeri;
+
+namespace Sds.IntegrationTests;
+
+/// <summary>
+/// Sihirbazın 5. adımı ve Sınav Başarı Analiz Raporu, örnek veri üreticisinin dosyalarıyla (GEREKSINIMLER §7.5, §7.6, §9.1).
+/// Beklenen değerler sistemden bağımsız olarak örnek veriden (B→A eşlemesi <see cref="OrnekVeriSeti.BdenAya"/>) hesaplanır.
+/// </summary>
+public class OgrenmeCiktilariTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
+{
+    private static readonly OrnekVeriSeti Veri = OrnekVeriUretici.Uret();
+    private static readonly IReadOnlyDictionary<string, byte[]> Dosyalar = OrnekVeriYazici.Dosyalar(Veri);
+
+    private string _token = string.Empty;
+    private Guid _dersId;
+
+    private string Sinav(string tur) => $"/api/dersler/{_dersId}/sinavlar/{tur}";
+
+    private static async Task<T> OkuAsync<T>(HttpResponseMessage yanit)
+    {
+        if (!yanit.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException($"{(int)yanit.StatusCode}: {await yanit.Content.ReadAsStringAsync()}");
+        }
+
+        return (await yanit.Content.ReadFromJsonAsync<T>(JsonAyarlari.Api))!;
+    }
+
+    private async Task<T> PostAsync<T>(string yol, object? govde = null) =>
+        await OkuAsync<T>(await Istemci(_token).PostAsJsonAsync(yol, govde ?? new { }, JsonAyarlari.Api));
+
+    private async Task<T> PutAsync<T>(string yol, object govde) =>
+        await OkuAsync<T>(await Istemci(_token).PutAsJsonAsync(yol, govde, JsonAyarlari.Api));
+
+    private async Task<T> GetAsync<T>(string yol) => await OkuAsync<T>(await Istemci(_token).GetAsync(yol));
+
+    private async Task GirisVeDersAsync()
+    {
+        await KullaniciEkleAsync("hoca@selcuk.edu.tr", "HocaSifre1");
+        _token = (await GirisAsync("hoca@selcuk.edu.tr", "HocaSifre1")).Token;
+        _dersId = (await PostAsync<DersOzetiDto>("/api/dersler", new { kod = "BIL301", ad = "Veri Yapıları", yil = "2026-2027", donem = "Guz" })).Id;
+    }
+
+    private async Task DosyaYukleAsync(string sinav, string tur, string dosyaAdi)
+    {
+        var form = new MultipartFormDataContent();
+        var dosya = new ByteArrayContent(Dosyalar[dosyaAdi]);
+        dosya.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        form.Add(dosya, "dosya", dosyaAdi);
+        await OkuAsync<DosyalarDto>(await Istemci(_token).PostAsync($"{sinav}/dosyalar/{tur}", form));
+    }
+
+    /// <summary>Örnek dosyalarla 1–4. adımlar (A/B kitapçık, dinamik puan: her soru 4 puan).</summary>
+    private async Task DortAdimAsync(string tur)
+    {
+        await PostAsync<SinavDto>($"/api/dersler/{_dersId}/sinavlar", new { tur, format = "CoktanSecmeli" });
+        var s = Sinav(tur);
+        await DosyaYukleAsync(s, "optik", "optik.txt");
+        await DosyaYukleAsync(s, "sinif-listesi", "sinif-listesi-sube-1.xlsx");
+        await DosyaYukleAsync(s, "sinif-listesi", "sinif-listesi-sube-2.xlsx");
+        await PutAsync<CevapAnahtariDto>($"{s}/cevap-anahtari", new
+        {
+            maksPuan = 100,
+            soruSayisi = Veri.SoruSayisi,
+            kitapcikSayisi = 2,
+            dinamikPuan = true,
+            cokluDogru = false,
+            kitapciklar = new[]
+            {
+                new { kitapcik = "A", kaynakSatirNo = (int?)Veri.AnahtarSatirNo, cevaplar = Veri.AnahtarA.Select(c => c.ToString()).ToArray(), puanlar = Array.Empty<decimal>() },
+                new { kitapcik = "B", kaynakSatirNo = (int?)null, cevaplar = Veri.AnahtarB.Select(c => c.ToString()).ToArray(), puanlar = Array.Empty<decimal>() },
+            },
+        });
+        await PostAsync<CevapAnahtariDto>($"{s}/cevap-anahtari/tamamla");
+        var e = await GetAsync<EslestirmeDto>($"{s}/eslestirme");
+        if (e.Oneriler.Count > 0)
+        {
+            await PostAsync<EslestirmeDto>($"{s}/eslestirme/eslestir", new
+            {
+                kaynak = "Oneri",
+                ciftler = e.Oneriler.Select(o => new { optikId = o.OptikId, listeId = o.ListeId }).ToArray(),
+            });
+        }
+
+        await PostAsync<EslestirmeDto>($"{s}/eslestirme/tamamla");
+        await PostAsync<NotDuzenlemeDto>($"{s}/not-duzenleme/tamamla");
+    }
+
+    private Task<OgrenmeCiktilariDto> EsleAsync(string tur) =>
+        PutAsync<OgrenmeCiktilariDto>($"{Sinav(tur)}/kitapcik-eslemesi", new { eslemeler = new Dictionary<string, int[]> { ["B"] = Veri.BdenAya.Select(a => a + 1).ToArray() } });
+
+    private static object Cikti(Guid? id, string aciklama, IEnumerable<int> sorular) => new { ogrenmeCiktisiId = id, aciklama, sorular = sorular.ToArray() };
+
+    /// <summary>Öğrencinin A numarasına göre doğru cevapladığı sorular, örnek veriden bağımsız olarak.</summary>
+    private static HashSet<int> DogruSorular(OrnekOgrenci o)
+    {
+        var satir = Veri.OptikSatirlari.Single(s => s.Ogrenci == o);
+        var dogru = new HashSet<int>();
+        for (var j = 0; j < Veri.SoruSayisi; j++)
+        {
+            var cevap = char.ToUpperInvariant(satir.Cevaplar[j]);
+            if (satir.Kitapcik == 'B' ? cevap == Veri.AnahtarB[j] : cevap == Veri.AnahtarA[j])
+            {
+                dogru.Add(satir.Kitapcik == 'B' ? Veri.BdenAya[j] + 1 : j + 1);
+            }
+        }
+
+        return dogru;
+    }
+
+    [Fact]
+    public async Task Ornek_veriyle_cikti_basarisi_bagimsiz_hesapla_birebir_ayni()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        var s = Sinav("Vize");
+
+        var adim = await GetAsync<OgrenmeCiktilariDto>($"{s}/ogrenme-ciktilari");
+        adim.Hazir.Should().BeTrue();
+        adim.KitapcikEslemesiGerekli.Should().BeTrue();
+        adim.TamamlanmaHatalari.Should().Contain("Kitapçık soru eşleştirmesini kaydedin.");
+
+        (await EsleAsync("Vize")).KitapcikEslemesiTamam.Should().BeTrue();
+        var oc1 = Enumerable.Range(1, 10).ToArray();
+        var oc2 = Enumerable.Range(8, 18).ToArray();
+        var kayit = await PutAsync<OgrenmeCiktilariDto>($"{s}/ogrenme-ciktilari", new
+        {
+            ciktilar = new[] { Cikti(null, "Temel veri yapılarını açıklar", oc1), Cikti(null, "Algoritma karmaşıklığını analiz eder", oc2) },
+        });
+        kayit.Ciktilar.Select(c => (c.Kod, c.ToplamPuan)).Should().Equal(("ÖÇ1", 40m), ("ÖÇ2", 72m));
+        kayit.Uyarilar.Should().BeEmpty();
+        kayit.TamamlanmaHatalari.Should().BeEmpty();
+
+        var tamam = await PostAsync<OgrenmeCiktilariDto>($"{s}/ogrenme-ciktilari/tamamla");
+        tamam.Sinav.Durum.Should().Be(SinavDurumu.Tamamlandi);
+        tamam.Sinav.TamamlananAdim.Should().Be(5);
+
+        var a = await GetAsync<SinavAnaliziDto>($"{s}/analiz");
+        a.Kurallar.Should().Be(AnalizKurallari.Varsayilan);
+        a.Ozet.Giren.Should().Be(108);
+        a.SoruAnaliziOgrenciSayisi.Should().Be(108);
+
+        var girenler = Veri.Ogrenciler.Except(Veri.Girmeyenler).ToList();
+        var dogrular = girenler.ToDictionary(o => o.No, DogruSorular);
+        decimal Basari(string no, int[] sorular) => (decimal)sorular.Count(dogrular[no].Contains) / sorular.Length * 100;
+
+        foreach (var o in girenler)
+        {
+            var satir = a.Ogrenciler.Single(x => x.OgrenciNo == o.No);
+            satir.CiktiBasarilari[a.Ciktilar[0].Id]!.Value.Should().BeApproximately(Basari(o.No, oc1), 0.0001m, o.No);
+            satir.CiktiBasarilari[a.Ciktilar[1].Id]!.Value.Should().BeApproximately(Basari(o.No, oc2), 0.0001m, o.No);
+            satir.Cevaplar!.Where(c => c.Dogru).Select(c => c.SoruNo).Should().BeEquivalentTo(dogrular[o.No], o.No);
+        }
+
+        foreach (var (cikti, sorular) in new[] { (a.Ciktilar[0], oc1), (a.Ciktilar[1], oc2) })
+        {
+            var basarilar = girenler.Select(o => Basari(o.No, sorular)).ToList();
+            cikti.Ortalama!.Value.Should().BeApproximately(basarilar.Average(), 0.0001m);
+            cikti.UlasanSayisi.Should().Be(basarilar.Count(b => b >= 50));
+            cikti.UlasanOrani!.Value.Should().BeApproximately((decimal)basarilar.Count(b => b >= 50) / basarilar.Count * 100, 0.0001m);
+        }
+
+        for (var soru = 1; soru <= Veri.SoruSayisi; soru++)
+        {
+            a.Sorular[soru - 1].DogruSayisi.Should().Be(dogrular.Values.Count(d => d.Contains(soru)), $"A{soru}");
+        }
+
+        var puanlar = girenler.Select(o => (decimal)dogrular[o.No].Count * 4).ToList();
+        a.BasariliSayisi.Should().Be(puanlar.Count(p => p >= 60));
+        a.PuanDagilimi.Sum().Should().Be(108);
+        a.Sorular[0].Ciktilar.Should().Equal("ÖÇ1");
+        a.Sorular[8].Ciktilar.Should().Equal("ÖÇ1", "ÖÇ2");
+    }
+
+    [Fact]
+    public async Task Cikti_kimligi_metinden_bagimsiz_finalde_metin_duzeltilse_de_vize_ve_final_ayni_cikti()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        await EsleAsync("Vize");
+        var vize = await PutAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari", new
+        {
+            ciktilar = new[] { Cikti(null, "Problem cozer", [1, 2, 3]), Cikti(null, "Kod yazar", [4, 5]) },
+        });
+        await PostAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari/tamamla");
+        var problemId = vize.Ciktilar[0].OgrenmeCiktisiId;
+
+        await DortAdimAsync("Final");
+        await EsleAsync("Final");
+
+        // "Getir": katalogdan gelen çıktı aynı kimliği kullanır; metni finalde düzeltilir.
+        var katalog = await GetAsync<List<KaynakCiktisi>>($"/api/dersler/{_dersId}/ogrenme-ciktilari");
+        katalog.Select(k => k.Aciklama).Should().Equal("Problem cozer", "Kod yazar");
+        katalog[0].Id.Should().Be(problemId);
+        katalog[0].Kullanimlar.Should().Equal("2026-2027 Güz · Vize");
+
+        // Kopyalama kaynağı olarak vize görünür (soru sayısı aynı).
+        var kaynaklar = await GetAsync<List<KopyaKaynagiDto>>($"{Sinav("Final")}/ogrenme-ciktilari/kopya-kaynaklari");
+        kaynaklar.Should().ContainSingle().Which.Uygun.Should().BeTrue();
+        kaynaklar[0].Ciktilar.Select(c => (c.OgrenmeCiktisiId, c.Sorular.Count)).Should().Equal((problemId, 3), (vize.Ciktilar[1].OgrenmeCiktisiId, 2));
+
+        var final = await PutAsync<OgrenmeCiktilariDto>($"{Sinav("Final")}/ogrenme-ciktilari", new
+        {
+            ciktilar = new[] { Cikti(problemId, "Problem çözer", [10, 11]), Cikti(null, "Yeni çıktı", [12]) },
+        });
+        await PostAsync<OgrenmeCiktilariDto>($"{Sinav("Final")}/ogrenme-ciktilari/tamamla");
+
+        final.Ciktilar[0].OgrenmeCiktisiId.Should().Be(problemId);
+        final.Ciktilar[1].OgrenmeCiktisiId.Should().NotBe(problemId);
+
+        // Vize raporu kendi snapshot'ını gösterir; final yeni metni.
+        var vizeAnaliz = await GetAsync<SinavAnaliziDto>($"{Sinav("Vize")}/analiz");
+        var finalAnaliz = await GetAsync<SinavAnaliziDto>($"{Sinav("Final")}/analiz");
+        vizeAnaliz.Ciktilar[0].Aciklama.Should().Be("Problem cozer");
+        finalAnaliz.Ciktilar[0].Aciklama.Should().Be("Problem çözer");
+        vizeAnaliz.Ciktilar[0].OgrenmeCiktisiId.Should().Be(finalAnaliz.Ciktilar[0].OgrenmeCiktisiId);
+
+        // Katalogda tek kayıt, en son metinle; dönem düzeyinde kimliğe göre birleştirmede vize ve final aynı çıktı.
+        katalog = await GetAsync<List<KaynakCiktisi>>($"/api/dersler/{_dersId}/ogrenme-ciktilari");
+        katalog.Should().HaveCount(3);
+        katalog.Single(k => k.Id == problemId).Aciklama.Should().Be("Problem çözer");
+        katalog.Single(k => k.Id == problemId).Kullanimlar.Should().BeEquivalentTo("2026-2027 Güz · Vize", "2026-2027 Güz · Final");
+
+        await using var scope = Fabrika.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SdsDbContext>();
+        var gruplar = await db.Set<SinavCiktisi>().GroupBy(c => c.OgrenmeCiktisiId).Select(g => new { g.Key, Sayi = g.Count() }).ToListAsync();
+        gruplar.Single(g => g.Key == problemId).Sayi.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Ayni_metinle_yeni_eklenen_cikti_yeni_kimlik_alir_baska_dersin_kimligi_kullanilamaz()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        await EsleAsync("Vize");
+        var ilk = await PutAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari", new { ciktilar = new[] { Cikti(null, "Problem çözer", [1]) } });
+        var mevcutId = ilk.Ciktilar[0].OgrenmeCiktisiId;
+
+        // Hoca öneriyi reddedip "yeni çıktı" olarak eklerse yeni kimlik alır (öneri arayüzde yapılır, otomatik birleştirilmez).
+        var ikinci = await PutAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari", new
+        {
+            ciktilar = new[] { Cikti(mevcutId, "Problem çözer", [1]), Cikti(null, "Problem çözer", [2]) },
+        });
+        ikinci.Ciktilar.Select(c => c.OgrenmeCiktisiId).Distinct().Should().HaveCount(2);
+
+        // Başka bir ders kodunun çıktısı bu derste kullanılamaz.
+        var baskaKodunCiktisi = new OgrenmeCiktisi("BIL302", "Problem çözer", await HocaIdAsync(), DateTimeOffset.UtcNow);
+        await using (var scope = Fabrika.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SdsDbContext>();
+            db.OgrenmeCiktilari.Add(baskaKodunCiktisi);
+            await db.SaveChangesAsync();
+        }
+
+        var baskaDers = await Istemci(_token).PutAsJsonAsync(
+            $"{Sinav("Vize")}/ogrenme-ciktilari", new { ciktilar = new[] { Cikti(baskaKodunCiktisi.Id, "Problem çözer", [1]) } }, JsonAyarlari.Api);
+        baskaDers.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await baskaDers.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail.Should().Contain("bulunamadı");
+    }
+
+    private async Task<Guid> HocaIdAsync()
+    {
+        await using var scope = Fabrika.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SdsDbContext>();
+        return (await db.Kullanicilar.SingleAsync(k => k.Eposta == "hoca@selcuk.edu.tr")).Id;
+    }
+
+    [Fact]
+    public async Task Tamamlanmamis_sinavda_analiz_acilmaz_tamamlanan_kilitli_duzenlemeye_acilir()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        var s = Sinav("Vize");
+
+        var erken = await Istemci(_token).PutAsJsonAsync($"{s}/ogrenme-ciktilari", new { ciktilar = new[] { Cikti(null, "A", [1]) } }, JsonAyarlari.Api);
+        erken.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await erken.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail.Should().Contain("kitapçık soru eşleştirmesini");
+
+        await EsleAsync("Vize");
+        var bos = await Istemci(_token).PostAsync($"{s}/ogrenme-ciktilari/tamamla", null);
+        (await bos.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail.Should().Contain("en az bir öğrenme çıktısı");
+
+        (await Istemci(_token).GetAsync($"{s}/analiz")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        await PutAsync<OgrenmeCiktilariDto>($"{s}/ogrenme-ciktilari", new { ciktilar = new[] { Cikti(null, "A", [1]) } });
+        await PostAsync<OgrenmeCiktilariDto>($"{s}/ogrenme-ciktilari/tamamla");
+        (await Istemci(_token).GetAsync($"{s}/analiz")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var kilitli = await Istemci(_token).PostAsync($"{s}/not-duzenleme/tamamla", null);
+        kilitli.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var acik = await PostAsync<SinavDto>($"{s}/duzenlemeye-ac");
+        acik.Durum.Should().Be(SinavDurumu.Taslak);
+        acik.TamamlananAdim.Should().Be(4);
+        (await Istemci(_token).GetAsync($"{s}/analiz")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await GetAsync<OgrenmeCiktilariDto>($"{s}/ogrenme-ciktilari")).Ciktilar.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Analiz_excel_uc_sayfa_ve_cikti_degerleri()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        await EsleAsync("Vize");
+        await PutAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari", new { ciktilar = new[] { Cikti(null, "Temel kavramlar", [1, 2, 3]) } });
+        await PostAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari/tamamla");
+        var a = await GetAsync<SinavAnaliziDto>($"{Sinav("Vize")}/analiz");
+
+        var yanit = await Istemci(_token).GetAsync($"{Sinav("Vize")}/analiz/excel");
+        yanit.StatusCode.Should().Be(HttpStatusCode.OK);
+        yanit.Content.Headers.ContentDisposition!.FileNameStar.Should().Be("BIL301_VIZE_Analiz.xlsx");
+        using var kitap = new XLWorkbook(new MemoryStream(await yanit.Content.ReadAsByteArrayAsync()));
+        kitap.Worksheets.Select(w => w.Name).Should().Equal("Özet", "Sorular", "Öğrenme Çıktıları");
+        var c = kitap.Worksheet("Öğrenme Çıktıları");
+        c.Cell(2, 1).GetString().Should().Be("ÖÇ1");
+        c.Cell(2, 5).GetValue<decimal>().Should().Be(Math.Round(a.Ciktilar[0].Ortalama!.Value, 2, MidpointRounding.AwayFromZero));
+        kitap.Worksheet("Sorular").Cell(2, 4).GetValue<int>().Should().Be(a.Sorular[0].DogruSayisi);
+    }
+
+    [Fact]
+    public async Task Baska_hocanin_dersinde_analiz_ve_ciktilar_yasak()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        await KullaniciEkleAsync("diger@selcuk.edu.tr", "DigerSifre1");
+        var diger = Istemci((await GirisAsync("diger@selcuk.edu.tr", "DigerSifre1")).Token);
+
+        (await diger.GetAsync($"{Sinav("Vize")}/analiz")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await diger.GetAsync($"{Sinav("Vize")}/ogrenme-ciktilari")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await diger.GetAsync($"/api/dersler/{_dersId}/ogrenme-ciktilari")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await diger.PostAsync($"{Sinav("Vize")}/duzenlemeye-ac", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+}

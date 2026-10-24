@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Puanlama;
 using Sds.Domain.Sinavlar;
 
@@ -28,6 +29,8 @@ public class SinavYapilandirmasi : IEntityTypeConfiguration<Sinav>
         b.Ignore(s => s.AnahtarSatirlari);
         b.Ignore(s => s.NotOgrencileri);
         b.Ignore(s => s.SiraliKalemler);
+        b.Ignore(s => s.SiraliCiktilar);
+        b.Property(s => s.AnalizKurallari).JsonOlarak();
 
         b.HasMany(s => s.Dosyalar).WithOne().HasForeignKey(d => d.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.OptikKayitlari).WithOne().HasForeignKey(k => k.SinavId).OnDelete(DeleteBehavior.Cascade);
@@ -36,10 +39,13 @@ public class SinavYapilandirmasi : IEntityTypeConfiguration<Sinav>
         b.HasMany(s => s.Ogrenciler).WithOne().HasForeignKey(o => o.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.EkNotKalemleri).WithOne().HasForeignKey(k => k.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.ElleDuzeltmeler).WithOne().HasForeignKey(d => d.SinavId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(s => s.KitapcikEslemeleri).WithOne().HasForeignKey(e => e.SinavId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(s => s.Ciktilar).WithOne().HasForeignKey(c => c.SinavId).OnDelete(DeleteBehavior.Cascade);
         foreach (var gezinti in new[]
                  {
                      nameof(Sinav.Dosyalar), nameof(Sinav.OptikKayitlari), nameof(Sinav.ListeOgrencileri), nameof(Sinav.Anahtarlar),
                      nameof(Sinav.Ogrenciler), nameof(Sinav.EkNotKalemleri), nameof(Sinav.ElleDuzeltmeler),
+                     nameof(Sinav.KitapcikEslemeleri), nameof(Sinav.Ciktilar),
                  })
         {
             b.Navigation(gezinti).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -173,6 +179,49 @@ public class ElleDuzeltmeYapilandirmasi : IEntityTypeConfiguration<ElleDuzeltme>
         b.Property(d => d.OgrenciNo).HasMaxLength(40).IsRequired();
         b.Property(d => d.Aciklama).HasMaxLength(500);
         b.HasOne<Kullanici>().WithMany().HasForeignKey(d => d.KullaniciId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+/// <summary>Ders kodu düzeyinde çıktı kataloğu; kimlik kalıcıdır, sınavlar metnin kendi kopyasını tutar.</summary>
+public class OgrenmeCiktisiYapilandirmasi : IEntityTypeConfiguration<OgrenmeCiktisi>
+{
+    public void Configure(EntityTypeBuilder<OgrenmeCiktisi> b)
+    {
+        b.ToTable("ogrenme_ciktilari");
+        b.HasKey(c => c.Id);
+        b.Property(c => c.Id).ValueGeneratedNever();
+        b.HasIndex(c => c.DersKodu);
+        b.Property(c => c.DersKodu).HasMaxLength(DersKodu.EnUzun).IsRequired();
+        b.Property(c => c.Aciklama).HasMaxLength(CiktiMetni.EnFazla).IsRequired();
+        b.HasOne<Kullanici>().WithMany().HasForeignKey(c => c.OlusturanId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class SinavCiktisiYapilandirmasi : IEntityTypeConfiguration<SinavCiktisi>
+{
+    public void Configure(EntityTypeBuilder<SinavCiktisi> b)
+    {
+        b.ToTable("sinav_ciktilari");
+        b.HasKey(c => c.Id);
+        // Kimlik domain'de atanır; EF'in gezintiyle bulduğu yeni kaydı "var olan" sanıp UPDATE etmemesi için.
+        b.Property(c => c.Id).ValueGeneratedNever();
+        b.HasIndex(c => new { c.SinavId, c.OgrenmeCiktisiId }).IsUnique();
+        b.HasIndex(c => c.OgrenmeCiktisiId);
+        b.Property(c => c.Aciklama).HasMaxLength(CiktiMetni.EnFazla).IsRequired();
+        b.Property(c => c.Sorular).JsonOlarak();
+        b.Ignore(c => c.Kod);
+        b.HasOne<OgrenmeCiktisi>().WithMany().HasForeignKey(c => c.OgrenmeCiktisiId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class KitapcikSoruEslemesiYapilandirmasi : IEntityTypeConfiguration<KitapcikSoruEslemesi>
+{
+    public void Configure(EntityTypeBuilder<KitapcikSoruEslemesi> b)
+    {
+        b.ToTable("sinav_kitapcik_eslemeleri");
+        b.HasKey(e => new { e.SinavId, e.Kitapcik });
+        b.Property(e => e.Kitapcik).HasMaxLength(1);
+        b.Property(e => e.ASorulari).JsonOlarak();
     }
 }
 

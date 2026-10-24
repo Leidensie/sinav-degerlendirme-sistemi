@@ -13,3 +13,22 @@
 body {
   @apply bg-zemin text-gray-900 antialiased;
 }
+
+/* Yazdırma (analiz raporu): beyaz zemin, gölgesiz kartlar, kartlar sayfa arasında bölünmez. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    @apply bg-white;
+  }
+
+  .shadow-sm {
+    box-shadow: none;
+  }
+
+  .break-inside-avoid {
+    break-inside: avoid;
+  }
+}

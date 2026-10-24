@@ -24,4 +24,29 @@ public static class TurkceMetin
 
         return sb.ToString();
     }
+
+    /// <summary>Sayının okunuşuna göre yönelme eki: 1 → "'e", 2 → "'ye", 6 → "'ya", 10 → "'a" (örn. "ÖÇ2'ye").</summary>
+    public static string YonelmeEki(int sayi)
+    {
+        var n = Math.Abs(sayi);
+        var birler = n % 10;
+        var onlar = n / 10 % 10;
+        var ek = birler switch
+        {
+            1 or 3 or 4 or 5 or 8 => "e",
+            2 or 7 => "ye",
+            6 => "ya",
+            9 => "a",
+            _ when n == 0 => "a",
+            _ when onlar != 0 => onlar switch
+            {
+                2 or 5 => "ye",
+                7 or 8 => "e",
+                _ => "a",
+            },
+            // 100, 1000 ...: "yüz"e, "bin"e
+            _ => "e",
+        };
+        return "'" + ek;
+    }
 }

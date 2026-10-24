@@ -28,6 +28,9 @@ export const sinavFormatiYolu = (format: SinavFormati) => sinavFormatiYollari[fo
 /** Sınav sihirbazı: /dersler/:id/vize/sihirbaz (adım verilmezse kalınan yerden açılır). */
 export const sihirbazYolu = (dersId: string, tur: SinavTuru) => `/dersler/${dersId}/${sinavTuruYolu(tur)}/sihirbaz`
 
+/** Sınav Başarı Analiz Raporu: /dersler/:id/vize/analiz */
+export const analizYolu = (dersId: string, tur: SinavTuru) => `/dersler/${dersId}/${sinavTuruYolu(tur)}/analiz`
+
 function tersBul<T extends string>(tablo: Record<T, string>, yol: string | null | undefined): T | null {
   const bulunan = (Object.keys(tablo) as T[]).find((k) => tablo[k] === yol)
   return bulunan ?? null

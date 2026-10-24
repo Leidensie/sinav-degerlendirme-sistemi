@@ -3,16 +3,20 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { OnayModali } from '@/components/ui/OnayModali'
 import { SayfaYukleniyor } from '@/components/ui/Spinner'
 import { Stepper } from '@/components/ui/Stepper'
 import { Uyari } from '@/components/ui/Uyari'
 import { CevapAnahtariAdimi } from '@/features/coktan-secmeli/CevapAnahtariAdimi'
 import { DosyaYuklemeAdimi } from '@/features/coktan-secmeli/DosyaYuklemeAdimi'
 import { EslestirmeAdimi } from '@/features/coktan-secmeli/EslestirmeAdimi'
+import { KitapcikEslestirmePaneli } from '@/features/coktan-secmeli/KitapcikEslestirmePaneli'
 import { useDers } from '@/features/dersler/api'
 import { DersHatasi } from '@/features/dersler/DersSayfasi'
+import { analizYolu, sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru } from '@/features/dersler/etiketler'
 import { NotDuzenlemeAdimi } from '@/features/not-duzenleme/NotDuzenlemeAdimi'
-import { sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru } from '@/features/dersler/etiketler'
+import { useDuzenlemeyeAc } from '@/features/ogrenme-ciktilari/api'
+import { OgrenmeCiktilariAdimi } from '@/features/ogrenme-ciktilari/OgrenmeCiktilariAdimi'
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { ApiHatasi } from '@/lib/api'
 import { COKTAN_SECMELI_ADIMLARI, gecerliAdim, HAZIR_ADIM_SAYISI } from './adimlar'
@@ -36,6 +40,8 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   const [arama, setArama] = useSearchParams()
   const navigate = useNavigate()
   const [silAcik, setSilAcik] = useState(false)
+  const [acmaOnayi, setAcmaOnayi] = useState(false)
+  const duzenlemeyeAc = useDuzenlemeyeAc({ dersId: ders.id, tur })
   const dersYolu = `/dersler/${ders.id}`
   const istenen = arama.get('adim')
   const tamamlanan = sinav.data?.tamamlananAdim
@@ -76,6 +82,7 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
     window.scrollTo({ top: 0 })
   }
   const ref = { dersId: ders.id, tur }
+  const tamamlandi = s.durum === 'Tamamlandi'
 
   return (
     <div className="space-y-6">
@@ -86,7 +93,8 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
             {sinavTuruAdi[tur]} · {sinavFormatiAdi[s.format]}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            {ders.kod} – {ders.ad} · Taslak, her değişiklik sunucuya kaydedilir.
+            {ders.kod} – {ders.ad} ·{' '}
+            {tamamlandi ? 'Tamamlandı, adımlar salt okunur.' : 'Taslak, her değişiklik sunucuya kaydedilir.'}
           </p>
         </div>
         <Button varyant="ikincil" className="ml-auto text-red-600" onClick={() => setSilAcik(true)}>
@@ -98,6 +106,22 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
         <Uyari>Açık uçlu sınav sihirbazı ilerleyen bir aşamada eklenecek.</Uyari>
       ) : (
         <>
+          {tamamlandi && (
+            <Uyari tur="basari">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="mr-auto">
+                  Sınav girişi tamamlandı. Adımları inceleyebilirsiniz; değiştirmek için sınavı düzenlemeye açın (analiz raporu yeniden
+                  "Kaydet ve Analizi Gör" diyene kadar kapanır).
+                </span>
+                <Link to={analizYolu(ders.id, tur)} className="font-medium underline">
+                  Analizi Gör
+                </Link>
+                <Button boyut="kucuk" varyant="ikincil" onClick={() => setAcmaOnayi(true)}>
+                  Düzenlemeye Aç
+                </Button>
+              </div>
+            </Uyari>
+          )}
           <Card>
             <Stepper
               adimlar={COKTAN_SECMELI_ADIMLARI}
@@ -108,12 +132,37 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
               sec={git}
             />
           </Card>
-          {adim === 1 && <DosyaYuklemeAdimi s={ref} ileri={() => git(2)} />}
-          {adim === 2 && <CevapAnahtariAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />}
-          {adim === 3 && <EslestirmeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />}
-          {adim === 4 && <NotDuzenlemeAdimi s={ref} geri={() => git(3)} dersYolu={dersYolu} />}
+          {/* Tamamlanmış sınavda adımlar salt okunur: fieldset tüm düğme ve alanları devre dışı bırakır. */}
+          <fieldset disabled={tamamlandi} className="min-w-0 space-y-6">
+            {adim === 1 && <DosyaYuklemeAdimi s={ref} ileri={() => git(2)} />}
+            {adim === 2 && <CevapAnahtariAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />}
+            {adim === 3 && <EslestirmeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />}
+            {adim === 4 && <NotDuzenlemeAdimi s={ref} geri={() => git(3)} ileri={() => git(5)} />}
+            {adim === 5 && (
+              <OgrenmeCiktilariAdimi
+                s={ref}
+                geri={() => git(4)}
+                analizeGit={() => navigate(analizYolu(ders.id, tur))}
+                ustBolum={(v) => v.kitapcikEslemesiGerekli && <KitapcikEslestirmePaneli s={ref} v={v} />}
+              />
+            )}
+          </fieldset>
         </>
       )}
+
+      <OnayModali
+        acik={acmaOnayi}
+        baslik="Sınav düzenlemeye açılsın mı?"
+        onayMetni="Düzenlemeye Aç"
+        tehlikeli={false}
+        kapat={() => setAcmaOnayi(false)}
+        yukleniyor={duzenlemeyeAc.isPending}
+        hata={duzenlemeyeAc.isError ? duzenlemeyeAc.error.message : null}
+        onayla={() => duzenlemeyeAc.mutate(undefined, { onSuccess: () => setAcmaOnayi(false) })}
+      >
+        <p>Sınav yeniden taslağa döner; girilmiş tüm veriler korunur.</p>
+        <p>Analiz raporu, 5. adımda yeniden "Kaydet ve Analizi Gör"e basana kadar kapalı olur. O anki analiz eşikleri yeniden kopyalanır.</p>
+      </OnayModali>
 
       <SinavSilModali
         dersId={ders.id}

@@ -10,7 +10,7 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 3. Dersler | ✅ Tamamlandı |
 | 4. Çoktan seçmeli sihirbaz 1–3 | ✅ Tamamlandı |
 | 5. Puanlama + Not düzenleme | ✅ Tamamlandı |
-| 6. Öğrenme çıktıları + analiz raporu | ⏳ Sırada |
+| 6. Öğrenme çıktıları + analiz raporu | 🔍 Push edildi, inceleme / merge bekliyor |
 | 7–11 | — |
 
 ---
@@ -321,4 +321,61 @@ Aşama 5 – Puanlama + Not düzenleme (ham puan `PuanYuvarlama` ile, ek not kal
 
 ### Sonraki adım
 Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav Analiz Raporu (GEREKSINIMLER 7.5, 7.6, 9.1).
+
+---
+
+## Aşama 6 – Öğrenme çıktıları + analiz raporu (`asama-6-ogrenme-ciktilari-analiz`)
+
+🔍 Branch push edildi; kullanıcının incelemesi ve merge onayı bekleniyor.
+
+### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER §7.5, §7.6, §9.1'e işlendi)
+- Tamamlanmış sınav salt okunur açılır; "Düzenlemeye Aç" verileriyle taslağa döndürür, analiz yeniden tamamlanana kadar kapanır.
+- **Çıktı kimliği metinden bağımsız ve kalıcı** (ders kodu düzeyinde katalog `ogrenme_ciktilari`); her sınav metnin o anki halini snapshot olarak yazar.
+  Getir / kopyala aynı kimliği kullanır, yeni çıktı yeni kimlik alır (otomatik birleştirme yok).
+- Mevcut çıktı önerisi (aynı/benzer metin yazınca) kaldırıldı; yapay zeka servisi gelince eklenecek (2. tur, kullanıcı isteği).
+- p(s) öğrencinin kendi kitapçığından; eşlenen sorularda puan farkı uyarıdır, engel değil.
+- Optik cevabı olmayan (elle puan girilen) öğrenci kartlara/başarı oranına/dağılıma katılır, soru-şık-çıktı analizine katılmaz.
+- Şık dağılımında kitapçık süzgeci. "Excel İndir" şimdilik sade analiz Excel'i; resmi form Aşama 9.
+
+### Yapılanlar
+- **Domain** (`OgrenmeCiktilari/`): `CiktiBasariKurali` (öğrenci başarısı Σa/Σp×100, sınıf ortalaması, eşiğe ulaşan oranı; soru yoksa boş),
+  `KitapcikEslemeKurali` (permütasyon denetimi, cevapları A numarasına çevirme, puan farkları), `SinavAnalizKurali` (başarı oranı, %10'luk dağılım,
+  soru doğru oranı + kitapçık bazında şık dağılımı), `AnalizKurallari` (geçme 60, çıktı %50), `OgrenmeCiktisi` (katalog) + `CiktiMetni`
+  (temizleme, karşılaştırma anahtarı), `SinavCiktisi` (snapshot metin + A numaralı sorular), `KitapcikSoruEslemesi`.
+  `Sinav.OgrenmeCiktilari.cs`: eşleme kaydet/sıfırla, çıktıları kaydet, uyarılar, `Tamamla` (eşik snapshot'ı, `TamamlananAdim` 5), `DuzenlemeyeAc`, `Analiz`.
+  Anahtarın soru/kitapçık sayısı değişince 5. adım verileri temizlenir. `TurkceMetin.YonelmeEki` ("ÖÇ2'ye").
+- **Application**: `OgrenmeCiktisiServisi` (katalog kimliği ders kodunu denetler, metin düzeltmesi katalogda kimliği koruyarak güncellenir),
+  `IOgrenmeCiktisiKaynagi` (+ `SistemOgrenmeCiktisiKaynagi`: aynı ders kodunun sınavlarında kullanılan çıktılar, kullanım etiketleriyle),
+  `IOgrenmeCiktisiDeposu` (kopya kaynakları), `SinavAnalizServisi`, `SistemAyarlari.AnalizKurallariAsync`.
+- **Infrastructure**: tablolar `ogrenme_ciktilari`, `sinav_ciktilari`, `sinav_kitapcik_eslemeleri`; `sinavlar.AnalizKurallari`, `TamamlanmaTarihi`;
+  migration `OgrenmeCiktilari`. `SinavAnalizRaporu` (Özet / Sorular / Öğrenme Çıktıları, formülsüz).
+- **API**: `{tur}/ogrenme-ciktilari` (GET, PUT, `tamamla`, `kopya-kaynaklari`), `{tur}/kitapcik-eslemesi` (PUT, `sifirla`), `{tur}/duzenlemeye-ac`,
+  `{tur}/analiz` (+ `excel`), `/api/dersler/{dersId}/ogrenme-ciktilari` (Getir). Hepsi `DersErisimHandler` ile.
+- **Frontend**: `features/ogrenme-ciktilari` (ortak `OgrenmeCiktilariAdimi`, `CiktiMatrisi`: sabit başlık/sütun, sürükleyerek aralık, klavye, satırı temizle,
+  tüm sorular, sütun uyarısı, satır sonu soru·puan; Getir ve Kopyala pencereleri; listede aynı metin engeli; taslak kaydet), `coktan-secmeli/KitapcikEslestirmePaneli`
+  (seçilen numara tekrar seçilemez, toplu giriş, puan uyarıları), `features/analiz` (ayrı parça: kartlar, genel bilgiler, puan dağılımı (Recharts),
+  çıktı başarısı, soru halkaları, şık dağılımı, öğrenci incelemesi, yazdırma CSS'i, Excel İndir). Sihirbaz 5 adım; tamamlanmış sınavda adımlar
+  `fieldset disabled` ile salt okunur. Ders kartında Analiz menüsü ve "Analizi Gör".
+- **Testler**: birim 426 → 471 (elle hesaplanmış örnek: 3 öğrenci, 5 soru, 2 çıktı, A/B; 5. adım yaşam döngüsü; kurallar), entegrasyon 37 → 43
+  (örnek veriyle bağımsız hesap, **finalde metin düzeltilse de vize ve final aynı çıktı**, başka ders kodunun çıktısı reddedilir, kilit/düzenlemeye açma,
+  Excel, yetki), Vitest 45 → 60. Arayüz Playwright ile ayrı `sds_e2e` veritabanında uçtan uca denendi (masaüstü + mobil; sonra silindi).
+
+### Bilinen eksikler / notlar
+- Resmi TF-BM-SBA-01 Excel'i (zorluk derecesi, İOK kağıt) Aşama 9'da; analiz Excel'i şimdilik sade.
+- Yapay Zeka Yorumu kartı yok (Aşama 11).
+- Açık uçlu sınavın 5. adımı ve analizi Aşama 7'de (`OgrenmeCiktilariAdimi` ve `CiktiBasariKurali` hazır, kısmi puanı destekliyor).
+- Dönem düzeyinde çıktı birleştirmesi (kimliğe göre, sınav ağırlıklı) Aşama 8'de.
+- Analiz eşikleri (`AnalizKurallari`) ayrı bir ayar; Aşama 10'da notlandırma yönetmeliğindeki geçme eşiğiyle birleştirilmeli.
+- Matriste sürükleme fareyle; dokunmatik ekranda hücreler tek tek işaretlenir.
+- Kullanılmayan katalog çıktıları (eklenip kaydedilmeden önce silinen değil, kaydedilip sonra sınavdan çıkarılan) veritabanında kalır, "Getir"de görünmez.
+- Analiz sayfası parçası Recharts nedeniyle 400 kB (gzip 113 kB); yalnız analiz açılınca yüklenir.
+
+- `ozet.md`'deki 4 varsayım kullanıcı tarafından onaylandı (sorusuz çıktı tamamlamayı engellemez, `AnalizKurallari` ayrı ayar, kullanılmayan katalog çıktısı "Getir"de görünmez, Kopyala katalogdaki son metni kullanır).
+
+### Sonraki aşamalara devreden işler
+- [ ] **Aşama 10:** `AnalizKurallari` (`GecmeEsigi` 60, `CiktiEsigi` %50) ayrı `SistemAyari` olmaktan çıkarılıp notlandırma yönetmeliği şemasıyla birleştirilecek; geçme eşiği yönetmelikten okunacak, sınava snapshot yine `Tamamla` anında yazılacak. Mevcut sınavlardaki snapshot'lar değişmeyecek; ayarın taşınması için migration gerekir.
+- [ ] **Yapay zeka gelince eklenecek:** öğrenme çıktısı eklerken dersin mevcut çıktılarından aynı/benzer olanı önerme. Sunucuda yer hazır: `Sds.Application/YapayZeka/IYapayZekaServisi.BenzerCiktilariOnerAsync` (şimdilik `BosYapayZekaServisi` boş liste döner, DI'da kayıtlı). Yapılacak: gerçek servis + `ogrenme-ciktilari/oneri` ucu; arayüzde `OgrenmeCiktilariAdimi` › `yeniEkle` içindeki işaretli yerde öneri kutusu ("Mevcut Çıktıyı Kullan" aynı kimlikle ekler, "Yeni Çıktı Olarak Ekle" yeni kimlik). Kimlik kuralı aynı kalır, otomatik birleştirme yok.
+
+### Sonraki adım
+Aşama 7 – Açık uçlu sihirbaz ve açık uçlu analiz.
 
