@@ -177,6 +177,13 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
 - **Öğrenme Çıktıları – Soru İlişkilendirmesi** matrisi: satırlar çıktılar, sütunlar soru numaraları, onay kutuları. Çıktı silinebilir.
 - En az bir çıktı yoksa "Analiz için en az bir öğrenme çıktısı eklemelisiniz" uyarısı.
 - **Kaydet ve Analizi Gör** → sınav tamamlanır, analiz raporu açılır.
+- **Tamamlanmış sınavı düzenleme (karar verildi)**: "Sınavı Düzenle" sihirbazı salt okunur açar. "Düzenlemeye Aç" (onaylı) sınavı tüm verileriyle
+  taslağa döndürür; analiz raporu yeniden "Kaydet ve Analizi Gör" denene kadar kapalıdır. Yeniden tamamlanınca o anki analiz eşikleri yeniden kopyalanır.
+- **Çıktı kimliği (karar verildi)**: çıktının kimliği metinden bağımsız ve kalıcıdır (ders kodu düzeyinde katalog). Metin düzeltilse de kimlik değişmez.
+  Her sınav, kullandığı metnin o anki halini kendi kaydına snapshot olarak yazar; eski sınavların raporu bu snapshot'ı gösterir. "Getir" ve "Önceki sınavdan
+  kopyala" ile gelen çıktı aynı kimliği kullanır; yeni eklenen çıktı yeni kimlik alır. Hoca dersin mevcut bir çıktısının metnini yeniden yazarsa
+  (Türkçe harf, büyük/küçük harf, boşluk, noktalama farkı yok sayılarak) mevcut çıktı önerilir; otomatik birleştirilmez. Dönem düzeyinde birleştirme kimliğe göre yapılır.
+- Kitapçık sayısı değişirse kitapçık eşleştirmesi, soru sayısı değişirse eşleştirme ve matris silinir (çıktılar korunur).
 
 ### 7.6 Öğrenme çıktısı – soru ilişkilendirme kuralları (kritik bölüm)
 Bu bölüm akreditasyon (AMÜDEK) belgeleri için kullanılır. Mevcut sistemde hatalı çalışıyor; yeni sistemde doğru ve açıkça tanımlı olmalı.
@@ -198,7 +205,13 @@ Bu bölüm akreditasyon (AMÜDEK) belgeleri için kullanılır. Mevcut sistemde 
 - **Öğrenci çıktı başarısı** = Σ a(i,s) / Σ p(s) × 100 (s ∈ S).
 - **Çıktı başarı oranı (sınıf)** = sınava girenlerin öğrenci çıktı başarılarının ortalaması (%).
 - **Çıktıya ulaşan öğrenci oranı** = öğrenci çıktı başarısı ≥ eşik (varsayılan %50, ayar) olan öğrencilerin yüzdesi.
-- Çoktan seçmelide a(i,s) = doğruysa p(s), değilse 0.
+- Çoktan seçmelide a(i,s) = doğruysa p(s), değilse 0. Boş cevap, iptal edilen (tüm şıkları doğru) soruda da puan almaz (ham puanla aynı kural).
+- **p(s) öğrencinin kendi kitapçığından alınır (karar verildi)**: B kitapçıklı öğrencinin j. sorusu A'daki karşılığının (s) yerine sayılır, puanı B anahtarındaki puandır.
+  Eşlenen sorular arasında puan farkı varsa eşleştirme kaydedilirken uyarı verilir, kayıt engellenmez.
+- Soru bağlanmamış çıktının başarısı **hesaplanamaz** (boş gösterilir, %0 değil). Değerler yuvarlanmadan hesaplanır, ekranda tek ondalıkla gösterilir.
+- **Kimler katılır (karar verildi)**: çıktı, soru ve şık analizine optik cevabı olan öğrenciler katılır. "Girmedi" görünüp elle puan girilen öğrenci (optik cevabı yok)
+  kartlara, başarı oranına ve puan dağılımına katılır, soru bazlı analizlere katılmaz; raporda sayısı ayrıca yazılır.
+- Eşikler (çıktı eşiği %50, geçme eşiği 60) `SistemAyari` → `AnalizKurallari`'ndadır ve sınav tamamlanırken sınava snapshot olarak yazılır.
 - Raporlarda iki değer birlikte gösterilir: "ÖÇ2: ortalama %64 · ulaşan öğrenci %71".
 - **Dönem düzeyi**: Aynı çıktı (aynı ders kodu ve metin, ID ile) vize, final ve bütünlemede kullanıldıysa sınav ağırlıklarıyla birleştirilmiş başarı da gösterilir (dönem raporu ve dönem Excel'inin "Öğrenme Çıktıları" sayfası).
 
@@ -230,6 +243,9 @@ Sınav sonradan "Açık Uçlu Sınavı Düzenle" sayfasından düzenlenebilir.
 - **Soru Bazlı Başarı Analizi**: her soru için doğru yüzdesi (halka grafik; kırmızı < %50 ≤ sarı < %70 ≤ yeşil).
 - **Şık Bazlı Seçenek Dağılımı**: her soru için A–E ve boş seçilme oranları.
 - **Yazdır** (yazdırma için ayrı CSS) ve **Excel İndir**.
+- Puan dağılımı aralıkları maks. puana oranla yüzdedir; alt sınır aralığa dahildir, 100 son aralıktadır. Kartlar ve dağılım düzeltilmiş puandan hesaplanır.
+- Şık dağılımında kitapçık süzgeci (Tümü / A / B ...) vardır; doğru şık kitapçıklarda farklıysa "Tümü"de bu belirtilir.
+- **Excel İndir (karar verildi)**: şimdilik sade analiz Excel'i (Özet, Sorular, Öğrenme Çıktıları + öğrenci çıktı başarıları). Resmi TF-BM-SBA-01 formu Aşama 9'da.
 
 ### 9.2 Açık Uçlu Sınav Analizi
 - Kartlar: Toplam Öğrenci, Ortalama, Başarı Oranı, Soru Sayısı. Öğrenci seçince ham/düzeltilmiş puan ve harf notu.
