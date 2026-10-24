@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Sds.Application.Ortak;
 using Sds.Domain.Ayarlar;
+using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Optik;
 
 namespace Sds.Application.Ayarlar;
@@ -34,10 +35,18 @@ public class SistemAyarlari(ISistemAyariDeposu depo, IBirimIs birimIs, TimeProvi
     public async Task<SinavTuruKodlari> SinavTuruKodlariAsync(CancellationToken ct = default) =>
         await OkuAsync<SinavTuruKodlari>(SistemAyari.OptikSinavTuruKodlari, ct) ?? SinavTuruKodlari.Varsayilan;
 
+    /// <summary>Başarı oranı ve çıktı eşikleri (sınav tamamlanırken sınava kopyalanır); geçersizse varsayılan.</summary>
+    public async Task<AnalizKurallari> AnalizKurallariAsync(CancellationToken ct = default)
+    {
+        var ayar = await OkuAsync<AnalizKurallari>(SistemAyari.AnalizKurallari, ct);
+        return ayar is not null && ayar.Dogrula().Count == 0 ? ayar : AnalizKurallari.Varsayilan;
+    }
+
     public async Task VarsayilanlariEkleAsync(CancellationToken ct = default)
     {
         var eklendi = await EksikseEkleAsync(SistemAyari.OptikFormat, OptikFormatAyari.Varsayilan, ct);
         eklendi |= await EksikseEkleAsync(SistemAyari.OptikSinavTuruKodlari, SinavTuruKodlari.Varsayilan, ct);
+        eklendi |= await EksikseEkleAsync(SistemAyari.AnalizKurallari, AnalizKurallari.Varsayilan, ct);
         if (eklendi)
         {
             await birimIs.KaydetAsync(ct);
