@@ -241,7 +241,8 @@ Aşama 4 – Çoktan seçmeli sihirbaz 1–3: `Sinav` varlığı (taslak, sihirb
 - **Frontend**: `components/ui/Stepper`, `OnayModali`; `features/sinav-sihirbazi` (sihirbaz sayfası, adım adreste `?adim=`, Sınavı Sil);
   `features/coktan-secmeli` (3 adım). Ders kartı taslağı, tamamlanan adımı, "Kaldığınız Yerden Devam Edin" ve menüde Sınavı Düzenle / Sınavı Sil gösterir.
 - **Örnek veri**: `optik-hatali-satir.txt` (bir öğrencinin satırı kesik) eklendi.
-- **Testler**: birim 249 → 351, entegrasyon 21 → 29 (örnek veriyle uçtan uca 3 adım, hatalı satır, sınav türü uyarısı, dosya sınırları, yetki, silme),
+- **Ad soyad önerisi** (2. tur, kullanıcı isteği): numarası boş ya da tutmayan optik kayıtlarına `AdSoyadKurali.GucluBenzerMi` ile öneri (Türkçe harf/büyük-küçük harf duyarsız; aynı ad, kesilmiş ad ya da 8+ karakterde tek harf farkı; iki yönde tek aday). Öneri panelinde nedeni rozetle gösterilir. Örnek veride numarası boş iki kayıt artık doğru öğrenciye önerilir.
+- **Testler**: birim 249 → 367, entegrasyon 21 → 29 (örnek veriyle uçtan uca 3 adım, hatalı satır, sınav türü uyarısı, dosya sınırları, yetki, silme),
   Vitest 13 → 33. Arayüz Playwright ile ayrı `sds_e2e` veritabanında uçtan uca denendi (masaüstü + mobil; sonra silindi).
 
 ### Bilinen eksikler / notlar
@@ -250,7 +251,6 @@ Aşama 4 – Çoktan seçmeli sihirbaz 1–3: `Sinav` varlığı (taslak, sihirb
 - Tamamlanmış sınavda sihirbaz adımları kilitli (düzenleme akışı Aşama 5/6'da).
 - Açık uçlu sınav taslağı açılamaz (Aşama 7).
 - "Seçili Kayıtları Eşleştir" her seferinde bir optik + bir liste kaydı eşleştirir; toplu işlem öneriler ve göz ardı için var.
-- Numarası boş kayıtlar için ada göre öneri yapılmıyor (gereksinimde yok); hoca arama ile bulur.
 - Aynı taslağı iki eğitmen aynı anda düzenlerse son yazan kazanır.
 - Ham dosyalar veritabanında saklanıyor, indirme ucu yok.
 - Optik form ayarlarının yönetim sayfası Aşama 10'da (ayar şimdilik varsayılan değerle veritabanında).

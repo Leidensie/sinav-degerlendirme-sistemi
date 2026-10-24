@@ -1,13 +1,13 @@
 # Aşama 4 özeti – Çoktan seçmeli sihirbaz 1–3
 
-Branch: `asama-4-cs-sihirbaz-1-3` (push edilmedi, merge edilmedi; onayınızı bekliyor).
+Branch: `asama-4-cs-sihirbaz-1-3` (push edildi; PR açılmadı, merge edilmedi).
 
 ## Kontrol sonuçları (yerel)
 
 | Kontrol | Sonuç |
 |---|---|
 | `dotnet build -c Release` | ✅ 0 uyarı, 0 hata |
-| `dotnet test` (birim) | ✅ 351/351 (önceki 249 + 102 yeni) |
+| `dotnet test` (birim) | ✅ 367/367 (önceki 249 + 118 yeni) |
 | `dotnet test` (entegrasyon, Testcontainers) | ✅ 29/29 (önceki 21 + 8 yeni) |
 | `npm run lint` | ✅ temiz |
 | `npm test` (Vitest) | ✅ 33/33 (önceki 13 + 20 yeni) |
@@ -20,12 +20,13 @@ Branch: `asama-4-cs-sihirbaz-1-3` (push edilmedi, merge edilmedi; onayınızı b
 3. `feat(api)`: sihirbaz uçları, sistem ayarları, `SinavTaslagi` migration'ı, entegrasyon testleri
 4. `feat(sinav-sihirbazi)`: arayüz (3 adım, Stepper, ders kartı)
 5. `docs`: ILERLEME, GEREKSINIMLER kararları, bu özet
+6. `feat(eslestirme)`: numarası boş ya da tutmayan kayıtlara ad soyad benzerliğiyle öneri (2. tur)
 
 ## Yapılanlar (kısa)
 - **Taslak sunucuda**: her değişiklik hemen kaydedilir, sayfa yenilense de kalınan adımdan açılır. Önceki bir adım değişirse ona bağlı veriler sıfırlanır; tamamlanmış adımları etkileyecek değişiklikte arayüz önce sorar.
 - **Adım 1**: optik (.txt) + 1–2 sınıf listesi, satır numaralı hata/uyarı, numarası boş kayıt bildirimi, sınav türü uyuşmazlık uyarısı, format bilgisi ve liste yardımı.
 - **Adım 2**: maks. puan, kitapçık sayısı (optikten önerilir), soru sayısı (optikten önerilir), dinamik/elle puan, çoklu doğru; her kitapçıkta Optikten Seç / Şık Şık / Metin (aynı veri). Seçilen satır öğrenci sayılmaz.
-- **Adım 3**: otomatik tam eşleşme, benzer numara önerisi (onaylı), elle eşleştirme, göz ardı, geri al, kitapçık seçimi, bekleyen eşleştirmeler, hatalı optik satırı uyarısı, renk kodları, "herkes katılmış" ekranı. Kaydedince eşleşmeyenler "girmedi" (puan -1) olur.
+- **Adım 3**: otomatik tam eşleşme, benzer numara önerisi ve numarası boş/tutmayan kayıtlarda ad soyad önerisi (onaylı), elle eşleştirme, göz ardı, geri al, kitapçık seçimi, bekleyen eşleştirmeler, hatalı optik satırı uyarısı, renk kodları, "herkes katılmış" ekranı. Kaydedince eşleşmeyenler "girmedi" (puan -1) olur.
 
 ## Bilinen eksikler
 Ayrıntı `ILERLEME.md` › Aşama 4'te. Kısaca: 4–5. adımlar yok; 3. adım yeniden kaydedilince sınav öğrencileri baştan oluşur (Aşama 5'te ele alınmalı); tamamlanmış sınav düzenleme akışı ve açık uçlu taslak yok; sınav türü kodları `[AÇIK]`.
@@ -46,8 +47,8 @@ Başlatma: `docker compose up -d db`, `cd backend && dotnet run --project src/Sd
 7. Çoklu doğru kapalıyken metne `[CD]` yazın: hata çıkmalı. Seçeneği açınca kabul edilmeli; sonra eski haline getirin.
 8. "Puanları Dinamik Dağıt"ı kapatın: soru puanları girilebilir olmalı, toplam 100 değilse panelde kırmızı uyarı ve İleri pasif olmalı. Tekrar açın.
 9. "Taslak kaydedildi" yazısını gördükten sonra sayfayı yenileyin: anahtarlar durmalı, paneller kapalı (özet + Düzenle) açılmalı. **İleri**.
-10. Adım 3: Eşleşen 105, Öneri 1, eşleşmemiş optik 3. Öneri panelinde `043301078 ↔ 243301078` farklı hane vurgulu olmalı → **Onayla**.
-11. Optik listesinde `BOS-01`, sınıf listesinde `233301044 Özlem YAVUZ` işaretleyin → **Seçili Kayıtları Eşleştir**. `BOS-02` ↔ `233301035 Dilek CAN` için aynısını yapın. Bekleyen Eşleştirmeler'de 3 kayıt ve **Geri Al** olmalı.
+10. Adım 3: Eşleşen 105, Öneri 3, eşleşmemiş optik 3. Öneriler panelinde `043301078 ↔ 243301078` ("Benzer numara", farklı hane vurgulu), `BOS-01 ÖZLEM YAVUZ ↔ 233301044 Özlem YAVUZ` ve `BOS-02 DİLEK CAN ↔ 233301035 Dilek CAN` ("Ad benzerliği") olmalı. Birini **Onayla**, kalanları **Tümünü Onayla**.
+11. Elle eşleştirmeyi denemek için Bekleyen Eşleştirmeler'den bir BOS kaydını **Geri Al**. Ad önerisi yeniden çıkar; bu kez öneriyi kullanmadan optik listesinde kaydı, sınıf listesinde öğrenciyi işaretleyip **Seçili Kayıtları Eşleştir**. Bekleyen Eşleştirmeler'de kaynağı "Elle" görünmeli.
 12. Sayfayı yenileyin: eşleştirmeler durmalı. "2 öğrenci sınava girmedi olarak kaydedilir" yazmalı. **Eşleştirmeyi Kaydet** → yeşil onay kutusu.
 13. Ders sayfasına dönün: Vize kartında "Taslak", "3/5 adım tamamlandı", **Kaldığınız Yerden Devam Edin** olmalı. **Dersi Sil** pasif olmalı.
 14. Adım 1'e dönüp bir sınıf listesini kaldırmayı deneyin: "Sonraki adımlar etkilenecek" onayı çıkmalı (Vazgeç).

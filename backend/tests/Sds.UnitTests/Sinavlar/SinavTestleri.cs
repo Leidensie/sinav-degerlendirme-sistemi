@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Sds.Domain;
 using Sds.Domain.Dersler;
+using Sds.Domain.Eslestirme;
 using Sds.Domain.Optik;
 using Sds.Domain.Sinavlar;
 
@@ -130,7 +131,10 @@ public class SinavTestleri
         _s.OgrenciOptikKayitlari.Select(k => k.SatirNo).Should().Equal(2, 3, 4);
         Optik("233301014").EslesenListeOgrenciId.Should().Be(Liste("233301014").Id);
         Optik("233301014").EslesmeKaynagi.Should().Be(EslesmeKaynagi.Otomatik);
-        _s.Oneriler().Should().ContainSingle().Which.Should().Be(new Sds.Domain.Eslestirme.EslesmeCifti(Optik("043301078").Id, Liste("243301078").Id));
+        _s.Oneriler().Should().BeEquivalentTo([
+            new EslesmeOnerisi(Optik("043301078").Id, Liste("243301078").Id, OneriTuru.BenzerNumara),
+            new EslesmeOnerisi(Optik("BOS-01").Id, Liste("233301044").Id, OneriTuru.BenzerAd),
+        ]);
     }
 
     [Fact]
@@ -241,11 +245,39 @@ public class SinavTestleri
     }
 
     [Fact]
+    public void Numarasi_tutmayan_kayda_ad_benzerligiyle_oneri_yapilir_onaylaninca_eslesir()
+    {
+        OptikYukle(("233301014", "ALİ YILMAZ", "A"), ("987654321", "OGUZ GUL", "A"), ("BOS-01", "ÖZLEM YAVUZ", null));
+        ListeYukle(("233301014", "Ali Yılmaz"), ("233301044", "Özlem Yavuz"), ("233301056", "Oğuz Gül"));
+        _s.CevapAnahtariniKaydet(Anahtar(), Zaman);
+        _s.CevapAnahtariniTamamla(Zaman);
+
+        _s.Oneriler().Should().BeEquivalentTo([
+            new EslesmeOnerisi(Optik("987654321").Id, Liste("233301056").Id, OneriTuru.BenzerAd),
+            new EslesmeOnerisi(Optik("BOS-01").Id, Liste("233301044").Id, OneriTuru.BenzerAd),
+        ]);
+
+        _s.Eslestir(Optik("987654321").Id, Liste("233301056").Id, EslesmeKaynagi.Oneri, Zaman);
+
+        Optik("987654321").EslesmeKaynagi.Should().Be(EslesmeKaynagi.Oneri);
+        _s.Oneriler().Should().ContainSingle().Which.OptikId.Should().Be(Optik("BOS-01").Id);
+    }
+
+    [Fact]
+    public void Benzer_numara_onerisi_olan_kayit_ad_onerisine_girmez()
+    {
+        Hazirla();
+
+        _s.Oneriler().Where(o => o.OptikId == Optik("043301078").Id).Should().ContainSingle()
+            .Which.Tur.Should().Be(OneriTuru.BenzerNumara);
+    }
+
+    [Fact]
     public void Oneri_olarak_yalnizca_gercek_oneriler_onaylanir()
     {
         Hazirla();
 
-        FluentActions.Invoking(() => _s.Eslestir(Optik("BOS-01").Id, Liste("233301044").Id, EslesmeKaynagi.Oneri, Zaman))
+        FluentActions.Invoking(() => _s.Eslestir(Optik("BOS-01").Id, Liste("233301056").Id, EslesmeKaynagi.Oneri, Zaman))
             .Should().Throw<IsKuraliHatasi>().WithMessage("Bu eşleştirme bir öneri değil*");
         FluentActions.Invoking(() => _s.Eslestir(Optik("BOS-01").Id, Liste("233301044").Id, EslesmeKaynagi.Otomatik, Zaman))
             .Should().Throw<IsKuraliHatasi>();

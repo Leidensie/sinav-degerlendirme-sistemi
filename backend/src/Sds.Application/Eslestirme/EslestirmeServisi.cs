@@ -71,7 +71,10 @@ public class EslestirmeServisi(ISinavDeposu sinavlar, IBirimIs birimIs, TimeProv
             .Select(o => new EslesmeOnerisiDto(
                 o.OptikId,
                 o.ListeId,
-                BenzerNumaraKurali.FarkliHane(optik.First(k => k.Id == o.OptikId).OgrenciNo, listeById[o.ListeId].OgrenciNo)!.Value))
+                o.Tur,
+                o.Tur == OneriTuru.BenzerNumara
+                    ? BenzerNumaraKurali.FarkliHane(optik.First(k => k.Id == o.OptikId).OgrenciNo, listeById[o.ListeId].OgrenciNo)
+                    : null))
             .ToList();
 
         var optikDto = optik.Select(o =>

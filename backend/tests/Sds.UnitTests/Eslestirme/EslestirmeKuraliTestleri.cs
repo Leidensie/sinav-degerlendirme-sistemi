@@ -66,3 +66,53 @@ public class EslestirmeKuraliTestleri
         EslestirmeKurali.Oneriler([A("043301078"), A("143301078")], [l]).Should().BeEmpty();
     }
 }
+
+public class AdOnerisiTestleri
+{
+    private static EslestirmeAdayi A(string ad, string no = "BOS-01") => new(Guid.NewGuid(), no, ad);
+
+    [Theory]
+    [InlineData("ÖZLEM YAVUZ", "Özlem Yavuz")]
+    [InlineData("OZLEM YAVUZ", "Özlem YAVUZ")]
+    [InlineData("ılgın  çelik", "ILGIN ÇELİK")]
+    [InlineData("MUSTAFA KEMAL YILDIRIMO", "Mustafa Kemal Yıldırımoğlu")]
+    [InlineData("SERIFE CAKR", "Şerife Çakır")]
+    public void Turkce_harf_buyuk_kucuk_harf_kesilme_ve_tek_harf_hatasi_guclu_benzerliktir(string optikteki, string listedeki)
+    {
+        Sds.Domain.Ogrenciler.AdSoyadKurali.GucluBenzerMi(optikteki, listedeki).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("AHMET YILMAZ", "Ayşe Yılmaz")]
+    [InlineData("ALİ", "Ali Kaya")]
+    [InlineData("ALI KAYA", "Ali Kara Can")]
+    [InlineData("ECE AK", "Ece Ok")]
+    [InlineData("", "Ali Kaya")]
+    [InlineData("ALİ KAYA", "")]
+    public void Farkli_ya_da_kisa_ve_belirsiz_adlar_guclu_benzer_degildir(string optikteki, string listedeki)
+    {
+        Sds.Domain.Ogrenciler.AdSoyadKurali.GucluBenzerMi(optikteki, listedeki).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Tek_guclu_aday_varsa_onerilir()
+    {
+        var o = A("ÖZLEM YAVUZ");
+        var l = A("Özlem Yavuz", "233301044");
+
+        EslestirmeKurali.AdOnerileri([o, A("DİLEK CAN", "BOS-02")], [l, A("Oğuz Gül", "233301056")])
+            .Should().Equal(new EslesmeCifti(o.Id, l.Id));
+    }
+
+    [Fact]
+    public void Listede_ayni_adli_iki_ogrenci_varsa_oneri_yapilmaz()
+    {
+        EslestirmeKurali.AdOnerileri([A("ALİ KAYA")], [A("Ali Kaya", "233301001"), A("Ali Kaya", "233301002")]).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ayni_ogrenciye_iki_optik_kaydi_benziyorsa_oneri_yapilmaz()
+    {
+        EslestirmeKurali.AdOnerileri([A("ALİ KAYA"), A("ALI KAYA", "BOS-02")], [A("Ali Kaya", "233301001")]).Should().BeEmpty();
+    }
+}

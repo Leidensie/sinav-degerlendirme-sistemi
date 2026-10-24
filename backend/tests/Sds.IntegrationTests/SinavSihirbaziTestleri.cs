@@ -8,6 +8,7 @@ using Sds.Application.Dersler;
 using Sds.Application.Eslestirme;
 using Sds.Application.Sinavlar;
 using Sds.Domain.Dersler;
+using Sds.Domain.Eslestirme;
 using Sds.Domain.Kullanicilar;
 using Sds.Domain.Sinavlar;
 using Sds.Infrastructure.Veritabani;
@@ -118,22 +119,26 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
         // Adım 3: OZET.md'deki beklenen sonuç
         eslestirme.Sayilar.OptikToplam.Should().Be(108);
         eslestirme.Sayilar.Eslesen.Should().Be(105);
-        eslestirme.Sayilar.Oneri.Should().Be(1);
+        eslestirme.Sayilar.Oneri.Should().Be(3);
         eslestirme.Sayilar.OptikEslesmemis.Should().Be(3);
         eslestirme.Sayilar.ListeEslesmemis.Should().Be(5);
-        var oneri = eslestirme.Oneriler.Single();
-        eslestirme.Optik.Single(o => o.Id == oneri.OptikId).OgrenciNo.Should().Be(Veri.HataliNumara);
-        eslestirme.Liste.Single(l => l.Id == oneri.ListeId).OgrenciNo.Should().Be(Veri.HataliNumarali.No);
-        oneri.FarkliHane.Should().Be(0);
+        var numaraOnerisi = eslestirme.Oneriler.Single(o => o.Tur == OneriTuru.BenzerNumara);
+        eslestirme.Optik.Single(o => o.Id == numaraOnerisi.OptikId).OgrenciNo.Should().Be(Veri.HataliNumara);
+        eslestirme.Liste.Single(l => l.Id == numaraOnerisi.ListeId).OgrenciNo.Should().Be(Veri.HataliNumarali.No);
+        numaraOnerisi.FarkliHane.Should().Be(0);
 
-        eslestirme = await PostAsync<EslestirmeDto>("eslestirme/eslestir",
-            new { kaynak = "Oneri", ciftler = new[] { new { optikId = oneri.OptikId, listeId = oneri.ListeId } } });
-        var ciftler = Veri.NumarasiBosOlanlar.OrderBy(Veri.SatirNo).Select(o => new
+        // Numarası boş iki kayıt adlarıyla önerilir (OZET.md: BOS-01 → 233301044, BOS-02 → 233301035).
+        var adOnerileri = eslestirme.Oneriler.Where(o => o.Tur == OneriTuru.BenzerAd)
+            .Select(o => (eslestirme.Optik.Single(k => k.Id == o.OptikId).SatirNo, eslestirme.Liste.Single(l => l.Id == o.ListeId).OgrenciNo, o.FarkliHane))
+            .ToList();
+        adOnerileri.Should().BeEquivalentTo(Veri.NumarasiBosOlanlar.Select(b => (Veri.SatirNo(b), b.No, (int?)null)));
+
+        eslestirme = await PostAsync<EslestirmeDto>("eslestirme/eslestir", new
         {
-            optikId = eslestirme.Optik.Single(k => k.SatirNo == Veri.SatirNo(o)).Id,
-            listeId = eslestirme.Liste.Single(l => l.OgrenciNo == o.No).Id,
-        }).ToArray();
-        eslestirme = await PostAsync<EslestirmeDto>("eslestirme/eslestir", new { kaynak = "Elle", ciftler });
+            kaynak = "Oneri",
+            ciftler = eslestirme.Oneriler.Select(o => new { optikId = o.OptikId, listeId = o.ListeId }).ToArray(),
+        });
+        eslestirme.Oneriler.Should().BeEmpty();
         eslestirme.Sayilar.OptikEslesmemis.Should().Be(0);
         eslestirme.Sayilar.ListeEslesmemis.Should().Be(2);
         eslestirme.TamamlanmaHatalari.Should().BeEmpty();
@@ -156,7 +161,7 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
             ogrenciler.Where(o => o.Durum == OgrenciDurumu.Girmedi).Should().OnlyContain(o => o.HamPuan == SinavOgrencisi.GirmediPuani);
             var bos = ogrenciler.Single(o => o.OgrenciNo == Veri.NumarasiBosOlanlar[0].No);
             bos.Durum.Should().Be(OgrenciDurumu.Girdi);
-            bos.EslesmeKaynagi.Should().Be(EslesmeKaynagi.Elle);
+            bos.EslesmeKaynagi.Should().Be(EslesmeKaynagi.Oneri);
             bos.Kitapcik.Should().BeOneOf("A", "B");
         }
 

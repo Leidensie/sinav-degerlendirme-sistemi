@@ -103,7 +103,10 @@ export type EslestirmeListe = {
   hataliOptikSatirNo: number | null
 }
 
-export type EslesmeOnerisi = { optikId: string; listeId: string; farkliHane: number }
+export type OneriTuru = 'BenzerNumara' | 'BenzerAd'
+
+/** farkliHane: benzer numara önerisinde farklı hane (0 tabanlı); ad önerisinde boş. */
+export type EslesmeOnerisi = { optikId: string; listeId: string; tur: OneriTuru; farkliHane: number | null }
 
 export type HataliOptikSatiri = { satirNo: number; ogrenciNo: string | null; adSoyad: string | null; mesaj: string }
 

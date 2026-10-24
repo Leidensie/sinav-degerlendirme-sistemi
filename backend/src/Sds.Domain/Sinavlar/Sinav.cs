@@ -351,8 +351,11 @@ public class Sinav
 
     public string? EtkinKitapcik(SinavOptikKaydi kayit) => Kitapciklar.Etkin(kayit.Kitapcik, kayit.SeciliKitapcik, KitapcikSayisi);
 
-    /// <summary>Eşleşmemiş ve göz ardı edilmemiş kayıtlar arasındaki benzer numara önerileri.</summary>
-    public IReadOnlyList<EslesmeCifti> Oneriler()
+    /// <summary>
+    /// Eşleşmemiş ve göz ardı edilmemiş kayıtlar arasındaki öneriler: önce benzer numara, numara önerisi almayan kayıtlar
+    /// (numarası boş ya da tutmayanlar) için ad soyad benzerliği.
+    /// </summary>
+    public IReadOnlyList<EslesmeOnerisi> Oneriler()
     {
         if (!EslestirmeBaslatildi)
         {
@@ -361,10 +364,20 @@ public class Sinav
 
         var eslesenListe = EslesenListeIdleri();
         var optik = OgrenciOptikKayitlari.Where(k => k.EslesenListeOgrenciId is null && !k.GozArdi)
-            .Select(k => new EslestirmeAdayi(k.Id, k.OgrenciNo)).ToList();
+            .Select(k => new EslestirmeAdayi(k.Id, k.OgrenciNo, k.AdSoyad)).ToList();
         var liste = EtkinListe.Where(o => !o.GozArdi && !eslesenListe.Contains(o.Id))
-            .Select(o => new EslestirmeAdayi(o.Id, o.OgrenciNo)).ToList();
-        return EslestirmeKurali.Oneriler(optik, liste);
+            .Select(o => new EslestirmeAdayi(o.Id, o.OgrenciNo, o.AdSoyad)).ToList();
+
+        var numara = EslestirmeKurali.Oneriler(optik, liste);
+        var numaraOptik = numara.Select(c => c.OptikId).ToHashSet();
+        var numaraListe = numara.Select(c => c.ListeId).ToHashSet();
+        var ad = EslestirmeKurali.AdOnerileri(
+            optik.Where(o => !numaraOptik.Contains(o.Id)).ToList(),
+            liste.Where(l => !numaraListe.Contains(l.Id)).ToList());
+
+        return numara.Select(c => new EslesmeOnerisi(c.OptikId, c.ListeId, OneriTuru.BenzerNumara))
+            .Concat(ad.Select(c => new EslesmeOnerisi(c.OptikId, c.ListeId, OneriTuru.BenzerAd)))
+            .ToList();
     }
 
     public void Eslestir(Guid optikId, Guid listeId, EslesmeKaynagi kaynak, DateTimeOffset zaman)
@@ -388,7 +401,7 @@ public class Sinav
         }
 
         if (kaynak == EslesmeKaynagi.Otomatik
-            || (kaynak == EslesmeKaynagi.Oneri && !Oneriler().Contains(new EslesmeCifti(optikId, listeId))))
+            || (kaynak == EslesmeKaynagi.Oneri && !Oneriler().Any(o => o.OptikId == optikId && o.ListeId == listeId)))
         {
             throw new IsKuraliHatasi("Bu eşleştirme bir öneri değil; elle eşleştirin.");
         }

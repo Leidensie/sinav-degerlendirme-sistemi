@@ -16,6 +16,7 @@ import {
   haneParcalari,
   herkesEslesti,
   listeDurumu,
+  oneriTuruEtiketi,
   optikDurumu,
   type KayitDurumu,
 } from './eslestirmeYardimcilari'
@@ -110,8 +111,10 @@ export function EslestirmeAdimi({ s, geri, dersYolu }: Props) {
       {e.oneriler.length > 0 && (
         <Card className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-semibold">Benzer Numara Önerileri ({e.oneriler.length})</h2>
-            <span className="text-xs text-gray-500">Tek hanesi farklı numaralar; onaylamadan eşleşmez.</span>
+            <h2 className="font-semibold">Eşleştirme Önerileri ({e.oneriler.length})</h2>
+            <span className="text-xs text-gray-500">
+              Tek hanesi farklı numaralar ve numarası boş ya da tutmayan kayıtlarda ad benzerliği; onaylamadan eşleşmez.
+            </span>
             <Button
               varyant="ikincil"
               boyut="kucuk"
@@ -133,6 +136,7 @@ export function EslestirmeAdimi({ s, geri, dersYolu }: Props) {
               const li = listeById.get(o.listeId)!
               return (
                 <li key={o.optikId} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+                  <span className="rounded bg-vurgu-100 px-1.5 py-0.5 text-xs text-gray-700">{oneriTuruEtiketi[o.tur]}</span>
                   <span>
                     <Numara no={op.ogrenciNo} hane={o.farkliHane} /> {op.adSoyad} <span className="text-xs text-gray-400">(optik {op.satirNo}. satır)</span>
                   </span>
@@ -450,7 +454,8 @@ function KayitListesi<T extends { id: string; ogrenciNo: string; adSoyad: string
   )
 }
 
-function Numara({ no, hane }: { no: string; hane: number }) {
+function Numara({ no, hane }: { no: string; hane: number | null }) {
+  if (hane === null) return <span className="font-mono">{no}</span>
   const [once, fark, sonra] = haneParcalari(no, hane)
   return (
     <span className="font-mono">

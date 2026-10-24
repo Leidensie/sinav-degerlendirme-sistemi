@@ -123,6 +123,9 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
 ### 7.3 Adım 3 – Veri eşleştirme
 - Sınıf listesindeki her öğrenci, optik kaydıyla öğrenci numarasından eşleştirilir.
 - **Tam eşleşme** yoksa **benzer numara** önerilir: aynı uzunlukta ve tek hanesi farklı (örn. `003311079` ↔ `203311079`), özellikle baştaki hane farkı. Öneri kullanıcı onayı ister.
+- **Ad soyad önerisi** (karar verildi): numarası boş (`BOS-xx`) ya da hiçbir numarayla tutmayan optik kayıtları için ad soyad benzerliğine göre de öneri yapılır.
+  Türkçe harf, büyük/küçük harf ve boşluk farkı yok sayılır. Güçlü benzerlik: adlar aynı; ya da optikteki ad (en az iki kelime) alan kısa olduğu için kesilmiş ve listedeki adın başı;
+  ya da en az 8 karakterlik adlarda tek harf farkı. Yalnızca tek güçlü aday varsa (iki yönde de) önerilir ve onay ister. Benzer numara önerisi olan kayıt ad önerisine girmez.
 - İki liste yan yana: "Optik Verisi (N eşleşmemiş)" ve "Sınıf Listesi (N eşleşmemiş)". Arama kutuları, çoklu seçim, **Seçili Kayıtları Eşleştir**, **Göz ardı et** (tekil ve toplu).
 - **Bekleyen Eşleştirmeler** paneli: yapılan eşleştirmeler listelenir, "Geri Al" ile çözülebilir, "İleri"de kaydedilir.
 - Herkes eşleştiyse büyük onay ekranı: "Optik verilerinize göre sınava herkes katılmış ve bilgilerini doğru girmiş".

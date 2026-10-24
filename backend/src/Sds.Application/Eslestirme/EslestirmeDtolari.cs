@@ -1,4 +1,5 @@
 using Sds.Application.Sinavlar;
+using Sds.Domain.Eslestirme;
 using Sds.Domain.Optik;
 using Sds.Domain.Sinavlar;
 
@@ -34,8 +35,8 @@ public record EslestirmeListeDto(
     bool GozArdi,
     int? HataliOptikSatirNo);
 
-/// <param name="FarkliHane">Numaranın farklı olan hanesi (0 tabanlı).</param>
-public record EslesmeOnerisiDto(Guid OptikId, Guid ListeId, int FarkliHane);
+/// <param name="FarkliHane">Benzer numara önerisinde numaranın farklı olan hanesi (0 tabanlı); ad önerisinde boş.</param>
+public record EslesmeOnerisiDto(Guid OptikId, Guid ListeId, OneriTuru Tur, int? FarkliHane);
 
 /// <param name="OptikEslesmemis">Eşleşmemiş ve göz ardı edilmemiş optik kaydı.</param>
 /// <param name="Girmedi">İleri'de girmedi sayılacak (eşleşmemiş, göz ardı edilmemiş) liste öğrencisi.</param>

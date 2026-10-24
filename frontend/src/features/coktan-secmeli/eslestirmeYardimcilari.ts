@@ -1,4 +1,4 @@
-import type { Eslestirme, EslestirmeListe, EslestirmeOptik } from './types'
+import type { Eslestirme, EslestirmeListe, EslestirmeOptik, OneriTuru } from './types'
 
 export type KayitDurumu = 'eslesti' | 'oneri' | 'eslesmedi' | 'gozArdi'
 
@@ -8,6 +8,8 @@ export const durumEtiketi: Record<KayitDurumu, string> = {
   eslesmedi: 'Eşleşmedi',
   gozArdi: 'Göz ardı',
 }
+
+export const oneriTuruEtiketi: Record<OneriTuru, string> = { BenzerNumara: 'Benzer numara', BenzerAd: 'Ad benzerliği' }
 
 const buyuk = (s: string) => s.toLocaleUpperCase('tr-TR')
 
