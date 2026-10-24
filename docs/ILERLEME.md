@@ -9,7 +9,7 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 2. Örnek veri üretici + dosya okuyucular | ✅ Tamamlandı |
 | 3. Dersler | ✅ Tamamlandı |
 | 4. Çoktan seçmeli sihirbaz 1–3 | ✅ Tamamlandı |
-| 5. Puanlama + Not düzenleme | 🔍 İncelemede (branch push edildi, merge bekliyor) |
+| 5. Puanlama + Not düzenleme | ✅ Tamamlandı |
 | 6. Öğrenme çıktıları + analiz raporu | ⏳ Sırada |
 | 7–11 | — |
 
@@ -265,7 +265,7 @@ Aşama 5 – Puanlama + Not düzenleme (ham puan `PuanYuvarlama` ile, ek not kal
 
 ## Aşama 5 – Puanlama + Not düzenleme (`asama-5-puanlama-not-duzenleme`)
 
-🔍 Branch push edildi; inceleme ve merge bekliyor.
+✅ Tamamlandı: PR #6 ile 2026-10-24'te main'e merge edildi (`65fde7e`), CI yeşil. Kullanıcı elle denedi ve kararları onayladı.
 
 ### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER §7.4'e işlendi)
 - Sınava girmeyen öğrencinin kalem değerleri ve elle düzeltmeleri saklanır ama uygulanmaz; öğrenci "Girmedi" (−1) kalır, istatistiğe katılmaz.

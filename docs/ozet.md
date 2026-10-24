@@ -1,6 +1,6 @@
 # Aşama 5 özeti – Puanlama + Not düzenleme
 
-Branch: `asama-5-puanlama-not-duzenleme` (push edildi, **merge edilmedi**).
+Branch: `asama-5-puanlama-not-duzenleme` (PR #6 ile main'e merge edildi, `65fde7e`).
 
 ## Teslim durumu
 | Adım | Sonuç |
@@ -8,7 +8,7 @@ Branch: `asama-5-puanlama-not-duzenleme` (push edildi, **merge edilmedi**).
 | Arka plandaki sunucular | ✅ durduruldu (API 5080 ve Vite 5173 kapalı; Docker `db` çalışıyor) |
 | Deneme veritabanı (`sds_e2e`) | ✅ silindi |
 | Push | ✅ `origin/asama-5-puanlama-not-duzenleme` |
-| PR / Merge | ⏳ yapılmadı (onayınızı bekliyor) |
+| PR / Merge | ✅ PR #6, CI yeşil, 2026-10-24'te main'e merge edildi (`65fde7e`) |
 
 ## Kontrol sonuçları (yerel)
 
