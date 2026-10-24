@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dosyaAdiniOku } from '@/lib/api'
-import { degerAyristir, kalemBasligi, sinavPuaniKatilmazMi, tabloyuSuz, yeniAgirlikToplami } from './notYardimcilari'
+import { agirlikToplamiHatasi, degerAyristir, kalemBasligi, sinavPuaniKatilmazMi, tabloyuSuz, yeniAgirlikToplami } from './notYardimcilari'
 import type { EkNotKalemi, NotSatiri } from './types'
 
 const kalem = (id: string, tur: EkNotKalemi['tur'], agirlik: number | null): EkNotKalemi => ({
@@ -54,9 +54,11 @@ describe('ağırlık toplamı', () => {
     expect(yeniAgirlikToplami(kalemler, 'p', 'EkPuan', null)).toBe(20)
   })
 
-  it('toplam %100 olunca sınav puanı nota katılmaz', () => {
+  it('toplam tam %100 olunca sınav puanı nota katılmaz (sorulur); aşarsa hata', () => {
     expect(sinavPuaniKatilmazMi(100)).toBe(true)
     expect(sinavPuaniKatilmazMi(99.5)).toBe(false)
+    expect(agirlikToplamiHatasi(100)).toBeNull()
+    expect(agirlikToplamiHatasi(110)).toBe("Ağırlıklı kalemlerin toplamı %100'ü geçemez (şu an %110).")
   })
 })
 

@@ -8,7 +8,14 @@ import { Uyari } from '@/components/ui/Uyari'
 import { DosyaSecici } from '@/features/coktan-secmeli/DosyaSecici'
 import { MesajListesi } from '@/features/sinav-sihirbazi/MesajListesi'
 import { ekNotSablonuIndir, useEkNotYukle, type SinavRef } from './api'
-import { kalemBasligi, kalemTuruAdi, SINAV_PUANI_KATILMAZ_UYARISI, sinavPuaniKatilmazMi, yeniAgirlikToplami } from './notYardimcilari'
+import {
+  agirlikToplamiHatasi,
+  kalemBasligi,
+  kalemTuruAdi,
+  SINAV_PUANI_KATILMAZ_UYARISI,
+  sinavPuaniKatilmazMi,
+  yeniAgirlikToplami,
+} from './notYardimcilari'
 import { kalemSemasi } from './semalar'
 import type { EkNotKalemi, EkNotTuru, EkNotYuklemeSonucu, YuklemeHedefi } from './types'
 
@@ -56,6 +63,8 @@ export function ExcelYuklemeModali({ s, acik, kapat, kalemler }: Props) {
     if (hedefTuru === 'mevcut') return kalemId ? { tur: 'mevcut', kalemId } : 'Değerlerin yazılacağı kalemi seçin.'
     const k = kalemSemasi.safeParse({ ad, tur, agirlik })
     if (!k.success) return k.error.issues[0].message
+    const toplamHatasi = agirlikToplamiHatasi(yeniAgirlikToplami(kalemler, null, k.data.tur, k.data.agirlik))
+    if (toplamHatasi) return toplamHatasi
     return { tur: 'yeni', ad: k.data.ad, kalemTuru: k.data.tur, agirlik: k.data.agirlik }
   }
 

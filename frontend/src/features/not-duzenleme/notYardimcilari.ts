@@ -34,7 +34,11 @@ export function yeniAgirlikToplami(kalemler: EkNotKalemi[], duzenlenenId: string
 /** Ağırlıklar toplamı %100 olursa sınav puanı nota katılmaz: kaydetmeden önce sorulur (GEREKSINIMLER §7.4). */
 export const SINAV_PUANI_KATILMAZ_UYARISI = 'Sınav puanı nota hiç katılmayacak, emin misiniz?'
 
-export const sinavPuaniKatilmazMi = (agirlikToplami: number) => agirlikToplami >= 100
+export const sinavPuaniKatilmazMi = (agirlikToplami: number) => agirlikToplami === 100
+
+/** Sunucudaki EkNotKurali ile aynı mesaj; toplam %100'ü aşıyorsa kaydedilmez. */
+export const agirlikToplamiHatasi = (agirlikToplami: number): string | null =>
+  agirlikToplami > 100 ? `Ağırlıklı kalemlerin toplamı %100'ü geçemez (şu an %${sayiYaz(agirlikToplami)}).` : null
 
 export type SiralamaAnahtari = 'no' | 'ad' | 'ham' | 'duzeltilmis' | `kalem:${string}`
 export type Siralama = { anahtar: SiralamaAnahtari; artan: boolean }

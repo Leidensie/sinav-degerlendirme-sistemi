@@ -7,7 +7,14 @@ import { Modal } from '@/components/ui/Modal'
 import { SecimAlani } from '@/components/ui/SecimAlani'
 import { Uyari } from '@/components/ui/Uyari'
 import type { KalemGirdisi } from './api'
-import { kalemTuruAdi, SINAV_PUANI_KATILMAZ_UYARISI, sinavPuaniKatilmazMi, sayiYaz, yeniAgirlikToplami } from './notYardimcilari'
+import {
+  agirlikToplamiHatasi,
+  kalemTuruAdi,
+  SINAV_PUANI_KATILMAZ_UYARISI,
+  sayiYaz,
+  sinavPuaniKatilmazMi,
+  yeniAgirlikToplami,
+} from './notYardimcilari'
 import { BOS_KALEM_FORMU, kalemSemasi, type KalemFormuGirdisi } from './semalar'
 import type { EkNotKalemi } from './types'
 
@@ -28,6 +35,7 @@ type Props = {
 export function KalemModali({ acik, kapat, kalem, kalemler, maksPuan, kaydet, sil, yukleniyor, hata }: Props) {
   const [onayBekleyen, setOnayBekleyen] = useState<KalemGirdisi | null>(null)
   const [silOnayi, setSilOnayi] = useState(false)
+  const [yerelHata, setYerelHata] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -43,6 +51,7 @@ export function KalemModali({ acik, kapat, kalem, kalemler, maksPuan, kaydet, si
     reset(kalem ? { ad: kalem.ad, tur: kalem.tur, agirlik: kalem.agirlik === null ? '' : String(kalem.agirlik) } : BOS_KALEM_FORMU)
     setOnayBekleyen(null)
     setSilOnayi(false)
+    setYerelHata(null)
   }, [acik, kalem, reset])
 
   const digerToplam = yeniAgirlikToplami(kalemler, kalem?.id ?? null, 'EkPuan', null)
@@ -50,7 +59,10 @@ export function KalemModali({ acik, kapat, kalem, kalemler, maksPuan, kaydet, si
   const bitti = () => kapat()
 
   const gonder = handleSubmit((k) => {
-    if (sinavPuaniKatilmazMi(yeniAgirlikToplami(kalemler, kalem?.id ?? null, k.tur, k.agirlik))) setOnayBekleyen(k)
+    const toplam = yeniAgirlikToplami(kalemler, kalem?.id ?? null, k.tur, k.agirlik)
+    setYerelHata(agirlikToplamiHatasi(toplam))
+    if (agirlikToplamiHatasi(toplam)) return
+    if (sinavPuaniKatilmazMi(toplam)) setOnayBekleyen(k)
     else kaydet(k, bitti)
   })
 
@@ -97,7 +109,7 @@ export function KalemModali({ acik, kapat, kalem, kalemler, maksPuan, kaydet, si
       }
     >
       <div className="space-y-4">
-        {hata && <Uyari tur="hata">{hata}</Uyari>}
+        {(yerelHata || hata) && <Uyari tur="hata">{yerelHata ?? hata}</Uyari>}
         {onayBekleyen && (
           <Uyari tur="uyari">
             <p className="font-medium">{SINAV_PUANI_KATILMAZ_UYARISI}</p>
