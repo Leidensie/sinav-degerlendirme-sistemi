@@ -38,10 +38,3 @@ public class DersDeposu(SdsDbContext db) : IDersDeposu, IAkademikDonemDeposu
 
     public void Ekle(AkademikDonem donem) => db.AkademikDonemler.Add(donem);
 }
-
-/// <summary>Sınav varlığı Aşama 4'te gelecek; o zamana kadar hiçbir derste sınav kaydı yoktur.</summary>
-public class GeciciDersSinavSorgusu : IDersSinavSorgusu
-{
-    public Task<IReadOnlyList<SinavTuru>> GirilenSinavlarAsync(Guid dersId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<SinavTuru>>([]);
-}

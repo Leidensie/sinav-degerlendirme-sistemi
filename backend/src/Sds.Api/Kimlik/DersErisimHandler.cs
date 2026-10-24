@@ -13,7 +13,7 @@ public class DersErisimGereksinimi : IAuthorizationRequirement
 /// <summary>
 /// Ders erişim yetkisinin denetlendiği tek yer (GEREKSINIMLER §3): kullanıcı rotadaki <c>{dersId}</c> dersinin
 /// eğitmeni olmalıdır. Ders yoksa da erişim reddedilir (403); böylece başkasının dersinin varlığı belli olmaz.
-/// Sınav uçları (Aşama 4) sınavın dersine bakarak aynı handler'ı kullanacak.
+/// Sınav uçları da rotada <c>{dersId}</c> taşır (<c>/api/dersler/{dersId}/sinavlar/...</c>) ve bu handler'dan geçer.
 /// </summary>
 public class DersErisimHandler(DersServisi dersler, IHttpContextAccessor httpContext) : AuthorizationHandler<DersErisimGereksinimi>
 {

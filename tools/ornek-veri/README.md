@@ -15,6 +15,7 @@ dotnet run -- uret --tohum 7 --cikti /tmp/veri
 | `sinif-listesi-sube-1.xlsx`, `-sube-2.xlsx` | Aynı öğrenciler iki şubede; farklı sütun düzenleri (tek "Adı Soyadı"; "No" = sıra no, numara sayı hücresi) |
 | `sinif-listesi-eski.xls` | Aynı 110 öğrenci, eski Excel 97-2003 biçimi (.xls), numaralar `000000000` biçimli sayı |
 | `optik.txt` / `optik-utf8.txt` | Windows-1254 + CRLF / UTF-8 + LF; A/B kitapçık, 25 soru, 1 cevap anahtarı satırı, 2 numarası boş, 1 hatalı numara, 2 girmeyen |
+| `optik-hatali-satir.txt` | `optik.txt` ile aynı (UTF-8), yalnızca bir öğrencinin satırı kesik: eşleştirmede "hatalı satır" uyarısını denemek için |
 | `cevap-anahtari.txt` | A ve B anahtarları (yapıştırmaya hazır) ve B→A soru eşleştirmesi |
 | `proje-notlari.xlsx` | `OGRENCINO`, `ADSOYAD`, `SINAVNOTU`; 1 satır sınıf listesinde yok |
 | `acik-uclu-puanlar.xlsx` | S1..S10 + Toplam; 1 satırda toplam bilerek yanlış |

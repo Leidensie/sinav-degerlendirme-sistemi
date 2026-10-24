@@ -3,6 +3,7 @@ using Sds.Application.Kullanicilar;
 using Sds.Application.Ortak;
 using Sds.Domain;
 using Sds.Domain.Dersler;
+using Sds.Domain.Sinavlar;
 
 namespace Sds.Application.Dersler;
 
@@ -83,10 +84,12 @@ public class DersServisi(
     {
         var ders = await GetirAsync(dersId, ct);
         var egitmenler = await kullanicilar.IdlerleGetirAsync(ders.Egitmenler.Select(e => e.KullaniciId).ToList(), ct);
-        var girilen = await sinavlar.GirilenSinavlarAsync(dersId, ct);
+        var girilen = await sinavlar.SinavlarAsync(dersId, ct);
 
-        var kartlar = SinavKartlari.Select(t => new SinavKartiDto(t, girilen.Contains(t))).ToList();
-        var donemAcik = DonemDegerlendirmeKurali.AcilabilirMi(girilen);
+        var kartlar = SinavKartlari.Select(t => girilen.FirstOrDefault(g => g.Tur == t) is { } g
+            ? new SinavKartiDto(t, true, g.Format, g.Durum, g.TamamlananAdim)
+            : new SinavKartiDto(t, false, null, null, null)).ToList();
+        var donemAcik = DonemDegerlendirmeKurali.AcilabilirMi(girilen.Where(g => g.Durum == SinavDurumu.Tamamlandi).Select(g => g.Tur));
 
         var donem = ders.AkademikDonem!;
         return new DersDetayDto(
@@ -103,7 +106,7 @@ public class DersServisi(
             kartlar,
             donemAcik,
             donemAcik ? null : DonemDegerlendirmeKurali.KapaliAciklamasi,
-            DersSilmeKurali.SilinebilirMi(girilen));
+            DersSilmeKurali.SilinebilirMi(girilen.Select(g => g.Tur)));
     }
 
     /// <summary>Ad, öğretim türü ve sınıfı günceller; kod ve akademik dönem değişmez.</summary>
@@ -119,7 +122,7 @@ public class DersServisi(
     public async Task SilAsync(Guid dersId, CancellationToken ct = default)
     {
         var ders = await GetirAsync(dersId, ct);
-        DersSilmeKurali.Denetle(await sinavlar.GirilenSinavlarAsync(dersId, ct));
+        DersSilmeKurali.Denetle((await sinavlar.SinavlarAsync(dersId, ct)).Select(g => g.Tur));
         dersler.Sil(ders);
         await birimIs.KaydetAsync(ct);
     }

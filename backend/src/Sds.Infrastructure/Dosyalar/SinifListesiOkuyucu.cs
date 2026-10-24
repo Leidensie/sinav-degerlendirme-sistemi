@@ -1,5 +1,5 @@
-using Sds.Application.Ortak;
 using Sds.Application.SinifListesi;
+using Sds.Domain;
 using Sds.Domain.Ogrenciler;
 
 namespace Sds.Infrastructure.Dosyalar;

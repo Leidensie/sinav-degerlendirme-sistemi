@@ -1,4 +1,4 @@
-namespace Sds.Application.Ortak;
+namespace Sds.Domain;
 
 /// <summary>Dosya okunurken üretilen hata veya uyarı.</summary>
 /// <param name="Satir">Dosyadaki 1 tabanlı satır numarası; dosyanın geneliyle ilgiliyse boş.</param>

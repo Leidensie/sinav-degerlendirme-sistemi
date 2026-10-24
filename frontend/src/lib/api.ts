@@ -69,6 +69,14 @@ export function apiPut<T = void>(yol: string, govde: unknown): Promise<T> {
   return jsonIstegi<T>('PUT', yol, govde)
 }
 
-export function apiDelete(yol: string): Promise<void> {
-  return jsonIstegi<void>('DELETE', yol)
+/** Yanıt gövdesi varsa (güncel durum) döner, 204'te undefined. */
+export function apiDelete<T = void>(yol: string): Promise<T> {
+  return jsonIstegi<T>('DELETE', yol)
+}
+
+/** Dosya yükleme (multipart, alan adı "dosya"). */
+export async function apiYukle<T>(yol: string, dosya: File): Promise<T> {
+  const form = new FormData()
+  form.append('dosya', dosya)
+  return (await apiIstegi(yol, { method: 'POST', body: form })).json() as Promise<T>
 }

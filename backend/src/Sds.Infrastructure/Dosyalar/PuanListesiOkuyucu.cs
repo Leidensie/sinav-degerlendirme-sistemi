@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using Sds.Application.Ortak;
 using Sds.Application.PuanListesi;
+using Sds.Domain;
 using Sds.Domain.Ogrenciler;
 
 namespace Sds.Infrastructure.Dosyalar;

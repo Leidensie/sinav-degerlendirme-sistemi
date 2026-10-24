@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Sds.Application.Auth;
+using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
+using Sds.Application.Eslestirme;
+using Sds.Application.Sinavlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
 
@@ -16,6 +19,11 @@ public static class DependencyInjection
         services.AddScoped<SifreTalepServisi>();
         services.AddSingleton(AkademikTakvimKurali.Varsayilan);
         services.AddScoped<DersServisi>();
+        services.AddScoped<SistemAyarlari>();
+        services.AddScoped<SinavServisi>();
+        services.AddScoped<SinavDosyaServisi>();
+        services.AddScoped<CevapAnahtariServisi>();
+        services.AddScoped<EslestirmeServisi>();
         return services;
     }
 }

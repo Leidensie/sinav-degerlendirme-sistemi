@@ -11,7 +11,10 @@ import { ApiHatasi } from '@/lib/api'
 import { useDers } from './api'
 import { DersDuzenleModali } from './DersDuzenleModali'
 import { DersSilModali } from './DersSilModali'
-import { donemAdi, sinavFormatiYolu, sinavTuruAdi, sinavTuruYolu } from './etiketler'
+import { COKTAN_SECMELI_ADIMLARI } from '@/features/sinav-sihirbazi/adimlar'
+import { useSinavOlustur } from '@/features/sinav-sihirbazi/api'
+import { SinavSilModali } from '@/features/sinav-sihirbazi/SinavSilModali'
+import { donemAdi, sihirbazYolu, sinavFormatiAdi, sinavFormatiYolu, sinavTuruAdi, sinavTuruYolu } from './etiketler'
 import { SinavFormatiModali } from './SinavFormatiModali'
 import type { DersDetay, SinavKarti, SinavTuru } from './types'
 import { dersEtiketleri } from './yardimcilar'
@@ -37,6 +40,8 @@ export function DersSayfasi() {
   const navigate = useNavigate()
   const [yeniSinavTuru, setYeniSinavTuru] = useState<SinavTuru | null>(null)
   const [pencere, setPencere] = useState<'duzenle' | 'sil' | null>(null)
+  const [silinecekSinav, setSilinecekSinav] = useState<SinavTuru | null>(null)
+  const olustur = useSinavOlustur(dersId ?? '')
 
   if (ders.isPending) return <SayfaYukleniyor metin="Ders yükleniyor..." />
   if (ders.isError) return <DersHatasi hata={ders.error} />
@@ -65,20 +70,39 @@ export function DersSayfasi() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {d.sinavlar.map((s) => (
-          <SinavKartiBileseni key={s.tur} kart={s} yeniSinav={() => setYeniSinavTuru(s.tur)} />
+          <SinavKartiBileseni
+            key={s.tur}
+            kart={s}
+            yeniSinav={() => setYeniSinavTuru(s.tur)}
+            sihirbaz={() => navigate(sihirbazYolu(d.id, s.tur))}
+            sil={() => setSilinecekSinav(s.tur)}
+          />
         ))}
         <DonemDegerlendirmeKarti ders={d} />
       </div>
 
       <DersDuzenleModali ders={d} acik={pencere === 'duzenle'} kapat={() => setPencere(null)} />
       <DersSilModali ders={d} acik={pencere === 'sil'} kapat={() => setPencere(null)} />
+      {silinecekSinav && (
+        <SinavSilModali dersId={d.id} tur={silinecekSinav} acik kapat={() => setSilinecekSinav(null)} />
+      )}
       <SinavFormatiModali
         tur={yeniSinavTuru}
-        kapat={() => setYeniSinavTuru(null)}
-        sec={(format) =>
-          yeniSinavTuru &&
-          navigate(`/dersler/${d.id}/${sinavTuruYolu(yeniSinavTuru)}/yeni?format=${sinavFormatiYolu(format)}`)
-        }
+        kapat={() => {
+          olustur.reset()
+          setYeniSinavTuru(null)
+        }}
+        yukleniyor={olustur.isPending}
+        hata={olustur.isError ? olustur.error.message : null}
+        sec={(format) => {
+          if (!yeniSinavTuru) return
+          if (format === 'AcikUclu') {
+            navigate(`/dersler/${d.id}/${sinavTuruYolu(yeniSinavTuru)}/yeni?format=${sinavFormatiYolu(format)}`)
+            return
+          }
+          const tur = yeniSinavTuru
+          olustur.mutate({ tur, format }, { onSuccess: () => navigate(sihirbazYolu(d.id, tur)) })
+        }}
       />
     </div>
   )
@@ -102,31 +126,46 @@ function DersBasligi({ ders }: { ders: DersDetay }) {
 
 const SINAV_YOK = 'Henüz sınav girişi yapılmadı.'
 
-function SinavKartiBileseni({ kart, yeniSinav }: { kart: SinavKarti; yeniSinav: () => void }) {
+type KartProps = { kart: SinavKarti; yeniSinav: () => void; sihirbaz: () => void; sil: () => void }
+
+function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, sil }: KartProps) {
   const toast = useToast()
   const ad = sinavTuruAdi[kart.tur]
-  // Sınav kaydı Aşama 4'te gelecek; o zamana kadar düzenleme ve analiz pasif.
-  const pasifNedeni = kart.sinavVar ? undefined : SINAV_YOK
-  const yakinda = () => toast('Bu bölüm sınav sihirbazıyla birlikte eklenecek.', 'bilgi')
+  const taslak = kart.durum === 'Taslak'
+  const yakinda = () => toast('Analiz raporu ilerleyen bir aşamada eklenecek.', 'bilgi')
 
   return (
     <Card className="flex flex-col">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-2">
         <h2 className="text-lg font-semibold">{ad}</h2>
+        {taslak && <span className="rounded-full bg-vurgu-100 px-2 py-0.5 text-xs font-medium text-gray-700">Taslak</span>}
         <AcilirMenu
           etiket={`${ad} işlemleri`}
           ogeler={[
-            { etiket: 'Yeni Sınav Girişi', tikla: yeniSinav },
-            { etiket: 'Sınavı Düzenle', tikla: yakinda, pasifNedeni },
-            { etiket: 'Analiz', tikla: yakinda, pasifNedeni },
+            { etiket: 'Yeni Sınav Girişi', tikla: yeniSinav, pasifNedeni: kart.sinavVar ? 'Bu türde sınav zaten var.' : undefined },
+            { etiket: 'Sınavı Düzenle', tikla: sihirbaz, pasifNedeni: kart.sinavVar ? undefined : SINAV_YOK },
+            { etiket: 'Analiz', tikla: yakinda, pasifNedeni: !kart.sinavVar ? SINAV_YOK : taslak ? 'Sınav girişi henüz tamamlanmadı.' : undefined },
+            { etiket: 'Sınavı Sil', tikla: sil, pasifNedeni: kart.sinavVar ? undefined : SINAV_YOK },
           ]}
         />
       </div>
-      <p className="mt-2 flex-1 text-sm text-gray-500">{kart.sinavVar ? 'Sınav girildi.' : SINAV_YOK}</p>
-      {!kart.sinavVar && (
+      <p className="mt-2 flex-1 text-sm text-gray-500">
+        {!kart.sinavVar
+          ? SINAV_YOK
+          : taslak
+            ? `${kart.format ? sinavFormatiAdi[kart.format] : ''} sınav girişi devam ediyor: ${kart.tamamlananAdim ?? 0}/${COKTAN_SECMELI_ADIMLARI.length} adım tamamlandı.`
+            : 'Sınav girildi.'}
+      </p>
+      {!kart.sinavVar ? (
         <Button varyant="ikincil" className="mt-4" onClick={yeniSinav}>
           Yeni Sınav Girişi
         </Button>
+      ) : (
+        taslak && (
+          <Button className="mt-4" onClick={sihirbaz}>
+            Kaldığınız Yerden Devam Edin
+          </Button>
+        )
       )}
     </Card>
   )

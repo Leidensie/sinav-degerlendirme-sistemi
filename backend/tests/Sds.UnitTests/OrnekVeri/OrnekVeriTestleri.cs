@@ -165,4 +165,17 @@ public class OrnekVeriTestleri
 
         metin.Should().Be("233301014ÇİĞDEM ŞAHİN          BAB C*");
     }
+
+    [Fact]
+    public async Task Hatali_satirli_optikte_tek_satir_okunamaz_ve_numarasi_bilinir()
+    {
+        var kesik = Veri.OptikSatirlari[OrnekVeriYazici.KesikSatirIndeksi(Veri)];
+
+        var sonuc = await new OptikParser().AyristirAsync(Ac("optik-hatali-satir.txt"), OptikFormatAyari.Varsayilan);
+
+        sonuc.Kayitlar.Should().HaveCount(Veri.OptikSatirlari.Count - 1);
+        var hatali = sonuc.HataliSatirlar.Should().ContainSingle().Subject;
+        hatali.SatirNo.Should().Be(OrnekVeriYazici.KesikSatirIndeksi(Veri) + 1);
+        hatali.OgrenciNo.Should().Be(kesik.Ogrenci!.No);
+    }
 }

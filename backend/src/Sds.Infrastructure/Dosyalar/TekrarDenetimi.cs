@@ -1,4 +1,4 @@
-using Sds.Application.Ortak;
+using Sds.Domain;
 using Sds.Domain.Ogrenciler;
 
 namespace Sds.Infrastructure.Dosyalar;

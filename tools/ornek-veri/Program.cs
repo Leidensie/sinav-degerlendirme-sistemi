@@ -1,5 +1,5 @@
-using Sds.Application.Ortak;
 using Sds.Application.PuanListesi;
+using Sds.Domain;
 using Sds.Domain.Optik;
 using Sds.Infrastructure.Dosyalar;
 using Sds.OrnekVeri;

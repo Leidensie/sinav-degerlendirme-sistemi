@@ -1,0 +1,17 @@
+import type { SinavFormati, SinavTuru } from '@/features/dersler/types'
+
+export type SinavDurumu = 'Taslak' | 'Tamamlandi'
+
+export type Sinav = {
+  id: string
+  tur: SinavTuru
+  format: SinavFormati
+  durum: SinavDurumu
+  /** 0–3: sihirbaz bir sonraki adımda açılır. */
+  tamamlananAdim: number
+  olusturmaTarihi: string
+  guncellemeTarihi: string
+}
+
+/** Dosyadaki 1 tabanlı satır; dosyanın geneliyle ilgiliyse boş. */
+export type DosyaMesaji = { satir: number | null; mesaj: string }

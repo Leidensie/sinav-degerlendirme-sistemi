@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Sds.Api\Sds.Api.csproj" />
+    <ProjectReference Include="..\..\..\tools\ornek-veri\Sds.OrnekVeri.csproj" />
   </ItemGroup>
 
 </Project>

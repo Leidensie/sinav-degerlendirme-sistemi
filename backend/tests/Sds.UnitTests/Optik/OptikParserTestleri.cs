@@ -197,6 +197,24 @@ public class OptikParserTestleri
     }
 
     [Fact]
+    public async Task Kisa_satirin_okunabilen_numarasi_ve_adi_hatali_satir_olarak_doner()
+    {
+        var metin = Satir("233301014", "AHMET YILMAZ", "A", "ABCDE") + "\n" +
+                    "2333010151AYŞE KAYA" + "\n" +
+                    "         1VELİ" + "\n" +
+                    "23330X016";
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.HataliSatirlar.Select(h => (h.SatirNo, h.OgrenciNo, h.AdSoyad)).Should().Equal(
+            (2, "233301015", "AYŞE KAYA"),
+            (3, null, "VELİ"),
+            (4, null, null));
+        sonuc.HataliSatirlar.Should().OnlyContain(h => h.Mesaj.Contains("kısa"));
+        sonuc.Hatalar.Should().HaveCount(3);
+    }
+
+    [Fact]
     public async Task Bos_dosya_hata_verir()
     {
         var sonuc = await Ayristir("\r\n  \r\n");
