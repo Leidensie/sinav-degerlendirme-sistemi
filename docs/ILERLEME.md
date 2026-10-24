@@ -9,8 +9,9 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 2. Örnek veri üretici + dosya okuyucular | ✅ Tamamlandı |
 | 3. Dersler | ✅ Tamamlandı |
 | 4. Çoktan seçmeli sihirbaz 1–3 | ✅ Tamamlandı |
-| 5. Puanlama + Not düzenleme | ⏳ Sırada |
-| 6–11 | — |
+| 5. Puanlama + Not düzenleme | 🔍 İncelemede (branch push edildi, merge bekliyor) |
+| 6. Öğrenme çıktıları + analiz raporu | ⏳ Sırada |
+| 7–11 | — |
 
 ---
 
@@ -249,7 +250,7 @@ Aşama 4 – Çoktan seçmeli sihirbaz 1–3: `Sinav` varlığı (taslak, sihirb
 
 ### Bilinen eksikler / notlar
 - 4. ve 5. adımlar yok: 3. adım kaydedilince sihirbaz orada kalır, ders kartı "3/5 adım" der. Sınav "Tamamlandı" durumuna henüz geçemez (Aşama 6).
-- 3. adım her yeniden tamamlanışta sınav öğrencilerini baştan oluşturur. Aşama 5'te elle düzeltmeler gelince bunların korunacağı biçimde ele alınmalı.
+- ~~3. adım her yeniden tamamlanışta sınav öğrencilerini baştan oluşturur.~~ Aşama 5'te çözüldü: not düzenleme verileri öğrenci numarasına bağlı, korunur.
 - Tamamlanmış sınavda sihirbaz adımları kilitli (düzenleme akışı Aşama 5/6'da).
 - Açık uçlu sınav taslağı açılamaz (Aşama 7).
 - "Seçili Kayıtları Eşleştir" her seferinde bir optik + bir liste kaydı eşleştirir; toplu işlem öneriler ve göz ardı için var.
@@ -259,3 +260,56 @@ Aşama 4 – Çoktan seçmeli sihirbaz 1–3: `Sinav` varlığı (taslak, sihirb
 
 ### Sonraki adım
 Aşama 5 – Puanlama + Not düzenleme (ham puan `PuanYuvarlama` ile, ek not kalemleri, elle düzeltme, özet istatistik, Excel'e aktar).
+
+---
+
+## Aşama 5 – Puanlama + Not düzenleme (`asama-5-puanlama-not-duzenleme`)
+
+🔍 Branch push edildi; inceleme ve merge bekliyor.
+
+### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER §7.4'e işlendi)
+- Sınava girmeyen öğrencinin kalem değerleri ve elle düzeltmeleri saklanır ama uygulanmaz; öğrenci "Girmedi" (−1) kalır, istatistiğe katılmaz.
+- Ek puan −Maks ile +Maks arasında (negatif = ceza); sonuç her zaman [0, Maks] aralığına kırpılır. Ağırlıklı not 0–100.
+- Standart sapma örneklemdir (n−1, Excel STDSAPMA / STDEV.S).
+- Yuvarlama: ham puan tam sayıya yuvarlanır; düzeltilmiş puan bu yuvarlanmış ham puandan hesaplanır ve en sonda bir kez daha yuvarlanır.
+- Ağırlıklar toplamı %100 olursa kaydetmeden önce "Sınav puanı nota hiç katılmayacak, emin misiniz?" sorulur.
+- Excel'den yüklemede hoca hedef kalemi seçer (mevcut ya da yeni).
+- **Aşama 4'teki sorun**: kalemler, değerler ve elle düzeltmeler sınav öğrencisine değil **öğrenci numarasına** bağlı. 1–3. adımlarda ne değişirse değişsin
+  (eşleştirme geri alma/sıfırlama, liste/optik yeniden yükleme, anahtar sıfırlama) silinmez; 3. adım yeniden kaydedilince aynı numaraya yeniden uygulanır, yalnızca 4. adımın onayı düşer.
+
+### Yapılanlar
+- **Domain** (`Puanlama/`): `PuanlamaKurali.HamPuan` (kitapçık anahtarı, çoklu doğru), `DuzeltilmisPuanKurali` (ağırlıklı → ek puan → kırp → yuvarla),
+  `EkNotKurali` (ad, ağırlık, değer aralıkları, ağırlık toplamı), `OzetIstatistik` (toplam/giren, ortalama, medyan, örneklem std. sapma, en yüksek/düşük).
+  `Sinav.NotDuzenleme.cs` (partial): `EkNotKalemi` + `OgrenciEkNot` (numaraya bağlı değer, kim/ne zaman), `ElleDuzeltme` (ham ya da düzeltilmiş puan; geçmiş kaydı:
+  eski/yeni/hesaplanan, açıklama, kim/ne zaman; son kayıt geçerli, boş yeni puan = kaldırıldı), `NotTablosu()`, `NotIstatistigi()`, `TablodaOlmayanNumaralar()`,
+  4. adımın Sıfırla/İleri'si. Ham puan 3. adım kaydedilirken hesaplanır; eşleştirmeyi etkilemeyen anahtar düzeltmesinde yeniden hesaplanır ve elle düzeltilen öğrenci
+  "hesaplanan puan değişti" diye işaretlenir. `TamamlananAdim` artık 0–4.
+- **Infrastructure**: tablolar `sinav_ek_not_kalemleri`, `sinav_ek_not_degerleri` (anahtar kalem + öğrenci no), `sinav_elle_duzeltmeler`; `sinavlar.NotDuzenlemeOnaylandi`;
+  migration `NotDuzenleme`. `IRaporOlusturucu<T>` (Application/Raporlama) ve ilk iki uygulaması: `NotTablosuRaporu` (her kalem ayrı sütun, elle düzeltme açıklaması,
+  girmeyen "-", altta özet) ve `EkNotSablonu` (OGRENCINO / ADSOYAD / SINAVNOTU, öğrencilerle dolu).
+- **API** (`/api/dersler/{dersId}/sinavlar/{tur}/not-duzenleme`, yetki `DersErisimHandler`): `GET`; `kalemler` (POST), `kalemler/{id}` (PUT, DELETE),
+  `kalemler/{id}/degerler` (PUT; tek ya da toplu, boş = sil); `excel-yukle` (multipart: dosya + `kalemId` ya da `yeniKalemAdi/Turu/Agirligi`, gerekirse `degerSutunu`);
+  `elle-duzeltme` (POST), `gecmis/{ogrenciNo}`; `sifirla`, `tamamla`; `excel`, `sablon` (dosya).
+- **Frontend** (`features/not-duzenleme`): ortak `NotDuzenlemeTablosu` (sıralama, arama, seçim, kalem başına sütun, hücrede düzenleme, "elle" rozeti, ⚠ değişti işareti),
+  `KalemModali` (%100 uyarısı, silme onayı), `ExcelYuklemeModali` (hedef kalem, örnek tablo + kurallar, sütun seçimi, sonuç raporu), `TopluDegerModali`,
+  `ElleDuzeltmeModali` (ham/düzeltilmiş, kaldır, açıklama, geçmiş), özet kartları, Excel'e Aktar, Şablon İndir. 3. adım kaydedilince 4. adıma geçilir;
+  1. adımdaki "Sonraki adımlar etkilenecek" penceresi not düzenleme verilerinin korunacağını söyler. Sihirbaz sayfası ayrı parça (lazy route); ana paket 471 → 431 kB.
+- **Testler**: birim 367 → 420 (puanlama, düzeltilmiş puan, istatistik ve ClosedXML formül motoruyla STDEV karşılaştırması, 4. adım ve verilerin korunması: 6 senaryo),
+  entegrasyon 29 → 36 (örnek veriyle tüm öğrencilerin ham puanı bağımsız hesapla, Proje %30 Excel'den + Sunum ek puanı + elle düzeltme, eşleştirme geri alınıp
+  liste yeniden yüklenip kaydedilince her şeyin aynı kalması, Excel çıktısı ve şablon, hatalı/eşleşmeyen satırlar, yetki), Vitest 33 → 45.
+  Arayüz Playwright ile ayrı `sds_e2e` veritabanında uçtan uca denendi (masaüstü + mobil; sonra silindi).
+
+### Bilinen eksikler / notlar
+- **Harf Notu sütunu yok**: harf şeması henüz yok (Aşama 8/10). Şema gelince düzeltilmiş puana uygulanıp tabloya ve Excel'e eklenecek.
+- 5. adım (öğrenme çıktıları) yok; "Notları Kaydet" sonrası sınav hâlâ taslak, "Tamamlandı"ya Aşama 6'da geçecek. Tamamlanmış sınavı düzenleme akışı da Aşama 6'da.
+- Kalem değerlerinin yalnızca son hali (kim, ne zaman) saklanır; değer değişikliklerinin geçmişi tutulmaz (elle puan düzeltmelerinin tam geçmişi tutulur).
+- Excel yüklemesinde önizleme yok: geçerli satırlar doğrudan yazılır, sonuç raporlanır (geri almak için kalem silinir ya da düzeltilmiş dosya yeniden yüklenir).
+- Listeden çıkan öğrencinin saklı değerleri için "temizle" düğmesi yok (yalnızca uyarı gösterilir).
+- Kalemlerin sütun sırası değiştirilemez (eklenme sırası).
+- Maks. puan sonradan düşürülürse daha önce girilmiş ek puanlar yeni aralığın dışında kalabilir (sonuç yine [0, Maks]'a kırpılır).
+- Not tablosu Excel'i sade bir tablo; resmi TF-BM-SBA-01 formu Aşama 9'da.
+- Aynı sınavı iki eğitmen aynı anda düzenlerse son yazan kazanır.
+
+### Sonraki adım
+Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav Analiz Raporu (GEREKSINIMLER 7.5, 7.6, 9.1).
+

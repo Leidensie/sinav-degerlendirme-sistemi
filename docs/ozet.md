@@ -1,70 +1,91 @@
-# Aşama 4 özeti – Çoktan seçmeli sihirbaz 1–3
+# Aşama 5 özeti – Puanlama + Not düzenleme
 
-Branch: `asama-4-cs-sihirbaz-1-3` → `main` (merge edildi).
+Branch: `asama-5-puanlama-not-duzenleme` (push edildi, **merge edilmedi**).
 
 ## Teslim durumu
 | Adım | Sonuç |
 |---|---|
 | Arka plandaki sunucular | ✅ durduruldu (API 5080 ve Vite 5173 kapalı; Docker `db` çalışıyor) |
-| Push | ✅ `origin/asama-4-cs-sihirbaz-1-3` |
-| PR | ✅ [#5](https://github.com/Leidensie/sinav-degerlendirme-sistemi/pull/5) |
-| CI (PR) | ✅ Backend (build + test) ve Frontend (lint + test + build) geçti |
-| Merge | ✅ 2026-10-24, merge commit `52e919b` |
-| CI (main, merge sonrası) | ✅ [başarılı](https://github.com/Leidensie/sinav-degerlendirme-sistemi/actions/runs/40088329957) |
-| Yerel | `main`'e geçildi, güncel |
+| Deneme veritabanı (`sds_e2e`) | ✅ silindi |
+| Push | ✅ `origin/asama-5-puanlama-not-duzenleme` |
+| PR / Merge | ⏳ yapılmadı (onayınızı bekliyor) |
 
 ## Kontrol sonuçları (yerel)
 
 | Kontrol | Sonuç |
 |---|---|
 | `dotnet build -c Release` | ✅ 0 uyarı, 0 hata |
-| `dotnet test` (birim) | ✅ 367/367 (önceki 249 + 118 yeni) |
-| `dotnet test` (entegrasyon, Testcontainers) | ✅ 29/29 (önceki 21 + 8 yeni) |
+| `dotnet test` (birim) | ✅ 420/420 (önceki 367 + 53 yeni) |
+| `dotnet test` (entegrasyon, Testcontainers) | ✅ 36/36 (önceki 29 + 7 yeni) |
 | `npm run lint` | ✅ temiz |
-| `npm test` (Vitest) | ✅ 33/33 (önceki 13 + 20 yeni) |
-| `npm run build` | ✅ |
-| Playwright uçtan uca (ayrı `sds_e2e` veritabanı, sonra silindi) | ✅ yeni sınav → dosyalar → yenileme → anahtar (optikten + metin) → yenileme → öneri + 2 elle eşleştirme → yenileme → kaydet → ders kartı → mobil; konsol hatası yok |
+| `npm test` (Vitest) | ✅ 45/45 (önceki 33 + 12 yeni) |
+| `npm run build` | ✅ (sihirbaz ayrı parça: ana paket 431 kB, 500 kB uyarısı yok) |
+| Playwright uçtan uca (ayrı `sds_e2e` veritabanı, sonra silindi) | ✅ 3. adım kaydı → 4. adım; kalem ekleme; Excel'den proje notu; hücrede +10 / −5; aralık dışı değer uyarısı; seçililere aynı değer; elle düzeltme + geçmiş + kaldırma; %100 uyarısı; sıralama/arama; Excel'e Aktar; Notları Kaydet; **3. adımda eşleşme geri alınıp yeniden kaydedilince tüm değerler aynı**; mobil (taşma yok); konsol hatası yok |
 
 ## Commit'ler
-1. `feat(sinavlar)`: sınav taslağı, cevap anahtarı ve eşleştirme kuralları (Domain + birim testleri)
-2. `feat(ornek-veri)`: kesik satırlı optik dosyası
-3. `feat(api)`: sihirbaz uçları, sistem ayarları, `SinavTaslagi` migration'ı, entegrasyon testleri
-4. `feat(sinav-sihirbazi)`: arayüz (3 adım, Stepper, ders kartı)
-5. `docs`: ILERLEME, GEREKSINIMLER kararları, bu özet
-6. `feat(eslestirme)`: numarası boş ya da tutmayan kayıtlara ad soyad benzerliğiyle öneri (2. tur)
+1. `feat(puanlama)`: ham puan, ek not kalemleri, elle düzeltme ve özet istatistik kuralları (Domain + birim testleri + migration + GEREKSINIMLER kararları)
+2. `feat(api)`: not düzenleme uçları, Excel'den ek not yükleme ve Excel'e aktarma (+ entegrasyon testleri)
+3. `feat(not-duzenleme)`: sihirbazın 4. adımı (arayüz)
+4. `fix(not-duzenleme)`: ağırlık toplamı %100'ü aşınca soru sorulmadan hata (uçtan uca denemede bulundu)
+5. `docs`: ILERLEME, GEREKSINIMLER, bu özet
 
 ## Yapılanlar (kısa)
-- **Taslak sunucuda**: her değişiklik hemen kaydedilir, sayfa yenilense de kalınan adımdan açılır. Önceki bir adım değişirse ona bağlı veriler sıfırlanır; tamamlanmış adımları etkileyecek değişiklikte arayüz önce sorar.
-- **Adım 1**: optik (.txt) + 1–2 sınıf listesi, satır numaralı hata/uyarı, numarası boş kayıt bildirimi, sınav türü uyuşmazlık uyarısı, format bilgisi ve liste yardımı.
-- **Adım 2**: maks. puan, kitapçık sayısı (optikten önerilir), soru sayısı (optikten önerilir), dinamik/elle puan, çoklu doğru; her kitapçıkta Optikten Seç / Şık Şık / Metin (aynı veri). Seçilen satır öğrenci sayılmaz.
-- **Adım 3**: otomatik tam eşleşme, benzer numara önerisi ve numarası boş/tutmayan kayıtlarda ad soyad önerisi (onaylı), elle eşleştirme, göz ardı, geri al, kitapçık seçimi, bekleyen eşleştirmeler, hatalı optik satırı uyarısı, renk kodları, "herkes katılmış" ekranı. Kaydedince eşleşmeyenler "girmedi" (puan -1) olur.
+- **Aşama 4'teki sorun çözüldü**: ek not kalemleri, değerleri ve elle düzeltmeler artık sınav öğrencisi satırına değil **öğrenci numarasına** bağlı.
+  3. adım (ya da 1–2. adım) değişip yeniden kaydedilince sınav öğrencileri baştan oluşsa da hiçbiri silinmez, aynı numaraya yeniden uygulanır; yalnızca 4. adımın onayı düşer.
+  Testleri: Domain'de 6 senaryo (eşleşme geri alma, eşleştirme sıfırlama, liste + optik yeniden yükleme, anahtar sıfırlama, listeden çıkıp geri gelen öğrenci,
+  girmiş öğrencinin girmedi olması) ve örnek veriyle bir entegrasyon testi (eşleşme geri alınır, ikinci şube listesi silinip yeniden yüklenir, kaydedilir →
+  kalemler, tüm değerler, elle düzeltme ve özet istatistik birebir aynı; sınav öğrencilerinin kimlikleri yeni).
+- **Ham puan**: öğrencinin kitapçığının anahtarıyla, çoklu doğru destekli; `PuanYuvarlama` ile tam sayı. Anahtarda eşleştirmeyi etkilemeyen bir düzeltme yapılırsa yeniden hesaplanır.
+- **Ek not kalemleri**: istenen sayıda, adlı, her biri ayrı sütun; **ek puan** (−Maks…+Maks, ceza olabilir) ya da **ağırlıklı not** (0–100, ağırlık; toplam ≤ %100).
+  Değer girişi: hücrede, seçililere aynı değer, Excel'den (hedef kalem: mevcut ya da yeni; listede olmayan / boş / hatalı satırlar raporlanır; dolu şablon indirilebilir).
+  Ağırlıklar %100'e ulaşırsa kaydetmeden önce "Sınav puanı nota hiç katılmayacak, emin misiniz?" sorulur.
+- **Elle düzeltme**: ham puan (kalemler ona uygulanır) ya da düzeltilmiş puan (doğrudan son puan); kaldırılabilir; geçmişi (kim, ne zaman, eski → yeni, açıklama) pencerede.
+  Sonradan hesaplanan puan değişirse tabloda ⚠ ile belirtilir.
+- **Özet istatistik** (canlı): Toplam / Giren, Ortalama, Medyan, Std. Sapma (örneklem, n−1), En Yüksek, En Düşük; yalnız girenlerin düzeltilmiş puanı.
+- **Excel'e Aktar**: her kalem ayrı sütun, elle düzeltilenler açıklamalı, girmeyenler "-", altta özet.
+
+## Sizin onayınızı bekleyen küçük varsayımlarım
+Dokümanda açıkça yoktu, en doğal davranışı seçtim ve GEREKSINIMLER §7.4'e yazdım; farklı isterseniz kolayca değişir:
+1. Değeri girilmemiş kalem **0** sayılır (proje notu girilmemiş öğrencinin proje notu 0).
+2. Elle girilen puanlar **tam sayı** olmalıdır (sınav puanı tam sayı olduğu için).
+3. Sınava girmeyen öğrencinin puanı elle düzeltilemez ("sınava girdiyse eşleştirme adımında düzeltin" uyarısı).
+4. Eşleştirmede göz ardı edilen kayıtlar not tablosunda gösterilmez (sayısı tablonun altında yazar).
 
 ## Bilinen eksikler
-Ayrıntı `ILERLEME.md` › Aşama 4'te. Kısaca: 4–5. adımlar yok; 3. adım yeniden kaydedilince sınav öğrencileri baştan oluşur (Aşama 5'te ele alınmalı); tamamlanmış sınav düzenleme akışı ve açık uçlu taslak yok; sınav türü kodları `[AÇIK]`.
-
-## Örnek veri dosyaları
-`tools/ornek-veri/cikti/` (git'e girmez). Yeniden üretmek için: `cd tools/ornek-veri && dotnet run -- uret`.
-Özel durumların satır numaraları `cikti/OZET.md`'de, anahtarlar `cikti/cevap-anahtari.txt`'de.
+Ayrıntı `ILERLEME.md` › Aşama 5'te. Kısaca: **Harf Notu sütunu yok** (harf şeması Aşama 8/10'da gelecek); 5. adım ve sınavın "Tamamlandı"ya geçmesi Aşama 6'da;
+kalem değerlerinin değişiklik geçmişi tutulmuyor (yalnızca son değer + kim/ne zaman; elle puan düzeltmelerinin tam geçmişi var); Excel yüklemesinde önizleme yok;
+listeden çıkan öğrencinin saklı değerleri için temizleme düğmesi yok; kalem sütun sırası değiştirilemez.
 
 ## Elle deneme listesi
 Başlatma: `docker compose up -d db`, `cd backend && dotnet run --project src/Sds.Api`, `cd frontend && npm run dev` → http://localhost:5173, `hoca@selcuk.edu.tr` / `hoca10003*`.
+Örnek dosyalar `tools/ornek-veri/cikti/` (yoksa `cd tools/ornek-veri && dotnet run -- uret`).
 
-1. Bir ders açın → ders sayfası → Vize kartı → **Yeni Sınav Girişi** → **Çoktan Seçmeli**. Sihirbaz 1. adımda açılmalı.
-2. **Optik Dosyası Seç** → `optik.txt`. "109 satır · 25 soruluk · Windows-1254" ve "2 adet numarası boş kayıt…" uyarısı görünmeli. İleri pasif kalmalı.
-3. **Sınıf Listesi Seç** → `sinif-listesi-sube-1.xlsx`, sonra **İkinci Şubenin Listesini Ekle** → `sinif-listesi-sube-2.xlsx`. Sayaç 2/2 ve "Birleşik listede 110 öğrenci" görünmeli, ekleme düğmesi pasif olmalı.
-4. Sayfayı yenileyin (F5): dosyalar durmalı. **İleri**.
-5. Adım 2: kitapçık sayısı 2 (A, B), soru sayısı 25, "Her soru 4 puan" gelmeli. A panelinde 1. satırı (`000000000 CEVAP ANAHTARI`) **Seç**.
-6. B panelinde **Metin Olarak Yapıştır** → `cevap-anahtari.txt`'deki B satırını yapıştırın; önce bir harf eksik yapıştırıp "Metinde 24 soru var" uyarısını görün. **Şık Şık İşaretle** sekmesinde aynı şıklar seçili olmalı.
-7. Çoklu doğru kapalıyken metne `[CD]` yazın: hata çıkmalı. Seçeneği açınca kabul edilmeli; sonra eski haline getirin.
-8. "Puanları Dinamik Dağıt"ı kapatın: soru puanları girilebilir olmalı, toplam 100 değilse panelde kırmızı uyarı ve İleri pasif olmalı. Tekrar açın.
-9. "Taslak kaydedildi" yazısını gördükten sonra sayfayı yenileyin: anahtarlar durmalı, paneller kapalı (özet + Düzenle) açılmalı. **İleri**.
-10. Adım 3: Eşleşen 105, Öneri 3, eşleşmemiş optik 3. Öneriler panelinde `043301078 ↔ 243301078` ("Benzer numara", farklı hane vurgulu), `BOS-01 ÖZLEM YAVUZ ↔ 233301044 Özlem YAVUZ` ve `BOS-02 DİLEK CAN ↔ 233301035 Dilek CAN` ("Ad benzerliği") olmalı. Birini **Onayla**, kalanları **Tümünü Onayla**.
-11. Elle eşleştirmeyi denemek için Bekleyen Eşleştirmeler'den bir BOS kaydını **Geri Al**. Ad önerisi yeniden çıkar; bu kez öneriyi kullanmadan optik listesinde kaydı, sınıf listesinde öğrenciyi işaretleyip **Seçili Kayıtları Eşleştir**. Bekleyen Eşleştirmeler'de kaynağı "Elle" görünmeli.
-12. Sayfayı yenileyin: eşleştirmeler durmalı. "2 öğrenci sınava girmedi olarak kaydedilir" yazmalı. **Eşleştirmeyi Kaydet** → yeşil onay kutusu.
-13. Ders sayfasına dönün: Vize kartında "Taslak", "3/5 adım tamamlandı", **Kaldığınız Yerden Devam Edin** olmalı. **Dersi Sil** pasif olmalı.
-14. Adım 1'e dönüp bir sınıf listesini kaldırmayı deneyin: "Sonraki adımlar etkilenecek" onayı çıkmalı (Vazgeç).
-15. Kartın ⋮ menüsünden **Sınavı Sil** → onay → kart boşalmalı, ders silinebilir olmalı.
-16. Hatalı satır: yeni bir Vize açıp optik olarak `optik-hatali-satir.txt`, liste olarak `sinif-listesi.xlsx` yükleyin. Adım 1'de "Satır 10: Satır çok kısa…" hatası olmalı. Anahtarı girip 3. adıma geçin: üstte okunamayan satır uyarısı, sınıf listesinde `243301061` yanında "⚠ 10. satır hatalı" görünmeli.
-17. Sınav türü uyarısı: Final kartından çoktan seçmeli sınav açıp `optik.txt` yükleyin: "109 kayıtta sınav türü 'Vize' (1) işaretli, ancak bu sınav 'Final'…" uyarısı çıkmalı, dosya yine de kabul edilmeli.
-18. Kitapçık seçimi: `optik.txt`'yi metin düzenleyicide kopyalayıp bir öğrencinin 32. karakterdeki kitapçık harfini boşluk yapın, bu dosyayla deneyin. Adım 2'de "1 optik kaydının kitapçık bilgisi boş…" uyarısı çıkmalı. Adım 3'te "Kitapçığı Belirsiz Kayıtlar" panelinden seçim yapılmadan kaydedilememeli.
-19. Yetki: başka bir hesapla (`yonetici.hoca@selcuk.edu.tr` / `yonetici.hoca10002*`) sihirbaz adresini açın: "Ders bulunamadı ya da bu derse erişim yetkiniz yok." görünmeli.
+1. Bir derste Vize → Çoktan Seçmeli sihirbazı Aşama 4 listesindeki gibi 3. adıma getirin (`optik.txt`, iki şube listesi, anahtar A optikten, B metinden).
+   3. adımda **Tümünü Onayla** → **Eşleştirmeyi Kaydet**. Sayfa kendiliğinden **4. adıma** geçmeli; adım göstergesinde ilk üç adım ✓.
+2. Özet kartları: **Toplam / Giren 110 / 108**, Ortalama 55,96, Medyan 58, Std. Sapma 19,96, En Yüksek 92, En Düşük 12. Tabloda 110 satır; girmeyen 2 öğrencide "Girmedi" rozeti ve "–".
+3. **+ Not Kalemi Ekle** → Ad "Proje", Tür "Ağırlıklı not", Ağırlık 30. Pencerede "Sınav puanının ağırlığı: %70" yazmalı. Ekleyin: tabloda **Proje (%30)** sütunu çıkmalı.
+4. **Excel'den Not Yükle** → "Mevcut bir kalem: Proje (%30)" seçili → `proje-notlari.xlsx` → **Yükle**. Sonuç: "Proje kalemine **108** öğrencinin değeri yazıldı" ve
+   "listesinde olmayan 1 satır: Satır 110: 249999999 LİSTEDE OLMAYAN ÖĞRENCİ". Düzeltilmiş puanlar değişmeli (ham × 0,7 + proje × 0,3, yuvarlanmış).
+5. **+ Not Kalemi Ekle** → "Sunum", Tür "Ek puan". Bir öğrencinin Sunum hücresine `10` yazıp Enter: düzeltilmiş puanı 10 artmalı (100'ü geçmemeli). Başka birine `-5`: 5 düşmeli.
+6. Proje hücresine `150` yazıp Enter: hücre kırmızı olmalı, üzerine gelince "0 ile 100 arasında olmalı." görünmeli, kaydedilmemeli. Esc ile eski değere dönün.
+7. Üç öğrenciyi seçin → **Seçililere Aynı Değer (3)** → Kalem "Sunum (ek puan)", değer `5` → **3 Öğrenciye Uygula**. Toast ve üçünde 5 görünmeli. Aynı işlemi boş değerle yapınca değerler silinmeli.
+8. Bir öğrencide **Düzelt** → Ham puan `90`, açıklama "İtiraz" → **Kaydet**. Tabloda ham puanın yanında **elle** rozeti; düzeltilmiş puan yeni ham puandan hesaplanmalı
+   ve penceredeki "Düzeltilmiş puan" kutusu da yeni değeri göstermeli. Geçmişte "Ham puan: X → 90 · Demo Öğretim Üyesi · tarih · İtiraz". **Düzeltmeyi Kaldır** → eski değer, geçmişte "düzeltme kaldırıldı".
+9. Aynı pencerede Düzeltilmiş puana `70,5` → "Puan 0 ile 100 arasında bir tam sayı olmalıdır." hatası. `77` → düzeltilmiş puan 77, kalemler artık bu öğrencinin sonucunu etkilememeli.
+10. **+ Not Kalemi Ekle** → "Ödev", Ağırlıklı, `70` → **Kalemi Ekle**: "**Sınav puanı nota hiç katılmayacak, emin misiniz?**" uyarısı çıkmalı. Vazgeçin. (Excel'den yeni kalem olarak %70 yüklemeyi denediğinizde de aynı uyarı çıkmalı.)
+    Ağırlığı `80` yapınca soru sorulmadan "Ağırlıklı kalemlerin toplamı %100'ü geçemez (şu an %110)." hatası çıkmalı. `70` ile **Evet, kaydet** derseniz
+    kalem eklenir ve kalem satırında kırmızı "Sınav puanının ağırlığı %0 — sınav puanı nota katılmıyor" yazar (denemeden sonra Ödev'i ✎ → Sil ile kaldırın).
+11. Kalem başlığındaki ✎ ile Sunum'u "Ağırlıklı not"a çevirmeyi deneyin: −5 değeri olduğu için "yeni türün aralığına uymuyor" hatası çıkmalı.
+12. Başlıklara tıklayarak sıralayın (Düzeltilmiş Puan azalan; Proje sütunu); arama kutusuna `şahin` yazın: yalnız Şahin'ler kalmalı.
+13. **Excel'e Aktar** → `BIL301_VIZE_Notlar.xlsx` inmeli: sütunlar Sıra, Öğrenci No, Ad Soyad, Kitapçık, Ham Puan, Proje (%30), Sunum (ek puan), Düzeltilmiş Puan, Durum, Açıklama;
+    numaralar metin (baştaki sıfırlar duruyor), girmeyenlerde "-", elle düzeltilen satırda açıklama, altta Özet (std. sapma ekrandakiyle aynı). **Şablon İndir** → 110 öğrencili OGRENCINO/ADSOYAD/SINAVNOTU.
+14. **Notları Kaydet** → "Notlar kaydedildi" ve adım göstergesinde 4. adım ✓; ders sayfasında kart "4/5 adım tamamlandı".
+15. **Asıl sorun:** **← Geri** ile 3. adıma dönün. Bekleyen Eşleştirmeler'de bir `BOS-…` kaydını **Geri Al**, öneriyi yeniden **Onayla**, **Eşleştirmeyi Kaydet**.
+    4. adımda Proje/Sunum değerleri, elle rozetli puanlar ve özet istatistikler **öncekiyle aynı** olmalı; yalnızca "Notları Kaydet" düğmesi yeniden görünmeli (onay düştü).
+16. Aynısını 1. adımda ikinci şube listesini **Kaldır**ıp yeniden yükleyerek deneyin: onay penceresinde "Not düzenlemede girdiğiniz ek notlar ve elle düzeltmeler silinmez…" notu olmalı;
+    3. adımda önerileri onaylayıp kaydedince 4. adımdaki her şey yerinde olmalı.
+    (Listeden çıkan öğrencinin değerlerinin saklanıp geri gelince uygulanması ve "listede olmayan öğrenci" uyarısı birim testiyle doğrulandı; elle denemesi
+    onlarca optik kaydını tek tek göz ardı etmeyi gerektirdiği için listede yok.)
+17. **Sıfırla** (4. adım) → onay → tüm kalemler silinmeli, elle düzeltmeler kalkmalı; bir öğrencinin Düzelt penceresinde geçmiş hâlâ görünmeli ("Not düzenleme sıfırlandı").
+18. Mobil genişlikte (≈390 px) 4. adım: kartlar iki sütun, tablo yatay kayar, sayfa taşmaz.
+19. Yetki: `yonetici.hoca@selcuk.edu.tr` / `yonetici.hoca10002*` ile aynı sihirbaz adresi açılmamalı ("Ders bulunamadı ya da bu derse erişim yetkiniz yok.").

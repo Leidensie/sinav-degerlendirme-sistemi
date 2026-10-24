@@ -145,7 +145,8 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
 - Düzeltilmiş puan = önce ağırlıklı kalemler uygulanır, sonra ek puanlar eklenir; sonuç [0, Maks] aralığına kırpılır. Elle düzeltme en son uygulanır ve önceliklidir.
 - **Kalem değerleri ve uyarılar (karar verildi)**:
   - Ek puan değeri **−Maks ile +Maks** arasındadır; negatif değer ceza olarak kullanılabilir (örn. −5). Sonuç her zaman [0, Maks] aralığına kırpılır.
-  - Ağırlıklı not değeri 0–100; kalem ağırlığı %1–%100. Değer girilmemiş ağırlıklı kalem 0, ek puan kalemi 0 sayılır.
+  - Ağırlıklı not değeri 0–100; kalem ağırlığı %0'dan büyük, en fazla %100. Değer girilmemiş ağırlıklı kalem 0, ek puan kalemi 0 sayılır.
+  - Kalem adı boş olamaz, en fazla 40 karakter; aynı sınavda aynı ad (Türkçe harf ve büyük/küçük harf farkı yok sayılarak) iki kez kullanılamaz.
   - Ağırlıkların toplamı **%100** olursa sınav puanının ağırlığı 0 kalır; kaydetmeden önce uyarı gösterilir ("Sınav puanı nota hiç katılmayacak, emin misiniz?").
   - Excel'den yüklemede hoca değerlerin yazılacağı kalemi seçer: **mevcut bir kalem** ya da **yeni kalem** (ad, tür, ağırlık).
 - **Sınava girmeyen öğrenci (karar verildi)**: kalem değerleri ve elle düzeltmeler saklanır ama uygulanmaz; öğrenci "Girmedi" (−1) kalır ve istatistiklere katılmaz.
