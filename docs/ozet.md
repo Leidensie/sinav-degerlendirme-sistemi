@@ -1,16 +1,26 @@
 # Aşama 6 özeti – Öğrenme çıktıları + Sınav Başarı Analiz Raporu
 
-Branch: `asama-6-ogrenme-ciktilari-analiz` (push edildi, **merge edilmedi**; incelemenizi bekliyor).
+Branch: `asama-6-ogrenme-ciktilari-analiz` → **PR #7 ile main'e merge edildi** (`da9ced2`).
 
 ## Teslim durumu
 | Adım | Sonuç |
 |---|---|
-| Arka plandaki sunucular | ✅ durduruldu (API 5080 ve Vite 5173 kapalı; Docker `db` çalışıyor) |
-| Deneme veritabanı (`sds_e2e`) | ✅ silindi |
+| 2. tur değişikliği (mevcut çıktı önerisi kaldırıldı) | ✅ commit `c6ffd7d` |
+| Tüm testler (yerel) | ✅ birim 470/470, entegrasyon 43/43, Vitest 59/59; Release build 0 uyarı; lint temiz; frontend build ✅ |
 | Push | ✅ `origin/asama-6-ogrenme-ciktilari-analiz` |
-| PR / Merge | ⏳ yapılmadı (onayınızı bekliyor) |
+| PR | ✅ [#7](https://github.com/Leidensie/sinav-degerlendirme-sistemi/pull/7) |
+| CI (Backend build + test, Frontend lint + test + build) | ✅ yeşil |
+| Merge | ✅ main'e merge edildi; yerelde `main`e geçildi |
+| Arka plandaki sunucular | ✅ durduruldu (API 5080 ve Vite 5173 kapalı; Docker `db` çalışıyor) |
+| Aşama 7 | ⏸ başlatılmadı (sizin başlatmanızı bekliyor) |
 
-## Kontrol sonuçları (yerel)
+## 2. tur: mevcut çıktı önerisi kaldırıldı
+- Yeni çıktı yazınca dersin katalogundaki aynı/benzer çıktıyı önerme kaldırıldı (arayüzdeki öneri kutusu, sunucudaki `CiktiMetni.KarsilastirmaAnahtari`).
+- Yapay zeka için yer: `Sds.Application/YapayZeka/IYapayZekaServisi` › `BenzerCiktilariOnerAsync(metin, katalog)`; şimdilik `BosYapayZekaServisi`
+  (boş liste, DI'da kayıtlı). Arayüzde `OgrenmeCiktilariAdimi` › `yeniEkle` içinde işaretli yer. ILERLEME'de "yapay zeka gelince eklenecek" maddesi var.
+- Değişmeyenler: Getir, Önceki Sınavdan Kopyala, çıktı kimliği kuralı, aynı sınavın listesinde aynı metin engeli.
+
+## Kontrol sonuçları (yerel, 1. tur)
 
 | Kontrol | Sonuç |
 |---|---|

@@ -10,7 +10,7 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 3. Dersler | ✅ Tamamlandı |
 | 4. Çoktan seçmeli sihirbaz 1–3 | ✅ Tamamlandı |
 | 5. Puanlama + Not düzenleme | ✅ Tamamlandı |
-| 6. Öğrenme çıktıları + analiz raporu | 🔍 Push edildi, inceleme / merge bekliyor |
+| 6. Öğrenme çıktıları + analiz raporu | ✅ Tamamlandı |
 | 7–11 | — |
 
 ---
@@ -326,7 +326,8 @@ Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav An
 
 ## Aşama 6 – Öğrenme çıktıları + analiz raporu (`asama-6-ogrenme-ciktilari-analiz`)
 
-🔍 Branch push edildi; kullanıcının incelemesi ve merge onayı bekleniyor.
+✅ Tamamlandı: PR #7 ile 2026-10-24'te main'e merge edildi (`da9ced2`), CI yeşil. Kullanıcı elle denedi, kararları ve varsayımları onayladı.
+2. turda (kullanıcı isteği) mevcut çıktı önerisi kaldırıldı; yapay zeka gelince eklenecek (aşağıda).
 
 ### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER §7.5, §7.6, §9.1'e işlendi)
 - Tamamlanmış sınav salt okunur açılır; "Düzenlemeye Aç" verileriyle taslağa döndürür, analiz yeniden tamamlanana kadar kapanır.
