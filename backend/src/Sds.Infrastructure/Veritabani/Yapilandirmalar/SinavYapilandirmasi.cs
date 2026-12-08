@@ -30,6 +30,8 @@ public class SinavYapilandirmasi : IEntityTypeConfiguration<Sinav>
         b.Ignore(s => s.NotOgrencileri);
         b.Ignore(s => s.SiraliKalemler);
         b.Ignore(s => s.SiraliCiktilar);
+        b.Ignore(s => s.SoruTamPuanlari);
+        b.Ignore(s => s.OnerilenAcikSoruSayisi);
         b.Property(s => s.AnalizKurallari).JsonOlarak();
 
         b.HasMany(s => s.Dosyalar).WithOne().HasForeignKey(d => d.SinavId).OnDelete(DeleteBehavior.Cascade);
@@ -41,11 +43,12 @@ public class SinavYapilandirmasi : IEntityTypeConfiguration<Sinav>
         b.HasMany(s => s.ElleDuzeltmeler).WithOne().HasForeignKey(d => d.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.KitapcikEslemeleri).WithOne().HasForeignKey(e => e.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.Ciktilar).WithOne().HasForeignKey(c => c.SinavId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(s => s.PuanKayitlari).WithOne().HasForeignKey(k => k.SinavId).OnDelete(DeleteBehavior.Cascade);
         foreach (var gezinti in new[]
                  {
                      nameof(Sinav.Dosyalar), nameof(Sinav.OptikKayitlari), nameof(Sinav.ListeOgrencileri), nameof(Sinav.Anahtarlar),
                      nameof(Sinav.Ogrenciler), nameof(Sinav.EkNotKalemleri), nameof(Sinav.ElleDuzeltmeler),
-                     nameof(Sinav.KitapcikEslemeleri), nameof(Sinav.Ciktilar),
+                     nameof(Sinav.KitapcikEslemeleri), nameof(Sinav.Ciktilar), nameof(Sinav.PuanKayitlari),
                  })
         {
             b.Navigation(gezinti).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -136,6 +139,21 @@ public class SinavOgrencisiYapilandirmasi : IEntityTypeConfiguration<SinavOgrenc
         b.Property(o => o.OgrenciNo).HasMaxLength(40).IsRequired();
         b.Property(o => o.AdSoyad).HasMaxLength(200).IsRequired();
         b.Property(o => o.Kitapcik).HasMaxLength(1);
+        b.Property(o => o.SoruPuanlari).JsonOlarak();
+    }
+}
+
+/// <summary>Açık uçlu sınavın taslak puanları; öğrenci numarasına bağlıdır (sınıf listesi değişse de korunur).</summary>
+public class SinavPuanKaydiYapilandirmasi : IEntityTypeConfiguration<SinavPuanKaydi>
+{
+    public void Configure(EntityTypeBuilder<SinavPuanKaydi> b)
+    {
+        b.ToTable("sinav_puan_kayitlari");
+        b.HasKey(k => new { k.SinavId, k.OgrenciNo });
+        b.Property(k => k.OgrenciNo).HasMaxLength(40);
+        b.Property(k => k.SoruPuanlari).JsonOlarak();
+        b.Ignore(k => k.Puan);
+        b.HasOne<Kullanici>().WithMany().HasForeignKey(k => k.KullaniciId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

@@ -650,6 +650,9 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Property<Guid>("SinavId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SoruPuanlari")
+                        .HasColumnType("jsonb");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SinavId");
@@ -712,6 +715,40 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                         .IsUnique();
 
                     b.ToTable("sinav_optik_kayitlari", (string)null);
+                });
+
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavPuanKaydi", b =>
+                {
+                    b.Property<Guid>("SinavId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OgrenciNo")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("Kaynak")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("KullaniciId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("SatirNo")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("SinavNotu")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("SoruPuanlari")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("SinavId", "OgrenciNo");
+
+                    b.HasIndex("KullaniciId");
+
+                    b.ToTable("sinav_puan_kayitlari", (string)null);
                 });
 
             modelBuilder.Entity("Sds.Domain.Dersler.Ders", b =>
@@ -915,6 +952,21 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Sds.Domain.Sinavlar.SinavPuanKaydi", b =>
+                {
+                    b.HasOne("Sds.Domain.Kullanicilar.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sds.Domain.Sinavlar.Sinav", null)
+                        .WithMany("PuanKayitlari")
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Sds.Domain.Dersler.Ders", b =>
                 {
                     b.Navigation("Egitmenler");
@@ -944,6 +996,8 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Navigation("Ogrenciler");
 
                     b.Navigation("OptikKayitlari");
+
+                    b.Navigation("PuanKayitlari");
                 });
 #pragma warning restore 612, 618
         }

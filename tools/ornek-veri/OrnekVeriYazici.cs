@@ -241,72 +241,88 @@ public static class OrnekVeriYazici
         s.Columns().AdjustToContents();
     });
 
+    /// <summary>
+    /// Açık uçlu puan listesi, gerçek sınıf listesi biçiminde (karar verildi): 1. satırda <c>OGRENCINO</c>, <c>ADSOYAD</c>,
+    /// <c>S1..Sn</c>, <c>SINAVNOTU</c>; numaralar sayı hücresi. Girmeyenlerin hücreleri boş, biri "GR" yazılı; bir satırda SINAVNOTU
+    /// bilerek 5 puan fazla (soru toplamıyla uyuşmazlık uyarısı için).
+    /// </summary>
     private static byte[] AcikUcluPuanlar(OrnekVeriSeti veri) => Kaydet(kitap =>
     {
-        var s = kitap.AddWorksheet("Final");
-        s.Cell(1, 1).SetValue("BIL101 Programlamaya Giriş · Final (açık uçlu) · soru başına 10 puan");
-        const int baslik = 3;
-        s.Cell(baslik, 1).SetValue("Sıra No");
-        s.Cell(baslik, 2).SetValue("Öğrenci No");
-        s.Cell(baslik, 3).SetValue("Adı");
-        s.Cell(baslik, 4).SetValue("Soyadı");
+        var s = kitap.AddWorksheet("Sayfa1");
+        s.Cell(1, 1).SetValue("OGRENCINO");
+        s.Cell(1, 2).SetValue("ADSOYAD");
         for (var q = 0; q < veri.AcikUcluSoruSayisi; q++)
         {
-            s.Cell(baslik, 5 + q).SetValue($"S{q + 1}");
+            s.Cell(1, 3 + q).SetValue($"S{q + 1}");
         }
 
-        var toplamSutunu = 5 + veri.AcikUcluSoruSayisi;
-        s.Cell(baslik, toplamSutunu).SetValue("Toplam");
-        s.Row(baslik).Style.Font.Bold = true;
+        var notSutunu = 3 + veri.AcikUcluSoruSayisi;
+        s.Cell(1, notSutunu).SetValue("SINAVNOTU");
+        s.Row(1).Style.Font.Bold = true;
 
-        for (var i = 0; i < veri.Ogrenciler.Count; i++)
+        var r = 1;
+        foreach (var o in veri.Ogrenciler.OrderBy(o => o.No, StringComparer.Ordinal))
         {
-            var o = veri.Ogrenciler[i];
-            var r = baslik + 1 + i;
-            s.Cell(r, 1).SetValue(i + 1);
-            s.Cell(r, 2).SetValue(o.No);
-            s.Cell(r, 3).SetValue(o.Ad);
-            s.Cell(r, 4).SetValue(o.Soyad);
+            r++;
+            NumaraYaz(s.Cell(r, 1), o.No);
+            s.Cell(r, 2).SetValue(o.AdSoyad.ToUpper(Turkce));
             if (veri.AcikUcluPuanlar[o.No] is not { } puanlar)
             {
+                if (o == veri.Girmeyenler[0])
+                {
+                    s.Cell(r, notSutunu).SetValue("GR");
+                }
+
                 continue;
             }
 
             for (var q = 0; q < puanlar.Length; q++)
             {
-                s.Cell(r, 5 + q).SetValue(puanlar[q]);
+                s.Cell(r, 3 + q).SetValue(puanlar[q]);
             }
 
-            var toplam = puanlar.Sum() + (o == veri.ToplamiHataliOgrenci ? 5 : 0);
-            s.Cell(r, toplamSutunu).SetValue(toplam);
+            s.Cell(r, notSutunu).SetValue(puanlar.Sum() + (o == veri.ToplamiHataliOgrenci ? 5 : 0));
         }
 
         s.Columns().AdjustToContents();
     });
 
+    /// <summary>Yalnız toplam puan (soru bazlı yok): OGRENCINO, ADSOYAD, SINAVNOTU; girmeyenler "G" ve boş.</summary>
     private static byte[] AcikUcluYalnizPuan(OrnekVeriSeti veri) => Kaydet(kitap =>
     {
-        var s = kitap.AddWorksheet("Final");
-        s.Cell(1, 1).SetValue("Öğrenci No");
-        s.Cell(1, 2).SetValue("Adı Soyadı");
-        s.Cell(1, 3).SetValue("PUAN");
-        for (var i = 0; i < veri.Ogrenciler.Count; i++)
+        var s = kitap.AddWorksheet("Sayfa1");
+        s.Cell(1, 1).SetValue("OGRENCINO");
+        s.Cell(1, 2).SetValue("ADSOYAD");
+        s.Cell(1, 3).SetValue("SINAVNOTU");
+        s.Row(1).Style.Font.Bold = true;
+        var r = 1;
+        foreach (var o in veri.Ogrenciler.OrderBy(o => o.No, StringComparer.Ordinal))
         {
-            var o = veri.Ogrenciler[i];
-            s.Cell(i + 2, 1).SetValue(o.No);
-            s.Cell(i + 2, 2).SetValue(o.AdSoyad);
+            r++;
+            NumaraYaz(s.Cell(r, 1), o.No);
+            s.Cell(r, 2).SetValue(o.AdSoyad.ToUpper(Turkce));
             if (veri.AcikUcluPuanlar[o.No] is { } puanlar)
             {
-                s.Cell(i + 2, 3).SetValue(puanlar.Sum());
+                s.Cell(r, 3).SetValue(puanlar.Sum());
             }
-            else
+            else if (o == veri.Girmeyenler[0])
             {
-                s.Cell(i + 2, 3).SetValue("G");
+                s.Cell(r, 3).SetValue("G");
             }
         }
 
         s.Columns().AdjustToContents();
     });
+
+    /// <summary>Gerçek listelerdeki gibi numara sayı hücresi; baştaki sıfırlı numaralar "000000000" biçimli.</summary>
+    private static void NumaraYaz(IXLCell hucre, string no)
+    {
+        hucre.SetValue(long.Parse(no, CultureInfo.InvariantCulture));
+        if (no.StartsWith('0'))
+        {
+            hucre.Style.NumberFormat.Format = new string('0', no.Length);
+        }
+    }
 
     private static byte[] Gano(OrnekVeriSeti veri) => Kaydet(kitap =>
     {
@@ -361,8 +377,8 @@ public static class OrnekVeriYazici
                       "Satır okunamadığı için bu öğrenci eşleştirmede \"girmedi\" görünür ve hatalı satır uyarısı alır.");
         sb.AppendLine("- `cevap-anahtari.txt`: A ve B anahtarları, B→A soru eşleştirmesi.");
         sb.AppendLine($"- `proje-notlari.xlsx`: OGRENCINO, ADSOYAD, SINAVNOTU ({veri.ProjeNotlari.Count} satır; son satır sınıf listesinde olmayan bir numara).");
-        sb.AppendLine($"- `acik-uclu-puanlar.xlsx`: S1..S{veri.AcikUcluSoruSayisi} (soru başına {veri.AcikUcluSoruPuani:0} puan) + Toplam; girmeyenlerin satırı boş.");
-        sb.AppendLine("- `acik-uclu-yalniz-puan.xlsx`: yalnızca PUAN sütunu (girmeyenler \"G\").");
+        sb.AppendLine($"- `acik-uclu-puanlar.xlsx`: gerçek liste biçiminde OGRENCINO, ADSOYAD, S1..S{veri.AcikUcluSoruSayisi} (soru başına {veri.AcikUcluSoruPuani:0} puan, yarım puanlar var), SINAVNOTU; girmeyenlerin hücreleri boş (biri \"GR\").");
+        sb.AppendLine("- `acik-uclu-yalniz-puan.xlsx`: OGRENCINO, ADSOYAD, SINAVNOTU (soru bazlı puan yok → çıktı analizi \"hesaplanamadı\"); girmeyenler boş ve \"G\".");
         sb.AppendLine("- `gano.xlsx`: OGRENCINO, GANO (1,60–3,90).");
         sb.AppendLine();
         sb.AppendLine("## Optik dosyasındaki özel durumlar");

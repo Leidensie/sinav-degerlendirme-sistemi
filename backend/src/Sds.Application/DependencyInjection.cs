@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<SinavServisi>();
         services.AddScoped<SinavDosyaServisi>();
         services.AddScoped<CevapAnahtariServisi>();
+        services.AddScoped<AcikUcluServisi>();
         services.AddScoped<EslestirmeServisi>();
         services.AddScoped<NotDuzenlemeServisi>();
         services.AddScoped<OgrenmeCiktisiServisi>();

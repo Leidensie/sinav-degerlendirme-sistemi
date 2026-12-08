@@ -271,19 +271,21 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
     }
 
     [Fact]
-    public async Task Ayni_turde_ikinci_sinav_acilamaz_acik_uclu_henuz_yok_taslak_silinince_ders_silinebilir()
+    public async Task Ayni_turde_ikinci_sinav_acilamaz_taslak_silinince_ders_silinebilir()
     {
         var dersId = await HazirlaAsync();
 
         var ikinci = await Istemci(_token).PostAsJsonAsync($"/api/dersler/{dersId}/sinavlar", new { tur = "Vize", format = "CoktanSecmeli" });
         ikinci.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await ikinci.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail.Should().StartWith("Bu derste Vize sınavı zaten var.");
+        var final = $"/api/dersler/{dersId}/sinavlar/Final";
         (await Istemci(_token).PostAsJsonAsync($"/api/dersler/{dersId}/sinavlar", new { tur = "Final", format = "AcikUclu" }))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            .StatusCode.Should().Be(HttpStatusCode.Created, "açık uçlu sınav Aşama 7'de açıldı");
 
         (await Istemci(_token).DeleteAsync($"/api/dersler/{dersId}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         await YukleAsync("optik", "optik.txt");
         (await Istemci(_token).DeleteAsync(_sinav)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Istemci(_token).DeleteAsync(final)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await Istemci(_token).GetAsync(_sinav)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await Istemci(_token).DeleteAsync($"/api/dersler/{dersId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }

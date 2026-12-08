@@ -289,7 +289,7 @@ public partial class Sinav
         TaslakOlmali();
         if (!EslestirmeTamam)
         {
-            throw new IsKuraliHatasi("Önce veri eşleştirme adımını tamamlayın.");
+            throw new IsKuraliHatasi(AcikUclu ? "Önce not yükleme adımını tamamlayın." : "Önce veri eşleştirme adımını tamamlayın.");
         }
     }
 }

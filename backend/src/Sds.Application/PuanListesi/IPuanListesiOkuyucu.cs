@@ -13,7 +13,8 @@ public interface IPuanListesiOkuyucu
 
 /// <param name="Puan">Okunan değer; soru sütunları varsa soru puanlarının toplamı. Boşsa öğrenci sınava girmemiştir.</param>
 /// <param name="SoruPuanlari">Soru sütunu yoksa boş liste; varsa soru sayısı uzunluğunda (boş hücre = <c>null</c>).</param>
-public record PuanSatiri(int SatirNo, string OgrenciNo, string AdSoyad, decimal? Puan, IReadOnlyList<decimal?> SoruPuanlari);
+/// <param name="DosyaDegeri">Değer sütunundaki (SINAVNOTU) değer; soru sütunları varken de dosyada yazan toplam.</param>
+public record PuanSatiri(int SatirNo, string OgrenciNo, string AdSoyad, decimal? Puan, IReadOnlyList<decimal?> SoruPuanlari, decimal? DosyaDegeri = null);
 
 /// <param name="No">1 tabanlı Excel sütun numarası.</param>
 public record SutunBilgisi(int No, string Baslik);

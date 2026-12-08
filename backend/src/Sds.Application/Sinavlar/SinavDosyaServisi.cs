@@ -1,6 +1,7 @@
 using Sds.Application.Ayarlar;
 using Sds.Application.Optik;
 using Sds.Application.Ortak;
+using Sds.Application.PuanListesi;
 using Sds.Application.SinifListesi;
 using Sds.Domain;
 using Sds.Domain.Dersler;
@@ -16,6 +17,7 @@ public class SinavDosyaServisi(
     ISinavDeposu sinavlar,
     IOptikParser optikParser,
     ISinifListesiOkuyucu sinifListesiOkuyucu,
+    IPuanListesiOkuyucu puanListesiOkuyucu,
     SistemAyarlari ayarlar,
     IBirimIs birimIs,
     TimeProvider saat)
@@ -69,12 +71,26 @@ public class SinavDosyaServisi(
         }
 
         var sira = sinav.SiradakiListeNo;
+        var uyarilar = sonuc.Uyarilar.ToList();
+        IReadOnlyList<PuanGirdisi> puanlar = [];
+        if (sinav.AcikUclu)
+        {
+            // Açık uçluda hocanın listesi puanları da taşır (OGRENCINO, ADSOYAD, [S1..Sn], SINAVNOTU); varsa 3. adıma yazılır.
+            (puanlar, var mesajlar) = await ListePuanlariAsync(bayt, sonuc.Ogrenciler.Select(o => o.OgrenciNo).ToHashSet(), ct);
+            uyarilar.AddRange(mesajlar);
+        }
+
         var dosya = new SinavDosyasi(
-            sinav.Id, DosyaTuru.SinifListesi, sira, dosyaAdi, bayt.Length, kullaniciId, saat.GetUtcNow(), sonuc.Hatalar, sonuc.Uyarilar);
+            sinav.Id, DosyaTuru.SinifListesi, sira, dosyaAdi, bayt.Length, kullaniciId, saat.GetUtcNow(), sonuc.Hatalar, uyarilar);
         sinav.SinifListesiEkle(
             dosya,
             sonuc.Ogrenciler.Select(o => new SinavListeOgrencisi(sinav.Id, sira, o.SatirNo, o.OgrenciNo, o.AdSoyad)),
             dosya.YuklemeTarihi);
+        if (puanlar.Count > 0)
+        {
+            var etkin = sinav.EtkinListe.Select(o => o.OgrenciNo).ToHashSet();
+            sinav.PuanlariYaz(puanlar.Where(p => etkin.Contains(p.OgrenciNo)).ToList(), PuanKaynagi.SinifListesi, kullaniciId, dosya.YuklemeTarihi);
+        }
         sinavlar.IcerikEkle(new SinavDosyaIcerigi(dosya.Id, bayt));
         await birimIs.KaydetAsync(ct);
         return await DtoAsync(sinav, ct);
@@ -95,6 +111,37 @@ public class SinavDosyaServisi(
         islem(sinav, saat.GetUtcNow());
         await birimIs.KaydetAsync(ct);
         return await DtoAsync(sinav, ct);
+    }
+
+    /// <summary>
+    /// Açık uçlu sınıf listesindeki puanlar. Puan sütunu yoksa ya da boşsa (gerçek OBİS listesindeki gibi SINAVNOTU boş) hiçbir şey yazılmaz,
+    /// bilgi mesajı döner: puanlar 3. adımda yüklenir. Puanı okunamayan satırlar mesaj olarak bildirilir.
+    /// </summary>
+    private async Task<(IReadOnlyList<PuanGirdisi> Puanlar, IReadOnlyList<DosyaMesaji> Mesajlar)> ListePuanlariAsync(
+        byte[] bayt, IReadOnlySet<string> listedekiler, CancellationToken ct)
+    {
+        var okuma = await puanListesiOkuyucu.OkuAsync(new MemoryStream(bayt), PuanListesiSecenekleri.SinavPuani, ct);
+        if (okuma.SutunSecimiGerekli)
+        {
+            return ([], [new DosyaMesaji(null, "Listede puan sütunu (SINAVNOTU ya da S1..Sn) bulunamadı; puanları 3. adımda yükleyin.")]);
+        }
+
+        var satirlar = okuma.Satirlar.Where(s => listedekiler.Contains(s.OgrenciNo)).ToList();
+        if (satirlar.All(s => s.Puan is null))
+        {
+            return ([], [new DosyaMesaji(null,
+                "Listedeki puan sütunu boş; puanları 3. adımda yükleyin (doldurulacak şablonu orada indirebilirsiniz).")]);
+        }
+
+        var girdiler = satirlar.Select(AcikUcluServisi.Girdi).ToList();
+        var mesajlar = new List<DosyaMesaji>
+        {
+            new(null, $"Listedeki puanlar alındı: {girdiler.Count(g => g.Puan.Girdi)} öğrencinin puanı var" +
+                      (okuma.SoruSayisi > 0 ? $", soru bazlı ({okuma.SoruSayisi} soru)." : "."))
+        };
+        mesajlar.AddRange(okuma.Hatalar.Select(h => h with { Mesaj = "Puan okunamadı: " + h.Mesaj }));
+        mesajlar.AddRange(okuma.Uyarilar);
+        return (girdiler, mesajlar);
     }
 
     internal static async Task<byte[]> OkuAsync(Stream icerik, CancellationToken ct)
