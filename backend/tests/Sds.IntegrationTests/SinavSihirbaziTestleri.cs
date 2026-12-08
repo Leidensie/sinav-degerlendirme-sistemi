@@ -320,7 +320,7 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
 
         dosyalar.GuncelOptikFormat.Should().Be(Sds.Domain.Optik.OptikFormatAyari.Varsayilan);
         await using var s2 = Fabrika.Services.CreateAsyncScope();
-        (await s2.ServiceProvider.GetRequiredService<SdsDbContext>().SistemAyarlari.CountAsync()).Should().Be(3); // optik format, sınav türü kodları, analiz eşikleri
+        (await s2.ServiceProvider.GetRequiredService<SdsDbContext>().SistemAyarlari.CountAsync()).Should().Be(4); // optik format, sınav türü kodları, analiz eşikleri, notlandırma yönetmeliği
     }
 
     [Fact]

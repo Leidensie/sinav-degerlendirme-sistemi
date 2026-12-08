@@ -3,6 +3,7 @@ using Sds.Application.Analiz;
 using Sds.Application.Auth;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
+using Sds.Application.DonemDegerlendirme;
 using Sds.Application.Eslestirme;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Puanlama;
@@ -32,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<NotDuzenlemeServisi>();
         services.AddScoped<OgrenmeCiktisiServisi>();
         services.AddScoped<SinavAnalizServisi>();
+        services.AddScoped<DonemDegerlendirmeServisi>();
         services.AddSingleton<IYapayZekaServisi, BosYapayZekaServisi>();
         return services;
     }

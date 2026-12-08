@@ -1,3 +1,4 @@
+using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.Kullanicilar;
 using Sds.Application.Ortak;
@@ -6,6 +7,7 @@ using Sds.Application.Raporlama;
 using Sds.Application.Sinavlar;
 using Sds.Domain;
 using Sds.Domain.Dersler;
+using Sds.Domain.Notlandirma;
 using Sds.Domain.Puanlama;
 using Sds.Domain.Sinavlar;
 
@@ -22,11 +24,12 @@ public class NotDuzenlemeServisi(
     IPuanListesiOkuyucu puanListesiOkuyucu,
     IRaporOlusturucu<NotTablosuRaporVerisi> notTablosuRaporu,
     IRaporOlusturucu<EkNotSablonuVerisi> ekNotSablonu,
+    SistemAyarlari ayarlar,
     IBirimIs birimIs,
     TimeProvider saat)
 {
     public async Task<NotDuzenlemeDto> GetirAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default) =>
-        Dto(await sinavlar.GetirVeyaHataAsync(dersId, tur, ct));
+        await DtoAsync(await sinavlar.GetirVeyaHataAsync(dersId, tur, ct), ct);
 
     public Task<NotDuzenlemeDto> KalemEkleAsync(Guid dersId, SinavTuru tur, Guid kullaniciId, KalemIstegi istek, CancellationToken ct = default) =>
         DegistirAsync(dersId, tur, (s, z) => s.EkNotKalemiEkle(istek.Ad, istek.Tur, istek.Agirlik, kullaniciId, z), ct);
@@ -138,19 +141,19 @@ public class NotDuzenlemeServisi(
             okuma.Satirlar.Count(s => s.Puan is null && tablodaki.ContainsKey(s.OgrenciNo)),
             okuma.Hatalar,
             okuma.Uyarilar,
-            Dto(sinav));
+            await DtoAsync(sinav, ct));
     }
 
     public async Task<RaporDosyasi> ExcelAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default)
     {
         var (ders, sinav) = await DersVeSinavAsync(dersId, tur, ct);
-        return notTablosuRaporu.Olustur(new NotTablosuRaporVerisi(ders.Kod, ders.Ad, DersSilmeKurali.SinavTuruAdi(tur), Dto(sinav)));
+        return notTablosuRaporu.Olustur(new NotTablosuRaporVerisi(ders.Kod, ders.Ad, DersSilmeKurali.SinavTuruAdi(tur), await DtoAsync(sinav, ct)));
     }
 
     public async Task<RaporDosyasi> SablonAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default)
     {
         var (ders, sinav) = await DersVeSinavAsync(dersId, tur, ct);
-        return ekNotSablonu.Olustur(new EkNotSablonuVerisi(ders.Kod, DersSilmeKurali.SinavTuruAdi(tur), Dto(sinav).Ogrenciler));
+        return ekNotSablonu.Olustur(new EkNotSablonuVerisi(ders.Kod, DersSilmeKurali.SinavTuruAdi(tur), (await DtoAsync(sinav, ct)).Ogrenciler));
     }
 
     private async Task<(Ders Ders, Sinav Sinav)> DersVeSinavAsync(Guid dersId, SinavTuru tur, CancellationToken ct)
@@ -170,10 +173,14 @@ public class NotDuzenlemeServisi(
         var sinav = await sinavlar.GetirVeyaHataAsync(dersId, tur, ct);
         islem(sinav, saat.GetUtcNow());
         await birimIs.KaydetAsync(ct);
-        return Dto(sinav);
+        return await DtoAsync(sinav, ct);
     }
 
-    private static NotDuzenlemeDto Dto(Sinav s)
+    /// <summary>Harf sütunu: tamamlanmış sınavda sınavın şeması (snapshot), taslakta yönetmeliğin güncel şeması.</summary>
+    private async Task<NotDuzenlemeDto> DtoAsync(Sinav s, CancellationToken ct) =>
+        Dto(s, s.HarfSemasi ?? (await ayarlar.NotlandirmaYonetmeligiAsync(ct)).HarfSemasi);
+
+    private static NotDuzenlemeDto Dto(Sinav s, HarfNotuSemasi sema)
     {
         var hazir = s.EslestirmeTamam;
         var kalemler = s.SiraliKalemler.Select(k =>
@@ -198,7 +205,8 @@ public class NotDuzenlemeServisi(
                 r.Girdi && r.HamDuzeltmesi is not null,
                 r.Girdi && r.DuzeltilmisDuzeltmesi is not null,
                 r.HamDegisti,
-                r.DuzeltilmisDegisti)).ToList()
+                r.DuzeltilmisDegisti,
+                r.Girdi ? HarfNotuKurali.Harf(sema, r.DuzeltilmisPuan, s.MaksPuan) : null)).ToList()
             : [];
 
         return new NotDuzenlemeDto(
@@ -211,6 +219,7 @@ public class NotDuzenlemeServisi(
             satirlar,
             hazir ? s.NotIstatistigi() : OzetIstatistik.Hesapla(0, []),
             hazir ? s.TablodaOlmayanNumaralar() : [],
-            hazir ? s.Ogrenciler.Count(o => o.Durum == OgrenciDurumu.GozArdi) : 0);
+            hazir ? s.Ogrenciler.Count(o => o.Durum == OgrenciDurumu.GozArdi) : 0,
+            sema);
     }
 }

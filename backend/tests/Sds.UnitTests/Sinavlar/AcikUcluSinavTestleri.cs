@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Sds.Domain.Notlandirma;
 using Sds.Domain;
 using Sds.Domain.Dersler;
 using Sds.Domain.OgrenmeCiktilari;
@@ -180,7 +181,7 @@ public class AcikUcluSinavTestleri
         var oc1 = Guid.NewGuid();
         var oc2 = Guid.NewGuid();
         _s.CiktilariKaydet([new SinavCiktisiGirdisi(oc1, "Birinci çıktı", [1, 2, 3]), new SinavCiktisiGirdisi(oc2, "İkinci çıktı", [3, 4, 5])], Zaman);
-        _s.Tamamla(AnalizKurallari.Varsayilan, Zaman);
+        _s.Tamamla(AnalizKurallari.Varsayilan, HarfNotuSemasi.Varsayilan, Zaman);
 
         var a = _s.AcikUcluAnaliz(AnalizKurallari.Varsayilan);
 

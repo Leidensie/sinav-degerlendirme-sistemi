@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Sds.Domain.Notlandirma;
 using Sds.Domain;
 using Sds.Domain.Dersler;
 using Sds.Domain.OgrenmeCiktilari;
@@ -80,7 +81,7 @@ public class CiktiBasarisiElleHesapTestleri
                 new SinavCiktisiGirdisi(Oc2, "Problem çözer", [3, 4, 5]),
             ],
             Zaman);
-        _s.Tamamla(AnalizKurallari.Varsayilan, Zaman);
+        _s.Tamamla(AnalizKurallari.Varsayilan, HarfNotuSemasi.Varsayilan, Zaman);
     }
 
     private SinavAnalizi Analiz() => _s.Analiz(_s.AnalizKurallari!);

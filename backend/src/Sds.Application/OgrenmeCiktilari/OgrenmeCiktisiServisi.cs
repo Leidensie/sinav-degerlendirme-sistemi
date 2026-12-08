@@ -82,11 +82,12 @@ public class OgrenmeCiktisiServisi(
         return Dto(ders, sinav);
     }
 
-    /// <summary>"Kaydet ve Analizi Gör": geçerli analiz eşikleri sınava kopyalanır, sınav tamamlanır.</summary>
+    /// <summary>"Kaydet ve Analizi Gör": geçerli analiz eşikleri ve harf notu şeması sınava kopyalanır, sınav tamamlanır.</summary>
     public async Task<OgrenmeCiktilariDto> TamamlaAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default)
     {
         var (ders, sinav) = await DersVeSinavAsync(dersId, tur, ct);
-        sinav.Tamamla(await ayarlar.AnalizKurallariAsync(ct), saat.GetUtcNow());
+        var yonetmelik = await ayarlar.NotlandirmaYonetmeligiAsync(ct);
+        sinav.Tamamla(await ayarlar.AnalizKurallariAsync(ct), yonetmelik.HarfSemasi, saat.GetUtcNow());
         await birimIs.KaydetAsync(ct);
         return Dto(ders, sinav);
     }

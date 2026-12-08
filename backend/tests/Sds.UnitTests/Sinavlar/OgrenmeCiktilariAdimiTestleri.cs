@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Sds.Domain.Notlandirma;
 using Sds.Domain;
 using Sds.Domain.Dersler;
 using Sds.Domain.OgrenmeCiktilari;
@@ -133,13 +134,15 @@ public class OgrenmeCiktilariAdimiTestleri
         NotDuzenlemeyeKadar();
         Esle();
 
-        var bos = () => _s.Tamamla(AnalizKurallari.Varsayilan, Zaman);
+        var bos = () => _s.Tamamla(AnalizKurallari.Varsayilan, HarfNotuSemasi.Varsayilan, Zaman);
         bos.Should().Throw<IsKuraliHatasi>().WithMessage("Analiz için en az bir öğrenme çıktısı eklemelisiniz.");
 
         _s.CiktilariKaydet([Cikti(Guid.NewGuid(), "A", 1)], Zaman);
-        _s.Tamamla(new AnalizKurallari(65, 55), Zaman.AddHours(1));
+        var sema = HarfNotuSemasi.Varsayilan with { Ad = "Özel", Surum = 3 };
+        _s.Tamamla(new AnalizKurallari(65, 55), sema, Zaman.AddHours(1));
 
         _s.Durum.Should().Be(SinavDurumu.Tamamlandi);
+        _s.HarfSemasi.Should().Be(sema, "harf şeması sınava snapshot olarak yazılır");
         _s.TamamlananAdim.Should().Be(5);
         _s.AnalizKurallari.Should().Be(new AnalizKurallari(65, 55));
         _s.TamamlanmaTarihi.Should().Be(Zaman.AddHours(1));
@@ -151,7 +154,7 @@ public class OgrenmeCiktilariAdimiTestleri
         NotDuzenlemeyeKadar();
         Esle();
         _s.CiktilariKaydet([Cikti(Guid.NewGuid(), "A", 1)], Zaman);
-        _s.Tamamla(AnalizKurallari.Varsayilan, Zaman);
+        _s.Tamamla(AnalizKurallari.Varsayilan, HarfNotuSemasi.Varsayilan, Zaman);
 
         var kilitli = () => _s.CiktilariKaydet([], Zaman);
         kilitli.Should().Throw<IsKuraliHatasi>().WithMessage("Tamamlanmış sınavda*");

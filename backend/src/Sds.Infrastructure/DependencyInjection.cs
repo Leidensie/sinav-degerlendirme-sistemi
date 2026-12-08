@@ -5,6 +5,7 @@ using Sds.Application.Analiz;
 using Sds.Application.Auth;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
+using Sds.Application.DonemDegerlendirme;
 using Sds.Application.Kullanicilar;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Optik;
@@ -46,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<ISinavDeposu>(sp => sp.GetRequiredService<SinavDeposu>());
         services.AddScoped<IDersSinavSorgusu>(sp => sp.GetRequiredService<SinavDeposu>());
         services.AddScoped<ISistemAyariDeposu, SistemAyariDeposu>();
+        services.AddScoped<IDonemDegerlendirmesiDeposu, DonemDegerlendirmesiDeposu>();
         services.AddScoped<IOgrenmeCiktisiDeposu, OgrenmeCiktisiDeposu>();
         services.AddScoped<IOgrenmeCiktisiKaynagi, SistemOgrenmeCiktisiKaynagi>();
         services.AddSingleton<ISifreHasher, SifreHasher>();
