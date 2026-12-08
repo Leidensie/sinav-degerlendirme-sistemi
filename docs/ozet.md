@@ -1,76 +1,123 @@
-# Aşama 7 özeti – Açık uçlu sınav sihirbazı ve analizi
+# Aşama 8 özeti – Dönem değerlendirme
 
-Branch: `asama-7-acik-uclu` → push edildi, **merge edilmedi**. (Önceki özet git geçmişinde: `git show e1c09f6:docs/ozet.md`.)
+Branch: `asama-8-donem-degerlendirme` (`asama-7-acik-uclu` üzerinden açıldı) → push edildi, **merge edilmedi**.
+⚠ **Aşama 7 henüz main'e merge edilmedi** (PR'ı da açılmadı). Merge sırası: önce Aşama 7, sonra Aşama 8.
+(Önceki özet git geçmişinde: `git show 5e15eda:docs/ozet.md`.)
 
 ## Kontrol sonuçları (yerel)
 | Kontrol | Sonuç |
 |---|---|
 | `dotnet build -c Release` | ✅ 0 uyarı, 0 hata |
-| `dotnet test` (birim) | ✅ 533/533 (önceki 511 + 22 yeni) |
-| `dotnet test` (entegrasyon, Testcontainers) | ✅ 51/51 (önceki 46 + 5 yeni; gerçek sınıf listesiyle olan dahil, dosya yoksa atlanır) |
+| `dotnet test` (birim) | ✅ 584/584 (önceki 533 + 51 yeni) |
+| `dotnet test` (entegrasyon, Testcontainers) | ✅ 54/54 (önceki 51 + 3 yeni) |
 | `npm run lint` | ✅ temiz |
-| `npm test` (Vitest) | ✅ 63/63 (önceki 60 + 3 yeni) |
-| `npm run build` | ✅ |
-| `./demo-veri-hazirla.sh` | ✅ BIL301 Vize (çoktan seçmeli) + Final (açık uçlu) tamamlandı; öncesinde veritabanı `../sds-yedekler/` altına yedeklendi |
-| Arayüz (headless tarayıcı) | ✅ 5 adım ve analiz sayfası konsol hatasız; gerçek listeyle geçici bir sınavda yükleme → soru sayısı → elle puan → şablon indirme denendi, sınav sonra silindi |
+| `npm test` (Vitest) | ✅ 70/70 (önceki 63 + 7 yeni) |
+| `npm run build` | ✅ (dönem sayfası ayrı parça, 26 kB) |
+| Migration (geliştirme veritabanı) | ✅ öncesinde yedek: `../sds-yedekler/sds-asama8-oncesi-*.dump`; tamamlanmış 2 sınava varsayılan şema yazıldı |
+| Arayüz (headless tarayıcı) | ✅ dönem sayfası, süzgeçler, GANO 2,60 → Geçti / 2,40 → Kaldı / silince Şartlı, analizlerde harf dağılımı, not tablosunda harf sütunu; masaüstü + mobil, konsol hatasız |
 
-## Kurallar (verdiğiniz kararlar)
-1. SINAVNOTU (ya da S sütunlarının hepsi) boş → **Girmedi** (−1). 0 → girdi, 0 aldı. "G", "GR", "GİRMEDİ", "-" de girmedi. Testli.
-2. S1..Sn varsa ham puan = soru toplamı (boş soru 0). SINAVNOTU toplamla uyuşmazsa satır numarasıyla uyarı verilir.
-   Soru puanı tam puanı ya da toplam maksimum puanı aşarsa satır numarasıyla hata verilir ve adım tamamlanmaz. 7,5 kabul edilir, ham puan `PuanYuvarlama` ile yuvarlanır.
-3. Yalnız SINAVNOTU varsa ham puan = SINAVNOTU. Çıktı analizinde "Soru bazlı puan olmadığı için hesaplanamadı" yazar, %0 gösterilmez (ekranda ve Excel'de).
-4. SINAVNOTU boşsa 3. adımda üç yol var: doldurulmuş şablon (sınıf listesiyle dolu: `OGRENCINO, ADSOYAD, S1..Sn, SINAVNOTU`), ayrı bir puan dosyası, tabloda elle.
-5. Puan dosyasında olup sınıf listesinde olmayan numara alınmaz; uyarı verilir ve satır numarasıyla listelenir.
-6. Kitapçık eşleştirmesi açık uçluda görünmez; analizde şık dağılımı yok.
-7. Harf notu sütunu ve harf notu dağılımı harf şemasına bağlı olduğu için **Aşama 8'e** bırakıldı; ILERLEME'ye not edildi, analizde yer tutucu var.
+## Kurallar
+1. **Ağırlıklı ortalama** = vize × %40 + etkin sınav × %60. Sonuç tam sayıya yuvarlanır (yarım yukarı), harf notu bu değere göre verilir. Girilmeyen sınav 0 sayılır, listede "–" görünür.
+2. **Etkin sınav** = final ile bütünlemeden yüksek olanı. Eşitlerse final sayılır. Final yoksa (Vize + Büt) bütünleme finalin yerine geçer.
+3. **Harf notu** varsayılan şemayla verilir: AA 90 · BA 85 · BB 80 · CB 70 · CC 60 · DC 50 · FF 0.
+4. **Durum**:
+   - Ortalama ≥ 60 ise **Geçti**, altındaysa **Kaldı**.
+   - **DC** alan öğrenci GANO yoksa **Şartlı** görünür. GANO ≥ 2,50 girilirse Geçti, altında girilirse Kaldı olur.
+   - Başarı oranı = Geçti / Giren. Şartlılar başarılı sayılmaz, ayrı gösterilir.
+5. **GANO**:
+   - Excel'den (`OGRENCINO`, `GANO`) ya da listede hücreden girilir; değer 0–4 aralığında olmalı.
+   - Boş bırakmak siler. Dönem listesinde olmayan numara alınmaz, raporlanır.
+6. **Snapshot**:
+   - Sınav tamamlanırken harf şeması sınava kopyalanır. Mevcut tamamlanmış sınavlara migration varsayılan şemayı yazdı.
+   - Dönem değerlendirmesi ilk açılınca tüm kurallar dönem kaydına kopyalanır. Yönetici kuralları değiştirse de rapor değişmez; uyarı çıkar ve onaylı **"Güncel kurallarla yeniden hesapla"** düğmesi görünür.
+   - Notlar kopyalanmaz, her açılışta sınavlardan okunur.
 
-**Kendi verdiğim karar:** Soru tam puanları varsayılan olarak eşit dağıtılıyor (maks / n), istenirse her soru için elle giriliyor (toplam maksimum puana eşit olmalı).
-Dinamik dağıtımda 33,333… gibi tam puanlarda hocanın 33,34 yazması kabul ediliyor (tam puanın 2 haneye yukarı yuvarlanmışı).
+**Sizin eklediğiniz iki kural:**
+- (a) Hiçbir sınava girmeyen öğrenci FF / Kaldı olur ama ayrıca **"Sınavlara girmedi"** diye işaretlenir ve süzülebilir. Giren sayılmaz; başarı oranına ve dağılımlara katılmaz. "Kaldı" süzgeci yalnız sınavlara girip kalanları gösterir.
+- (b) Öğrenci yalnızca bazı sınav listelerinde varsa raporun üstünde uyarı verilir. Satırında "Vize listesinde yok" rozeti çıkar ve **"Eksik liste"** süzgeciyle listelenir.
+  - Ana listeler: vize ve final (final yoksa bütünleme). Bütünleme listesinde olmamak normal sayılır, uyarı verilmez.
+
+**Kendi verdiğim kararlar** (GEREKSINIMLER'e işlendi, itirazınız varsa değiştiririm):
+- Harf süzgeci (grafikteki çubuk ya da düğme), grafikle tutarlı olsun diye yalnız sınavlara girenleri gösterir.
+- Taslak (tamamlanmamış) sınav dönem hesabına katılmaz; raporda "… sınavı tamamlanmadığı için katılmadı" uyarısı çıkar.
+- Not düzenleme tablosunun Harf sütunu:
+  - Taslak sınavda güncel şemayı kullanır, tamamlanınca şema donar.
+  - "Düzenlemeye Aç" ile açılıp yeniden tamamlanan sınava o anki şema yeniden kopyalanır (analiz eşikleriyle aynı davranış).
+- Dönem çıktı başarısı:
+  - Her öğrencide vize ve etkin sınavın çıktı başarısı 40/60 ağırlıkla birleştirilir.
+  - Çıktının olmadığı ya da hesaplanamadığı sınavın ağırlığı diğerine geçer.
+  - Sınıf değeri, bu öğrenci değerlerinin ortalamasıdır.
+- Dönem Excel'i (4 sayfa) CLAUDE.md'ye göre Aşama 9'da; "Excel İndir" düğmesi şimdilik pasif ve ipucunda bunu söylüyor.
+
+## Elle hesaplanmış örnek (birim testinde, belgeli)
+| Öğr. | Vize | Final | Büt | Etkin | Ağırlıklı | Harf | Durum |
+|---|---|---|---|---|---|---|---|
+| 1 | 50 | 70 | – | 70 | 20 + 42 = 62 | CC | Geçti |
+| 2 | 40 | 30 | 75 | 75 (büt) | 16 + 45 = 61 | CC | Geçti |
+| 3 | 80 | 55 | 40 | 55 (final) | 32 + 33 = 65 | CC | Geçti |
+| 4 | 63 | 89 | – | 89 | 78,6 → 79 | CB | Geçti |
+| 5 | 63 | 52 | – | 52 | 56,4 → 56 | DC | Şartlı (GANO 2,60 → Geçti, 2,40 → Kaldı) |
+| 6 | 90 | – | – | – | 36 | FF | Kaldı |
+| 7 | 95 | 92 | – | 92 | 93,2 → 93 | AA | Geçti |
+| 8 | – | – | – | – | 0 | FF | Kaldı, "Sınavlara girmedi" |
+
+- **Sınıf**: Giren 7, Geçti 5, Şartlı 1, Kaldı 1 (+1 girmedi). Başarı 5/7 = %71,43. Ağırlıklı ortalama 452/7 = 64,57.
+- Sistem tablodaki sonuçların hepsini birebir veriyor.
+- Not: tabloyu ilk yazarken 3. öğrencinin harfini yanlışlıkla CB yazmıştım (65, CB'nin alt sınırı 70'in altında kalıyor, doğrusu CC). Test bu hatayı yakaladı; düzeltilen tablo yukarıda.
+- Ayrıca elle hesaplanmış dönem çıktı örneği: (68 + 100 + 70) / 3 = %79,33. Entegrasyon testinde de API üzerinden aynı türde 6 öğrencilik örnek var.
 
 ## Yapılanlar (kısa)
-- **Sihirbaz**: Sınıf Listesi → Soru Sayısı → Not Yükleme → Not Düzenleme (ortak) → Öğrenme Çıktıları (ortak).
-  - Listede puan varsa 1. adımda otomatik alınıyor; soru sayısı S sütunlarından öneriliyor.
-  - Puanlar numaraya bağlı tutuluyor: liste ya da soru yapısı değişirse silinmiyor, yalnız adımın onayı düşüyor.
-- **Analiz (§9.2)**:
-  - Kartlar: Toplam, Ortalama, Başarı Oranı, Soru Sayısı.
-  - Öğrenci seçimi: ham/düzeltilmiş puan, soru puanları ve çıktı başarıları.
-  - Puan dağılımı, "Öğrenim Çıktıları ve Soru Eşleşmeleri", soru bazlı başarı halkaları.
-  - Yazdır, Excel İndir, Derse Geri Dön.
-- **Elle hesaplanmış örnek** (birim testinde, belgeli): 5 soru, tam puanlar 10/20/20/30/20, ÖÇ1 = S1–S3, ÖÇ2 = S3–S5. 3 soru bazlı öğrenci, 1 yalnız toplamlı (79,5 → 80), 1 girmedi.
-  - ÖÇ1: %50, ulaşan 2/3. ÖÇ2: 95/210 = %45,24, ulaşan 2/3. Ortalama 55, başarı %50. Sistem birebir aynı sonucu veriyor.
-- **Ortak bileşen değişikliği**: `CiktiBasarilari` iki sınav türünde ortak (başlık ve "hesaplanamadı" metni parametreli).
-- **Örnek veri**: Açık uçlu puan dosyaları gerçek liste biçimine çevrildi.
+- **Dönem Değerlendirme sayfası** (§9.4):
+  - Kartlar: Toplam, Ağırlıklı Ortalama, Başarı Oranı ("Başarılı · Şartlı · Başarısız"), Sınav Ağırlığı. Kural bilgisi ve uyarılar; Vize / Final kısayolları ve Yazdır.
+  - Grafikler: Sınav Ortalamaları Karşılaştırması, Dönem Başarı Özeti (halka ve sınav istatistikleri), Harf Notu Dağılımı (çubuğa tıklayınca süzer), Ağırlıklı Puan Dağılımı (ortalama aralığı vurgulu).
+  - Öğrenme Çıktıları (Dönem) tablosu.
+  - Tüm Öğrenci Listesi: Vize / Final / Büt / Etkin / Ağırlıklı / Harf / Durum / GANO. Harf ve durum süzgeçleri, arama, sıralama, hücrede GANO. **GANO Yükle** penceresi.
+- **Aşama 7'den devredenler**:
+  - Not düzenleme tablosuna ve Excel'ine **Harf Notu** sütunu eklendi.
+  - Açık uçlu analize öğrencinin harf notu ve **Harf Notu Dağılımı** eklendi; aynısı çoktan seçmeli analize de eklendi.
+  - İki analiz Excel'ine harf sütunu ve harf dağılımı eklendi.
+- **Ders sayfası**: "Dönem Değerlendirmesini Aç" artık sayfayı açıyor.
 
 ## Commit'ler
-1. `feat(acik-uclu)`: açık uçlu sınav sihirbazı ve analizi (backend: Domain, Application, API, migration, örnek veri, testler)
-2. `feat(acik-uclu)`: sihirbaz adımları ve analiz sayfası (frontend)
-3. `docs`: Aşama 7 – GEREKSİNİMLER kararları, ILERLEME, KURULUM, demo betiği ve bu özet
+1. `feat(donem)`: dönem değerlendirme, harf notu ve GANO (backend: Domain, Application, API, migration, Excel, testler)
+2. `feat(donem)`: dönem değerlendirme sayfası, harf notu sütunu ve dağılımı (frontend)
+3. `docs`: Aşama 8 kararları, ILERLEME ve bu özet
 
 ## Elle test listesi
-Sunucular arka planda açık: http://localhost:5173 (`hoca@selcuk.edu.tr` / `hoca10003*`).
-1. **Hazır örnek**: BIL301 → Final → Analiz.
-   - Kartlar: 110 öğrenci / 108 giren, ortalama 54,45.
-   - ÖÇ1 ve ÖÇ2 başarıları görünür. Öğrenci seçince soru puanları ve çıktı yüzdeleri gelir.
-   - Excel İndir'i deneyin.
-2. **Gerçek liste, boş SINAVNOTU**: MAT102 → Final → Açık Uçlu.
-   - `gercek-veri/Sinif_Listesi.xlsx`'i yükleyin: "Listedeki puan sütunu boş…" uyarısı çıkmalı, 17 öğrenci görünmeli.
-   - 2. adımda soru sayısını 5 yapın; "5 soru, maksimum 100 puan olarak tanımlandı" yazmalı.
-   - "Puanları eşit dağıt"ı kapatıp toplamı tutmayan tam puanlar girin: hata çıkmalı, ilerlenmemeli.
-3. **Şablon**: 3. adımda Şablon İndir.
-   - 17 öğrenciyle dolu ve `S1..S5`, `SINAVNOTU` sütunları olmalı.
-   - Bazı satırlara soru puanı (7,5 dahil), birine 0, birine "GR" yazıp, bir satırı boş bırakıp yükleyin. Girdi / girmedi sayıları kurallara uymalı.
-4. **Hatalar**: Bir soru puanını tam puandan büyük yazıp yükleyin.
-   - Satır kırmızı olmalı, "Satır N: S2 puanı (…) sorunun tam puanını (…) aşıyor" yazmalı.
-   - "Puanları Kaydet" pasif olmalı. Düzenle ile düzeltince açılmalı.
-5. **Listede olmayan numara**: Dosyaya sınıf listesinde olmayan bir numara ekleyip yükleyin. Uyarı çıkmalı, numara listelenmeli, o satır alınmamalı.
-6. **Elle giriş**: Bir öğrencide Düzenle → "Yalnız toplam" → 72,5 yazın. Ham puan 73 olmalı. Tüm alanları boşaltınca öğrenci "Girmedi" olmalı.
-7. **Yalnız toplam**: Yalnız SINAVNOTU dolu bir dosyayla devam edip çıktı ekleyin ve tamamlayın.
-   - Analizde "Soru bazlı puan olmadığı için öğrenme çıktısı başarısı hesaplanamadı" yazmalı, %0 görünmemeli.
-   - Excel'de de aynı metin olmalı.
-8. **Ortak adımlar**: 4. adımda Proje (%30) ve Bonus kalemi ekleyin; düzeltilmiş puanlar değişmeli. 5. adımda kitapçık eşleştirme paneli görünmemeli.
-9. **Çoktan seçmeli bozulmadı**: BIL301 Vize sihirbazı ve analizi eskisi gibi açılmalı.
+Sunucular arka planda açık: http://localhost:5173 (`hoca@selcuk.edu.tr` / `hoca10003*`). Durdurmak için `./demo-durdur.sh`.
+1. **Açılış**:
+   - BIL301 → Dönem Değerlendirme kartı açık olmalı → "Dönem Değerlendirmesini Aç".
+   - 110 öğrenci, 108 giren, "2 sınavlara girmedi" görünmeli. Başarı %47,2 (Başarılı 51 · Şartlı 18 · Başarısız 39), ağırlıklı ortalama 56,65 olmalı.
+2. **Hesap kontrolü**: Listeden bir öğrenciyi elle hesaplayın: vize × 0,4 + final × 0,6, sonra yuvarlayın. Örnek: 003301090 → 48 × 0,4 + 35 × 0,6 = 40,2 → 40, FF.
+3. **Harf süzgeci**:
+   - Harf Notu Dağılımı'nda DC çubuğuna tıklayın: liste 18 DC'liye süzülmeli, diğer çubuklar soluklaşmalı.
+   - "DC süzgecini kaldır" ile geri dönün.
+4. **GANO, tablodan** (kabul ölçütü 9):
+   - Bir DC'linin GANO hücresine `2,60` yazıp Enter'a basın: durum "Geçti (GANO)" olmalı.
+   - `2,40` yazınca "Kaldı (GANO)", silince yeniden "Şartlı" olmalı.
+   - `4,5` yazınca hata mesajı çıkmalı.
+5. **GANO, Excel'den**:
+   - "GANO Yükle" → `tools/ornek-veri/cikti/gano.xlsx`. 110 öğrencinin yazıldığı söylenmeli ve Şartlı sayısı 0'a düşmeli.
+   - Sonra hücrelerden birkaçını silerek eski haline döndürebilirsiniz.
+6. **Sınavlara girmedi**: Durum süzgecinde "Sınavlara girmedi (2)" seçilince yalnız bu iki öğrenci görünmeli (FF, gri rozet); "Kaldı" süzgecinde görünmemeli.
+7. **Eksik liste**:
+   - Yeni bir derste Vize ve Final'i açık uçlu girin; finalin listesine vizede olmayan bir öğrenci ekleyin.
+   - Raporun üstünde "1 öğrenci yalnızca bazı sınav listelerinde var" uyarısı ve satırda "Vize listesinde yok" rozeti çıkmalı. "Eksik liste" süzgeci onu göstermeli.
+8. **Bütünleme**:
+   - Aynı derse bütünleme girin; finalden yüksek alan öğrencinin Etkin Sınav sütunu "(Büt)" olmalı, ağırlıklı ortalama ona göre değişmeli.
+   - Bütünlemeyi taslak bırakırsanız "Bütünleme sınavı tamamlanmadığı için … katılmadı" uyarısı çıkmalı.
+9. **Snapshot** (kabul ölçütü 6). Yönetmelik sayfası Aşama 10'da olduğu için ayar elle değiştirilir:
+   - `docker compose exec db psql -U sds -d sds -c "UPDATE sistem_ayarlari SET \"DegerJson\" = jsonb_set(jsonb_set(\"DegerJson\"::jsonb,'{vizeAgirligi}','30'),'{finalAgirligi}','70')::text WHERE \"Anahtar\"='NotlandirmaYonetmeligi'"`
+   - Dönem raporunu yenileyin: sonuçlar **değişmemeli**; "Yönetici notlandırma kurallarını değiştirmiş" uyarısı çıkmalı.
+   - "Güncel kurallarla yeniden hesapla" → onay: ağırlık kartı "Vize %30 · Final %70" olmalı, ortalamalar değişmeli.
+   - Geri almak için aynı komutu 40/60 ile çalıştırıp yeniden hesaplayın.
+10. **Harf sütunu ve dağılımı**:
+    - BIL301 Final → Sınavı Düzenle → 4. adım: "Harf Notu" sütunu olmalı, girmeyenlerde "–".
+    - Final ve Vize analizlerinde öğrencinin harf notu ve "Harf Notu Dağılımı" kartı (Şema: Varsayılan, sürüm 1) olmalı. Excel'lerde de harf sütunu olmalı.
+11. **Mobil**: Dönem sayfası dar ekranda yatay taşmamalı; öğrenci tablosu kendi içinde kaymalı.
+12. **Yazdır**: Süzgeçler ve düğmeler gizlenmeli, tablo tam çıkmalı.
 
 ## Bilinen eksikler
-- Harf notu (tablo sütunu, analizdeki öğrenci harf notu ve dağılımı) Aşama 8'de.
-- 4. adımda elle değiştirilen ham puan soru puanlarını değiştirmez; çıktı başarısı soru puanlarından hesaplanır (çoktan seçmelideki optikle aynı yaklaşım).
-- Kısmen boş soru puanları 0 sayılıyor; ayrıca uyarı verilmiyor.
+- Dönem Excel'i (4 sayfa) Aşama 9'da.
+- Yönetmelik düzenleme sayfası ve birden fazla şema Aşama 10'da; geçme eşiği şimdilik iki yerde tutuluyor (`AnalizKurallari` ve yönetmelik), Aşama 10'da birleşecek.
+- GANO değişiklik geçmişi tutulmuyor; yalnızca son değer, giren kişi ve tarih saklanıyor.
