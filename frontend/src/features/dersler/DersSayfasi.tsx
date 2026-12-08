@@ -169,6 +169,7 @@ function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, analiz, sil }: KartProp
 
 function DonemDegerlendirmeKarti({ ders }: { ders: DersDetay }) {
   const acik = ders.donemDegerlendirmeAcik
+  const navigate = useNavigate()
   return (
     <Card className={`flex flex-col ${acik ? '' : 'bg-gray-50'}`}>
       <div className="flex items-start justify-between">
@@ -180,7 +181,13 @@ function DonemDegerlendirmeKarti({ ders }: { ders: DersDetay }) {
       <p className="mt-2 flex-1 text-sm text-gray-500">
         {acik ? 'Ağırlıklı ortalama, harf notları ve dönem raporu.' : ders.donemDegerlendirmeAciklamasi}
       </p>
-      <Button varyant="ikincil" className="mt-4" disabled={!acik} title={ders.donemDegerlendirmeAciklamasi ?? undefined}>
+      <Button
+        varyant="ikincil"
+        className="mt-4"
+        disabled={!acik}
+        title={ders.donemDegerlendirmeAciklamasi ?? undefined}
+        onClick={() => navigate(`/dersler/${ders.id}/donem-degerlendirme`)}
+      >
         Dönem Değerlendirmesini Aç
       </Button>
     </Card>

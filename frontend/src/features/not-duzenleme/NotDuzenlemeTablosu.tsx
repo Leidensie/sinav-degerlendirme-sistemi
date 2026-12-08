@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * Not düzenleme tablosu (GEREKSINIMLER §7.4): seçim, Öğrenci No, Ad Soyad, Ham Puan, her ek not kalemi ayrı sütun,
- * Düzeltilmiş Puan. Sıralanabilir ve aranabilir; kalem değerleri hücrede düzenlenir. Çoktan seçmeli ve açık uçlu sınavda ortaktır.
+ * Düzeltilmiş Puan, Harf Notu (yönetmeliğin harf şeması). Sıralanabilir ve aranabilir; kalem değerleri hücrede düzenlenir. Çoktan seçmeli ve açık uçlu sınavda ortaktır.
  */
 export function NotDuzenlemeTablosu({ veri, secili, setSecili, degerKaydet, duzelt, kalemDuzenle, islemde }: Props) {
   const [arama, setArama] = useState('')
@@ -105,13 +105,16 @@ export function NotDuzenlemeTablosu({ veri, secili, setSecili, degerKaydet, duze
                 </th>
               ))}
               {baslik('duzeltilmis', 'Düzeltilmiş Puan', 'text-right')}
+              <th className="px-2 py-2 text-center font-medium" title={`Harf notu şeması: ${veri.harfSemasi.ad} (sürüm ${veri.harfSemasi.surum})`}>
+                Harf Notu
+              </th>
               <th className="px-2 py-2" />
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {gorunen.length === 0 && (
               <tr>
-                <td colSpan={veri.kalemler.length + 6} className="px-3 py-6 text-center text-gray-500">
+                <td colSpan={veri.kalemler.length + 7} className="px-3 py-6 text-center text-gray-500">
                   Gösterilecek öğrenci yok.
                 </td>
               </tr>
@@ -162,6 +165,7 @@ export function NotDuzenlemeTablosu({ veri, secili, setSecili, degerKaydet, duze
                       '–'
                     )}
                   </td>
+                  <td className="px-2 py-1 text-center font-medium">{s.harf ?? '–'}</td>
                   <td className="px-2 py-1 text-right">
                     <Button
                       varyant="hayalet"

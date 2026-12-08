@@ -10,7 +10,7 @@ const kalem = (id: string, tur: EkNotKalemi['tur'], agirlik: number | null): EkN
 const satir = (ogrenciNo: string, adSoyad: string, duzeltilmisPuan: number, proje: number | null = null): NotSatiri => ({
   id: ogrenciNo, ogrenciNo, adSoyad, durum: 'Girdi', girdi: true, elleGirdi: false, kitapcik: 'A', hesaplananHam: duzeltilmisPuan, hamPuan: duzeltilmisPuan,
   kalemler: { p: proje }, hesaplananDuzeltilmis: duzeltilmisPuan, duzeltilmisPuan,
-  hamElle: false, duzeltilmisElle: false, hamDegisti: false, duzeltilmisDegisti: false,
+  hamElle: false, duzeltilmisElle: false, hamDegisti: false, duzeltilmisDegisti: false, harf: null,
 })
 
 describe('kalem başlığı', () => {

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Card } from '@/components/ui/Card'
 import { Uyari } from '@/components/ui/Uyari'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
+import type { HarfNotuSemasi, HarfSayisi } from '@/features/not-duzenleme/types'
 import { SIKLAR, sayiYaz, siklariBirlestir } from './analizYardimcilari'
+import { HarfDagilimiGrafigi } from './Grafikler'
 import type { CiktiAnalizi, SinavAnalizi } from './types'
 
 type CiktiProps = {
@@ -212,6 +214,7 @@ export function OgrenciIncelemesi({ a }: { a: SinavAnalizi }) {
             <Bilgi etiket="Kitapçık" deger={o.kitapcik ?? '–'} />
             <Bilgi etiket="Ham puan" deger={sayiYaz(o.hamPuan)} />
             <Bilgi etiket="Düzeltilmiş puan" deger={sayiYaz(o.duzeltilmisPuan)} />
+            <Bilgi etiket="Harf notu" deger={o.harf} />
             <Bilgi etiket="Doğru sayısı" deger={o.cevaplar ? `${o.cevaplar.filter((c) => c.dogru).length} / ${o.cevaplar.length}` : '–'} />
           </div>
           {o.cevaplar === null ? (
@@ -272,5 +275,20 @@ function Bilgi({ etiket, deger }: { etiket: string; deger: string }) {
       <p className="text-xs text-gray-500">{etiket}</p>
       <p className="font-semibold tabular-nums">{deger}</p>
     </div>
+  )
+}
+
+/** Sınav analizindeki Harf Notu Dağılımı kartı; şema sınav tamamlanırken kopyalanan snapshot'tır. */
+export function HarfDagilimiKarti({ dagilim, sema }: { dagilim: HarfSayisi[]; sema: HarfNotuSemasi }) {
+  return (
+    <Card className="space-y-2 break-inside-avoid">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h2 className="mr-auto text-base font-semibold">Harf Notu Dağılımı</h2>
+        <span className="text-xs text-gray-500" title={sema.araliklar.map((a) => `${a.harf} ≥ ${a.altSinir}`).join(', ')}>
+          Şema: {sema.ad} (sürüm {sema.surum})
+        </span>
+      </div>
+      <HarfDagilimiGrafigi dagilim={dagilim} />
+    </Card>
   )
 }
