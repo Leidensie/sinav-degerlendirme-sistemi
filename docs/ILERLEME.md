@@ -12,7 +12,8 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 5. Puanlama + Not düzenleme | ✅ Tamamlandı |
 | 6. Öğrenme çıktıları + analiz raporu | ✅ Tamamlandı |
 | Ara iş: gerçek veri uyarlaması | ✅ Tamamlandı (PR #8) |
-| 7–11 | — |
+| 7. Açık uçlu sihirbaz + analiz | 🔄 Branch push edildi, merge bekliyor |
+| 8–11 | — |
 
 ---
 
@@ -415,3 +416,43 @@ Hocanın verdiği gerçek optik çıktısı ve sınıf listesi `gercek-veri/` al
 
 ### Sonraki adım
 Aşama 7 – Açık uçlu sihirbaz ve açık uçlu analiz.
+
+---
+
+## Aşama 7 – Açık uçlu sihirbaz ve analiz (`asama-7-acik-uclu`)
+
+🔄 Branch push edildi; merge kullanıcının onayını bekliyor.
+
+### Yapılanlar
+- **Domain**:
+  - `Puanlama/AcikUcluPuanKurali`: boş/0/girmedi ayrımı, soru toplamı, tam puan ve maksimum denetimi (satır numarasıyla), SINAVNOTU uyuşmazlık uyarısı.
+  - `Sinav.AcikUclu`:
+    - 2. adım `SoruYapisiniKaydet`: soru tam puanları tek kitapçıklı (A) anahtar yapısında, cevapsız; çıktı matrisi ve puan toplamları ortak kodla çalışır.
+    - 3. adım: numaraya bağlı taslak puanlar `SinavPuanKaydi` (`PuanlariYaz`, `NotYuklemeTablosu`, `PuanlariTamamla`). `SinavOgrencisi.SoruPuanlari` eklendi.
+    - `AcikUcluAnaliz`: kartlar, puan dağılımı, soru ortalamaları, çıktı başarısı. Soru bazlı puan yoksa çıktı başarısı boş ("hesaplanamadı").
+  - Biçim korumaları: optik, cevap anahtarı, eşleştirme ve çoktan seçmeli analiz açık uçluda reddedilir; tersi de.
+  - Adım durumları ortak: açık uçluda 1 = liste, 2 = `AnahtarTamam`, 3 = `EslestirmeTamam`.
+- **Application/API** (`AcikUcluController`, `api/.../acik-uclu/...`):
+  - Uçlar: soru yapısı; puan tablosu; puan dosyası yükleme (sütun seçimi, listede olmayan numaralar raporlanır); elle giriş; tamamla; sıfırla.
+  - Şablon (`OGRENCINO, ADSOYAD, S1..Sn, SINAVNOTU`, sınıf listesiyle dolu); açık uçlu analiz ve Excel'i.
+  - Açık uçlu sınıf listesindeki puanlar 1. adımda otomatik alınır; boşsa bilgi mesajı verilir.
+  - Migration `AcikUcluSinav`.
+- **Frontend** (`features/acik-uclu`):
+  - Sınıf Listesi, Soru Sayısı ve Not Yükleme adımları. Not Yükleme'de şablon, dosya, tabloda elle (soru bazlı ya da toplam) giriş, satır hata/uyarıları.
+  - Not Düzenleme ve Öğrenme Çıktıları ortak bileşen; kitapçık paneli açık uçluda gizli.
+  - Analiz sayfası biçime göre açılır (`AcikUcluAnaliz`): kartlar, öğrenci seçimi, puan dağılımı, "Öğrenim Çıktıları ve Soru Eşleşmeleri", soru bazlı başarı, Yazdır, Excel. Şık dağılımı yok.
+  - `CiktiBasarilari` iki biçimde ortak.
+- **Örnek veri**: `acik-uclu-puanlar.xlsx` (S1..S10 + SINAVNOTU, girmeyenler boş/GR) ve `acik-uclu-yalniz-puan.xlsx` gerçek liste biçiminde. Demo betiği BIL301 Final'i (açık uçlu) de tamamlıyor.
+- **Testler**:
+  - Birim 511 → 533: elle hesaplanmış örnek (5 soru, 2 çıktı, yalnız toplamlı ve girmeyen öğrenci), boş/0/G/GR/GİRMEDİ/- okuma testleri.
+  - Entegrasyon 46 → 51: uçtan uca, puanlı listeden, yalnız toplam, listede olmayan numara/tam puan aşımı/elle düzeltme, gerçek sınıf listesiyle (yoksa atlanır).
+  - Vitest 60 → 63.
+  - Arayüz headless tarayıcıyla denendi; gerçek liste geçici bir sınavda, sonra silindi.
+
+### Bilinen eksikler / notlar
+- **Harf notu (Aşama 8'e devredildi)**: not düzenleme tablosundaki Harf Notu sütunu ile açık uçlu analizdeki öğrenci harf notu ve Harf Notu Dağılımı, notlandırma yönetmeliğinin harf şemasına bağlı. Analizde yer tutucu var.
+- Elle girilen ham/düzeltilmiş puan (4. adım) soru puanlarını değiştirmez; çıktı başarısı soru puanlarından hesaplanır (çoktan seçmelideki optik cevaplarla aynı yaklaşım).
+- Soru puanı kısmen boşsa boş sorular 0 sayılır; ayrıca uyarı verilmez.
+
+### Sonraki adım
+Aşama 8 – Dönem değerlendirme (ağırlıklı ortalama, bütünleme, harf notu, Geçti/Şartlı/Kaldı, GANO).
