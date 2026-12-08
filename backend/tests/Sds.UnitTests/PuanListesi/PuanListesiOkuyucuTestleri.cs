@@ -247,4 +247,39 @@ public class PuanListesiOkuyucuTestleri
 
         sonuc.Hatalar.Should().ContainSingle().Which.Mesaj.Should().Contain(".xlsx");
     }
+
+    /// <summary>Açık uçlu kuralı (karar verildi): boş ya da G/GR/GİRMEDİ/- girmedi, 0 girmiş ve 0 almış.</summary>
+    [Fact]
+    public async Task Gercek_liste_bicimi_bos_ve_girmedi_isaretleri_bos_sifir_puandir()
+    {
+        var sonuc = await Oku(PuanListesiSecenekleri.SinavPuani,
+            ["OGRENCINO", "ADSOYAD", "SINAVNOTU"],
+            [233301001d, "A", null],
+            [233301002d, "B", 0],
+            [233301003d, "C", "G"],
+            [233301004d, "D", "GR"],
+            [233301005d, "E", "GİRMEDİ"],
+            [233301006d, "F", "-"],
+            [233301007d, "G", "72,5"]);
+
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.BaslikSatiri.Should().Be(1);
+        sonuc.Satirlar.Select(s => s.OgrenciNo).Should().StartWith(["233301001", "233301002"]);
+        sonuc.Satirlar.Select(s => s.Puan).Should().Equal(null, 0m, null, null, null, null, 72.5m);
+        sonuc.Satirlar.Select(s => s.DosyaDegeri).Should().Equal(null, 0m, null, null, null, null, 72.5m);
+    }
+
+    [Fact]
+    public async Task Soru_sutunlarinin_hepsi_bos_ve_isaretliyse_puan_bostur_dosya_degeri_ayri_tasinir()
+    {
+        var sonuc = await Oku(PuanListesiSecenekleri.SinavPuani,
+            ["OGRENCINO", "ADSOYAD", "S1", "S2", "SINAVNOTU"],
+            [233301001d, "A", null, "G", null],
+            [233301002d, "B", 0, 0, null],
+            [233301003d, "C", 7.5, 2, 12]);
+
+        sonuc.Satirlar.Select(s => s.Puan).Should().Equal(null, 0m, 9.5m);
+        sonuc.Satirlar[2].DosyaDegeri.Should().Be(12m);
+        sonuc.Uyarilar.Should().ContainSingle(u => u.Satir == 4);
+    }
 }

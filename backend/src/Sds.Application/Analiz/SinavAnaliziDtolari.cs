@@ -75,3 +75,38 @@ public record SinavAnaliziDto(
     IReadOnlyList<OgrenciAnaliziDto> Ogrenciler);
 
 public record SinavAnalizRaporVerisi(SinavAnaliziDto Analiz);
+
+/// <summary>Açık uçlu soru analizi: sorudan alınan ortalama puan ve tam puana oranı.</summary>
+/// <param name="Ortalama">Soru bazlı puanı olan öğrencilerin ortalaması; kimse yoksa boş.</param>
+/// <param name="Ciktilar">Sorunun bağlı olduğu çıktıların kodları.</param>
+public record AcikSoruAnaliziDto(int SoruNo, decimal TamPuan, int OgrenciSayisi, decimal? Ortalama, decimal? BasariYuzdesi, IReadOnlyList<string> Ciktilar);
+
+/// <param name="SoruPuanlari">Soru bazlı puanlar (soru sırasıyla); yalnız toplam puan verildiyse boş.</param>
+public record AcikOgrenciAnaliziDto(
+    string OgrenciNo,
+    string AdSoyad,
+    bool ElleGirdi,
+    decimal HamPuan,
+    decimal DuzeltilmisPuan,
+    IReadOnlyList<decimal>? SoruPuanlari,
+    IReadOnlyDictionary<Guid, decimal?> CiktiBasarilari);
+
+/// <summary>Açık Uçlu Sınav Analizi (GEREKSINIMLER §9.2). Şık dağılımı ve kitapçık yoktur.</summary>
+/// <param name="SoruBazliPuanYok">Kimsenin soru bazlı puanı yok: çıktı başarısı hesaplanamadı (%0 değil).</param>
+/// <param name="SoruPuansizGirenSayisi">Yalnız toplam puanı olan (ya da elle puan girilen) ve soru/çıktı analizine katılmayan öğrenci sayısı.</param>
+public record AcikUcluAnaliziDto(
+    SinavDto Sinav,
+    GenelBilgiDto Genel,
+    AnalizKurallari Kurallar,
+    OzetIstatistik Ozet,
+    decimal? BasariOrani,
+    int BasariliSayisi,
+    IReadOnlyList<int> PuanDagilimi,
+    int SoruBazliOgrenciSayisi,
+    int SoruPuansizGirenSayisi,
+    bool SoruBazliPuanYok,
+    IReadOnlyList<AcikSoruAnaliziDto> Sorular,
+    IReadOnlyList<CiktiAnaliziDto> Ciktilar,
+    IReadOnlyList<AcikOgrenciAnaliziDto> Ogrenciler);
+
+public record AcikUcluAnalizRaporVerisi(AcikUcluAnaliziDto Analiz);

@@ -20,8 +20,8 @@ dotnet run -- uret --tohum 7 --cikti /tmp/veri
 | `optik-hatali-satir.txt` | `optik.txt` ile aynı (UTF-8), yalnızca bir öğrencinin satırı kesik: eşleştirmede "hatalı satır" uyarısını denemek için |
 | `cevap-anahtari.txt` | A ve B anahtarları (yapıştırmaya hazır) ve B→A soru eşleştirmesi |
 | `proje-notlari.xlsx` | `OGRENCINO`, `ADSOYAD`, `SINAVNOTU`; 1 satır sınıf listesinde yok |
-| `acik-uclu-puanlar.xlsx` | S1..S10 + Toplam; 1 satırda toplam bilerek yanlış |
-| `acik-uclu-yalniz-puan.xlsx` | Yalnızca `PUAN` sütunu, girmeyenler "G" |
+| `acik-uclu-puanlar.xlsx` | Açık uçlu puanlar, gerçek liste biçiminde: `OGRENCINO`, `ADSOYAD`, `S1..S10`, `SINAVNOTU`; girmeyenler boş (biri `GR`), 1 satırda SINAVNOTU bilerek 5 fazla |
+| `acik-uclu-yalniz-puan.xlsx` | Yalnız toplam: `OGRENCINO`, `ADSOYAD`, `SINAVNOTU`; girmeyenler boş ve `G` |
 | `gano.xlsx` | `OGRENCINO`, `GANO` |
 | `OZET.md` | Özel durumların satır numaraları ve beklenen eşleştirme sonucu |
 

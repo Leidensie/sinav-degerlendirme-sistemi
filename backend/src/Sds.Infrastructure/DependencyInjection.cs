@@ -57,6 +57,8 @@ public static class DependencyInjection
         services.AddSingleton<IRaporOlusturucu<NotTablosuRaporVerisi>, NotTablosuRaporu>();
         services.AddSingleton<IRaporOlusturucu<EkNotSablonuVerisi>, EkNotSablonu>();
         services.AddSingleton<IRaporOlusturucu<SinavAnalizRaporVerisi>, SinavAnalizRaporu>();
+        services.AddSingleton<IRaporOlusturucu<AcikUcluAnalizRaporVerisi>, AcikUcluAnalizRaporu>();
+        services.AddSingleton<IRaporOlusturucu<PuanSablonuVerisi>, PuanSablonu>();
 
         return services;
     }

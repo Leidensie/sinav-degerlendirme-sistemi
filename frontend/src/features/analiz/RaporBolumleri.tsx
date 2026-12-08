@@ -3,22 +3,38 @@ import { Card } from '@/components/ui/Card'
 import { Uyari } from '@/components/ui/Uyari'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
 import { SIKLAR, sayiYaz, siklariBirlestir } from './analizYardimcilari'
-import type { SinavAnalizi } from './types'
+import type { CiktiAnalizi, SinavAnalizi } from './types'
+
+type CiktiProps = {
+  ciktilar: CiktiAnalizi[]
+  ciktiEsigi: number
+  /** Açık uçlu: hiç soru bazlı puan yok, çıktı başarısı hesaplanamadı (%0 gösterilmez). */
+  soruBazliPuanYok?: boolean
+  baslik?: string
+  soruNotu?: string
+}
 
 /**
  * Öğrenme çıktıları başarısı (GEREKSINIMLER §7.6): her çıktı için sınıf ortalaması ve eşiğe ulaşan öğrenci oranı birlikte.
- * Soru bağlanmamış çıktıda değer hesaplanamaz; %0 gösterilmez.
+ * Soru bağlanmamış çıktıda ya da soru bazlı puan yokken değer hesaplanamaz; %0 gösterilmez. İki sınav türünde ortak.
  */
-export function CiktiBasarilari({ a }: { a: SinavAnalizi }) {
+export function CiktiBasarilari({
+  ciktilar,
+  ciktiEsigi,
+  soruBazliPuanYok = false,
+  baslik = 'Öğrenme Çıktıları Başarısı',
+  soruNotu = 'Sorular A kitapçığı numarasıyladır.',
+}: CiktiProps) {
   return (
     <Card className="space-y-4 break-inside-avoid">
       <div>
-        <h2 className="text-base font-semibold">Öğrenme Çıktıları Başarısı</h2>
+        <h2 className="text-base font-semibold">{baslik}</h2>
         <p className="mt-1 text-xs text-gray-500">
           Öğrenci çıktı başarısı = çıktının sorularından aldığı puan / bu soruların toplam puanı. Ortalama: sınava girenlerin ortalaması. Ulaşan:
-          başarısı %{sayiYaz(a.kurallar.ciktiEsigi)} ve üzerinde olanlar. Sorular A kitapçığı numarasıyladır.
+          başarısı %{sayiYaz(ciktiEsigi)} ve üzerinde olanlar. {soruNotu}
         </p>
       </div>
+      {soruBazliPuanYok && <Uyari>Soru bazlı puan olmadığı için öğrenme çıktısı başarısı hesaplanamadı.</Uyari>}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
@@ -31,7 +47,7 @@ export function CiktiBasarilari({ a }: { a: SinavAnalizi }) {
             </tr>
           </thead>
           <tbody>
-            {a.ciktilar.map((c) => (
+            {ciktilar.map((c) => (
               <tr key={c.id} className="border-b border-gray-100 align-top">
                 <td className="py-2 pr-3">
                   <span className="font-semibold">{c.kod}</span> <span className="text-gray-700">{c.aciklama}</span>
@@ -40,7 +56,9 @@ export function CiktiBasarilari({ a }: { a: SinavAnalizi }) {
                 <td className="py-2 pr-3 text-right tabular-nums">{sayiYaz(c.toplamPuan)}</td>
                 {c.ortalama === null ? (
                   <td colSpan={2} className="py-2 text-gray-500">
-                    Soru bağlanmadığı için öğrenme çıktısı başarısı hesaplanamadı.
+                    {soruBazliPuanYok && c.sorular.length > 0
+                      ? 'Soru bazlı puan olmadığı için hesaplanamadı.'
+                      : 'Soru bağlanmadığı için öğrenme çıktısı başarısı hesaplanamadı.'}
                   </td>
                 ) : (
                   <>
@@ -66,7 +84,7 @@ export function CiktiBasarilari({ a }: { a: SinavAnalizi }) {
         </table>
       </div>
       <ul className="space-y-0.5 text-sm text-gray-700">
-        {a.ciktilar
+        {ciktilar
           .filter((c) => c.ortalama !== null)
           .map((c) => (
             <li key={c.id}>

@@ -10,8 +10,8 @@ import { DersHatasi } from './DersSayfasi'
 import { sihirbazYolu, sinavFormatiAdi, sinavTuruAdi, yoldanSinavFormati, yoldanSinavTuru } from './etiketler'
 
 /**
- * /dersler/:id/:tur/yeni?format=... Çoktan seçmeli sınav için taslak açılıp sihirbaza gidilir (ders sayfası bunu kendisi
- * yapar; bu sayfa adresin doğrudan açılması içindir). Açık uçlu sihirbaz Aşama 7'de.
+ * /dersler/:id/:tur/yeni?format=... Sınav taslağı açılıp sihirbaza gidilir (ders sayfası bunu kendisi yapar; bu sayfa adresin
+ * doğrudan açılması içindir).
  */
 export function SinavGirisiSayfasi() {
   const { dersId, sinavTuru } = useParams()
@@ -44,7 +44,7 @@ export function SinavGirisiSayfasi() {
           {tur ? sinavTuruAdi[tur] : 'Sınav'}
           {format ? ` · ${sinavFormatiAdi[format]}` : ''}
         </h1>
-        {format === 'CoktanSecmeli' && tur ? (
+        {format && tur ? (
           <>
             {olustur.isError && <Uyari tur="hata">{olustur.error.message}</Uyari>}
             <p className="text-sm text-gray-600">Yeni bir {sinavTuruAdi[tur]} sınavı taslağı açılacak.</p>
@@ -56,7 +56,7 @@ export function SinavGirisiSayfasi() {
             </Button>
           </>
         ) : (
-          <p className="text-sm text-gray-600">Açık uçlu sınav sihirbazı ilerleyen bir aşamada eklenecek.</p>
+          <p className="text-sm text-gray-600">Sınav türü ya da formatı geçersiz.</p>
         )}
         <Link to={dersYolu} className="inline-block text-sm text-gray-600 hover:underline">
           ← Ders sayfasına dön

@@ -11,13 +11,15 @@ import { DersHatasi } from '@/features/dersler/DersSayfasi'
 import { donemAdi, sihirbazYolu, sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru } from '@/features/dersler/etiketler'
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
+import { useSinav } from '@/features/sinav-sihirbazi/api'
+import { AcikUcluAnalizIcerigi } from './AcikUcluAnaliz'
 import { analizExcelIndir, useSinavAnalizi } from './api'
 import { sayiYaz } from './analizYardimcilari'
 import { PuanDagilimiGrafigi, SeviyeLejanti, SoruHalkasi } from './Grafikler'
 import { CiktiBasarilari, OgrenciIncelemesi, SikDagilimiTablosu } from './RaporBolumleri'
 import type { SinavAnalizi } from './types'
 
-/** /dersler/:dersId/:sinavTuru/analiz — Sınav Başarı Analiz Raporu (GEREKSINIMLER §9.1). */
+/** /dersler/:dersId/:sinavTuru/analiz — Sınav Başarı Analiz Raporu (GEREKSINIMLER §9.1) ya da Açık Uçlu Sınav Analizi (§9.2). */
 export function SinavAnalizSayfasi() {
   const { dersId, sinavTuru } = useParams()
   const tur = yoldanSinavTuru(sinavTuru)
@@ -26,7 +28,15 @@ export function SinavAnalizSayfasi() {
   if (ders.isPending) return <SayfaYukleniyor />
   if (ders.isError) return <DersHatasi hata={ders.error} />
   if (!tur) return <DersHatasi hata={new Error('Sınav türü geçersiz.')} />
-  return <AnalizIcerigi ders={ders.data} tur={tur} />
+  return <BicimeGoreAnaliz ders={ders.data} tur={tur} />
+}
+
+/** Çoktan seçmeli ve açık uçlu sınavın analiz raporları farklıdır (GEREKSINIMLER §9.1, §9.2); sınavın biçimine göre açılır. */
+function BicimeGoreAnaliz({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
+  const sinav = useSinav(ders.id, tur)
+  if (sinav.isPending) return <SayfaYukleniyor />
+  if (sinav.data?.format === 'AcikUclu') return <AcikUcluAnalizIcerigi ders={ders} tur={tur} />
+  return <AnalizIcerigi ders={ders} tur={tur} />
 }
 
 function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
@@ -125,7 +135,7 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
         </Card>
       </div>
 
-      <CiktiBasarilari a={a} />
+      <CiktiBasarilari ciktilar={a.ciktilar} ciktiEsigi={a.kurallar.ciktiEsigi} />
 
       <Card className="space-y-4 break-inside-avoid">
         <div className="flex flex-wrap items-center gap-2">

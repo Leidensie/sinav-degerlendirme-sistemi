@@ -2,6 +2,7 @@
 # Geliştirme veritabanını (önce ../sds-yedekler/ altına yedekleyip) SİLİP demo verisiyle yeniden kurar (yalnızca API üzerinden, sihirbazın yaptığı çağrılarla):
 #   hoca@selcuk.edu.tr → 2026-2027 Güz
 #     BIL301 Veri Yapıları ve Algoritmalar: Vize tamamlanmış (A/B kitapçık, eşleştirme, Proje %30, 2 öğrenme çıktısı, analiz)
+#                                           Final açık uçlu tamamlanmış (boş puanlı liste + soru bazlı puan dosyası, 10 soru, aynı 2 çıktı)
 #     MAT102 Ayrık Matematik: boş (canlı sınav girişi için)
 # Örnek dosyalar: tools/ornek-veri/cikti/  (her çalıştırmada yeniden üretilir)
 set -euo pipefail
@@ -102,6 +103,23 @@ istek PUT "$S/ogrenme-ciktilari" '{"ciktilar":[
 istek POST "$S/ogrenme-ciktilari/tamamla" | jq -r '"   sınav durumu: \(.sinav.durum), adım \(.sinav.tamamlananAdim)/5"'
 
 istek GET "$S/analiz" | jq -r '"→ Analiz: giren \(.ozet.giren)/\(.ozet.toplam), ortalama \(.ozet.ortalama * 10 | round / 10), başarılı \(.basariliSayisi); "
+  + ([.ciktilar[] | "\(.kod) ort. %\(.ortalama | floor)"] | join(", "))'
+
+echo "→ BIL301 Final (açık uçlu): liste, 10 soru × 10 puan, soru bazlı puanlar, aynı 2 çıktı..."
+F="/dersler/$BIL/sinavlar/Final"
+istek POST "/dersler/$BIL/sinavlar" '{"tur":"Final","format":"AcikUclu"}' >/dev/null
+yukle "$F/dosyalar/sinif-listesi" "$VERI/sinif-listesi.xlsx" >/dev/null
+istek PUT "$F/acik-uclu/soru-yapisi" '{"soruSayisi":10,"maksPuan":100,"dinamikPuan":true}' >/dev/null
+yukle "$F/acik-uclu/puanlar/yukle" "$VERI/acik-uclu-puanlar.xlsx" \
+  | jq -r '"   yazılan \(.yazilan), girmedi \(.girmedi), soru bazlı \(.soruSayisi) soru"'
+istek POST "$F/acik-uclu/puanlar/tamamla" >/dev/null
+istek POST "$F/not-duzenleme/tamamla" >/dev/null
+CIKTILAR=$(istek GET "$S/ogrenme-ciktilari" | jq -c '[.ciktilar[] | .ogrenmeCiktisiId] as $id | {ciktilar: [
+  {ogrenmeCiktisiId: $id[0], aciklama: "Temel veri yapılarını (dizi, bağlı liste, yığın, kuyruk, ağaç) açıklar ve uygular", sorular: [1,2,3,4,5]},
+  {ogrenmeCiktisiId: $id[1], aciklama: "Sıralama ve arama algoritmalarının zaman karmaşıklığını analiz eder", sorular: [5,6,7,8,9,10]}]}')
+istek PUT "$F/ogrenme-ciktilari" "$CIKTILAR" >/dev/null
+istek POST "$F/ogrenme-ciktilari/tamamla" >/dev/null
+istek GET "$F/acik-uclu/analiz" | jq -r '"→ Açık uçlu analiz: giren \(.ozet.giren)/\(.ozet.toplam), ortalama \(.ozet.ortalama * 10 | round / 10); "
   + ([.ciktilar[] | "\(.kod) ort. %\(.ortalama | floor)"] | join(", "))'
 
 echo "Demo verisi hazır: http://localhost:5173 (hoca@selcuk.edu.tr / hoca10003*)"

@@ -128,8 +128,12 @@ public class OrnekVeriTestleri
         var sonuc = await new PuanListesiOkuyucu().OkuAsync(Ac("acik-uclu-puanlar.xlsx"), PuanListesiSecenekleri.SinavPuani);
 
         sonuc.Hatalar.Should().BeEmpty();
+        sonuc.BaslikSatiri.Should().Be(1, "gerçek liste biçimi: başlık 1. satırda");
+        sonuc.Sutunlar.Select(c => c.Baslik).Should().StartWith(["OGRENCINO", "ADSOYAD", "S1"]).And.EndWith("SINAVNOTU");
         sonuc.SoruSayisi.Should().Be(10);
         sonuc.Satirlar.Should().HaveCount(110);
+        sonuc.Satirlar.Single(s => s.OgrenciNo == Veri.ToplamiHataliOgrenci.No).DosyaDegeri
+            .Should().Be(Veri.AcikUcluPuanlar[Veri.ToplamiHataliOgrenci.No]!.Sum() + 5);
         sonuc.Satirlar.Count(s => s.Puan is null).Should().Be(2);
         sonuc.Uyarilar.Should().ContainSingle().Which.Mesaj.Should().Contain("uyuşmuyor");
 

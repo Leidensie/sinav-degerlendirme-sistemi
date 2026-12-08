@@ -7,6 +7,9 @@ import { OnayModali } from '@/components/ui/OnayModali'
 import { SayfaYukleniyor } from '@/components/ui/Spinner'
 import { Stepper } from '@/components/ui/Stepper'
 import { Uyari } from '@/components/ui/Uyari'
+import { NotYuklemeAdimi } from '@/features/acik-uclu/NotYuklemeAdimi'
+import { SinifListesiAdimi } from '@/features/acik-uclu/SinifListesiAdimi'
+import { SoruSayisiAdimi } from '@/features/acik-uclu/SoruSayisiAdimi'
 import { CevapAnahtariAdimi } from '@/features/coktan-secmeli/CevapAnahtariAdimi'
 import { DosyaYuklemeAdimi } from '@/features/coktan-secmeli/DosyaYuklemeAdimi'
 import { EslestirmeAdimi } from '@/features/coktan-secmeli/EslestirmeAdimi'
@@ -19,7 +22,7 @@ import { useDuzenlemeyeAc } from '@/features/ogrenme-ciktilari/api'
 import { OgrenmeCiktilariAdimi } from '@/features/ogrenme-ciktilari/OgrenmeCiktilariAdimi'
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { ApiHatasi } from '@/lib/api'
-import { COKTAN_SECMELI_ADIMLARI, gecerliAdim, HAZIR_ADIM_SAYISI } from './adimlar'
+import { ACIK_UCLU_ADIMLARI, COKTAN_SECMELI_ADIMLARI, gecerliAdim, HAZIR_ADIM_SAYISI } from './adimlar'
 import { useSinav } from './api'
 import { SinavSilModali } from './SinavSilModali'
 
@@ -83,6 +86,7 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   }
   const ref = { dersId: ders.id, tur }
   const tamamlandi = s.durum === 'Tamamlandi'
+  const acikUclu = s.format === 'AcikUclu'
 
   return (
     <div className="space-y-6">
@@ -102,10 +106,7 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
         </Button>
       </div>
 
-      {s.format === 'AcikUclu' ? (
-        <Uyari>Açık uçlu sınav sihirbazı ilerleyen bir aşamada eklenecek.</Uyari>
-      ) : (
-        <>
+      <>
           {tamamlandi && (
             <Uyari tur="basari">
               <div className="flex flex-wrap items-center gap-3">
@@ -124,7 +125,7 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           )}
           <Card>
             <Stepper
-              adimlar={COKTAN_SECMELI_ADIMLARI}
+              adimlar={acikUclu ? ACIK_UCLU_ADIMLARI : COKTAN_SECMELI_ADIMLARI}
               aktif={adim}
               tamamlanan={s.tamamlananAdim}
               izinli={Math.min(s.tamamlananAdim + 1, HAZIR_ADIM_SAYISI)}
@@ -134,21 +135,30 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           </Card>
           {/* Tamamlanmış sınavda adımlar salt okunur: fieldset tüm düğme ve alanları devre dışı bırakır. */}
           <fieldset disabled={tamamlandi} className="min-w-0 space-y-6">
-            {adim === 1 && <DosyaYuklemeAdimi s={ref} ileri={() => git(2)} />}
-            {adim === 2 && <CevapAnahtariAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />}
-            {adim === 3 && <EslestirmeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />}
+            {adim === 1 && (acikUclu ? <SinifListesiAdimi s={ref} ileri={() => git(2)} /> : <DosyaYuklemeAdimi s={ref} ileri={() => git(2)} />)}
+            {adim === 2 &&
+              (acikUclu ? (
+                <SoruSayisiAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />
+              ) : (
+                <CevapAnahtariAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />
+              ))}
+            {adim === 3 &&
+              (acikUclu ? (
+                <NotYuklemeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />
+              ) : (
+                <EslestirmeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />
+              ))}
             {adim === 4 && <NotDuzenlemeAdimi s={ref} geri={() => git(3)} ileri={() => git(5)} />}
             {adim === 5 && (
               <OgrenmeCiktilariAdimi
                 s={ref}
                 geri={() => git(4)}
                 analizeGit={() => navigate(analizYolu(ders.id, tur))}
-                ustBolum={(v) => v.kitapcikEslemesiGerekli && <KitapcikEslestirmePaneli s={ref} v={v} />}
+                ustBolum={(v) => !acikUclu && v.kitapcikEslemesiGerekli && <KitapcikEslestirmePaneli s={ref} v={v} />}
               />
             )}
           </fieldset>
-        </>
-      )}
+      </>
 
       <OnayModali
         acik={acmaOnayi}

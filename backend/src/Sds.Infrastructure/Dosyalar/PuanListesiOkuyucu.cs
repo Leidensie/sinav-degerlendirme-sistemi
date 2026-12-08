@@ -110,7 +110,7 @@ public partial class PuanListesiOkuyucu : IPuanListesiOkuyucu
                 }
             }
 
-            var yeni = new PuanSatiri(r, no, adSoyad, puan, soruPuanlari);
+            var yeni = new PuanSatiri(r, no, adSoyad, puan, soruPuanlari, dosyaDegeri);
             if (ilkGorulen.TryGetValue(no, out var ilk))
             {
                 if (TekrarDenetimi.Denetle(no, ilk.SatirNo, ilk.AdSoyad, r, adSoyad, cakisanlar) is { } hata)

@@ -228,18 +228,28 @@ Bu bölüm akreditasyon (AMÜDEK) belgeleri için kullanılır. Mevcut sistemde 
 
 **Açık uçlu sınavlarda soru bazlı puan:**
 - Çıktı analizi için soru başına puan gerekir. Hocanın yüklediği listede `S1..Sn` (veya `1..n`) sütunları varsa sistem bunları okur. Toplam = soru puanları toplamı; dosyadaki toplamla uyuşmazsa uyarı verilir.
-- Sistem, sınıf listesinden **doldurulacak şablon Excel** üretir (No, Ad Soyad, S1..Sn, Toplam). Hoca bunu indirip doldurur.
+- Sistem, sınıf listesinden **doldurulacak şablon Excel** üretir: `OGRENCINO`, `ADSOYAD`, `S1..Sn`, `SINAVNOTU` (karar verildi; sınıf listesindeki öğrencilerle dolu). Hoca bunu indirip doldurur.
 - Yalnızca toplam puan verilirse çıktı analizi yapılamaz. Arayüz bunu açıkça söyler ("Soru bazlı puan olmadığı için öğrenme çıktısı başarısı hesaplanamadı"); %0 gösterilmez.
 
 ## 8. Açık uçlu sınav girişi (5 adımlı sihirbaz)
 
-1. **Sınıf Listesi**: hocanın hazırladığı Excel. Öğrenci no + ad soyad + **puan** içerir (OBİS listesine puan sütunu eklenmiş hali). Uyarı: "Lütfen OBİS sisteminden temin ettiğiniz orijinal sınıf listesi dosyasını yükleyin. Dosyada öğrenci bilgileri eksiksiz bulunmalıdır."
-2. **Soru Sayısı**: soru sayısı + maksimum puan. Bilgi: "10 soru, maksimum 100 puan olarak tanımlandı".
-3. **Not Yükleme**: 1. adımdaki dosyadaki puanlar otomatik alınır. Puan sütunu bulunamazsa burada ayrı puan dosyası yüklenir veya elle girilir.
+1. **Sınıf Listesi**: hocanın hazırladığı Excel, sınıf listesiyle aynı biçim (karar verildi): `OGRENCINO`, `ADSOYAD`, `SINAVNOTU` (+ varsa `S1..Sn`); 1–2 şube.
+   Gerçek OBİS listesinde `SINAVNOTU` boştur; o zaman puanlar 3. adımda girilir. Uyarı: "Lütfen OBİS sisteminden temin ettiğiniz orijinal sınıf listesi dosyasını yükleyin. Dosyada öğrenci bilgileri eksiksiz bulunmalıdır."
+2. **Soru Sayısı**: soru sayısı + maksimum puan. Bilgi: "10 soru, maksimum 100 puan olarak tanımlandı". Listede S sütunları varsa soru sayısı onlardan önerilir.
+   Soru tam puanları varsayılan olarak eşit dağıtılır; istenirse her soru için elle girilir (toplamı maksimum puana eşit, her biri > 0).
+3. **Not Yükleme**: 1. adımdaki dosyadaki puanlar otomatik alınır. Puan yoksa üç yol (karar verildi): **doldurulmuş şablonu yükleme**, **ayrı bir puan dosyası yükleme**, **tabloda elle girme**.
    - Puan sütunu algılama: başlıkta "PUAN", "NOT", "SINAVNOTU" geçen sütun. Bulamazsa kullanıcıya sütun seçtirilir.
    - Soru bazlı sütunlar (S1..Sn) varsa okunur ve soru bazlı analiz yapılır (bkz. 7.6). Bu adımda "Şablon indir" düğmesi bulunur.
-4. **Not Düzenleme**: çoktan seçmelideki tabloyla aynı bileşen (+ Harf Notu sütunu, Proje Notları Yükle, Bonus Ekle, Excel'e Aktar, Sınavı Sil).
-5. **Öğrenme Çıktıları**: aynı bileşen (kitapçık eşleştirmesi yok).
+   - **Puan kuralları (karar verildi)**:
+     - SINAVNOTU (ya da S sütunlarının hepsi) boşsa öğrenci "Girmedi" (−1). 0 yazıyorsa girmiş ve 0 almıştır. "G", "GR", "GİRMEDİ", "-" de girmedi sayılır.
+     - S1..Sn varsa ham puan = soru puanlarının toplamı (boş soru 0). SINAVNOTU da dolu ve toplamla uyuşmuyorsa satır numarasıyla uyarı verilir.
+     - Hiçbir soru puanı sorunun tam puanını (2 haneye yukarı yuvarlanmışını), toplam maksimum puanı aşamaz; aşarsa satır numarasıyla hata verilir, adım tamamlanmaz.
+     - Ondalıklı puan (7,5) kabul edilir; ham puan `PuanYuvarlama` ile tam sayıya yuvarlanır.
+     - Yalnız SINAVNOTU varsa ham puan = SINAVNOTU; çıktı analizinde "Soru bazlı puan olmadığı için hesaplanamadı" yazılır, %0 gösterilmez.
+     - Puan dosyasında olup sınıf listesinde olmayan numaralar alınmaz; uyarıyla listelenir.
+   - Puanlar öğrenci numarasına bağlı taslaktır: liste ya da soru yapısı değişse de korunur, yalnız adımın onayı düşer.
+4. **Not Düzenleme**: çoktan seçmelideki tabloyla aynı bileşen (Proje Notları Yükle, Bonus Ekle, Excel'e Aktar, Sınavı Sil). Harf Notu sütunu harf şemasına bağlı olduğu için Aşama 8'de.
+5. **Öğrenme Çıktıları**: aynı bileşen; kitapçık eşleştirmesi açık uçluda hiç görünmez. a(i,s) = öğrencinin s. sorudan aldığı puan, p(s) = sorunun tam puanı.
 
 Sınav sonradan "Açık Uçlu Sınavı Düzenle" sayfasından düzenlenebilir.
 
@@ -261,6 +271,8 @@ Sınav sonradan "Açık Uçlu Sınavı Düzenle" sayfasından düzenlenebilir.
 ### 9.2 Açık Uçlu Sınav Analizi
 - Kartlar: Toplam Öğrenci, Ortalama, Başarı Oranı, Soru Sayısı. Öğrenci seçince ham/düzeltilmiş puan ve harf notu.
 - Puan dağılımı, **Harf Notu Dağılımı** (tooltip: "FF count: 97"), **Öğrenim Çıktıları ve Soru Eşleşmeleri** tablosu (çıktı, eşleşen sorular, başarı oranı). Yazdır, "Derse Geri Dön".
+- Soru bazlı başarı: her sorudan alınan ortalama puanın tam puana oranı (yalnız soru bazlı puanı olan öğrenciler). **Şık dağılımı yoktur** (karar verildi). Excel İndir: sade analiz Excel'i.
+- Harf notu ve harf notu dağılımı notlandırma yönetmeliğinin harf şemasına bağlıdır; Aşama 8'de eklenir (şimdilik yer tutucu).
 
 ### 9.3 Sınav Excel çıktısı (resmi form)
 Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu"** biçiminde, 3 sayfa:

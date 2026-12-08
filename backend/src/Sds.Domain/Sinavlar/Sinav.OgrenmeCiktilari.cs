@@ -244,6 +244,7 @@ public partial class Sinav
     /// </summary>
     public SinavAnalizi Analiz(AnalizKurallari kurallar)
     {
+        CoktanSecmeliOlmali();
         if (!NotDuzenlemeTamam || !KitapcikEslemesiTamam)
         {
             throw new IsKuraliHatasi("Analiz için sınav girişini tamamlayın.");

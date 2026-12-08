@@ -245,8 +245,21 @@ public class SinavOgrencisi
     /// </summary>
     public decimal? HamPuan { get; private set; }
 
+    /// <summary>Açık uçlu sınavda soru bazlı puanlar a(i,s) (boş soru 0); yalnız toplam puan verildiyse ya da çoktan seçmelide boş.</summary>
+    public IReadOnlyList<decimal>? SoruPuanlari { get; private set; }
+
     private SinavOgrencisi()
     {
+    }
+
+    /// <summary>Açık uçlu sınav öğrencisi: ham puanı varsa girdi, yoksa girmedi (<see cref="GirmediPuani"/>).</summary>
+    internal static SinavOgrencisi AcikUclu(Guid sinavId, string ogrenciNo, string adSoyad, decimal? hamPuan, IReadOnlyList<decimal>? soruPuanlari)
+    {
+        var durum = hamPuan is null ? OgrenciDurumu.Girmedi : OgrenciDurumu.Girdi;
+        return new SinavOgrencisi(sinavId, ogrenciNo, adSoyad, durum, null, null, hamPuan)
+        {
+            SoruPuanlari = durum == OgrenciDurumu.Girdi ? soruPuanlari?.ToList() : null,
+        };
     }
 
     internal SinavOgrencisi(

@@ -91,7 +91,10 @@ public partial class Sinav
 
     public IReadOnlyList<SinavDosyasi> SinifListeleri => _dosyalar.Where(d => d.Tur == DosyaTuru.SinifListesi).OrderBy(d => d.Sira).ToList();
 
-    public bool DosyalarTamam => OptikDosyasi is not null && _optikKayitlari.Any(k => !k.AnahtarSatiri) && EtkinListe.Count > 0;
+    /// <summary>1. adım: çoktan seçmelide optik ve sınıf listesi, açık uçluda yalnız (puanlı) sınıf listesi.</summary>
+    public bool DosyalarTamam => AcikUclu
+        ? EtkinListe.Count > 0
+        : OptikDosyasi is not null && _optikKayitlari.Any(k => !k.AnahtarSatiri) && EtkinListe.Count > 0;
 
     public bool AnahtarTamam => DosyalarTamam && AnahtarOnaylandi;
 
@@ -108,6 +111,7 @@ public partial class Sinav
     public void OptikYukle(
         SinavDosyasi dosya, OptikFormatAyari format, int onerilenSoruSayisi, IEnumerable<SinavOptikKaydi> kayitlar, DateTimeOffset zaman)
     {
+        CoktanSecmeliOlmali();
         TaslakOlmali();
         if (dosya.Tur != DosyaTuru.Optik)
         {
@@ -126,6 +130,7 @@ public partial class Sinav
 
     public void OptikSil(DateTimeOffset zaman)
     {
+        CoktanSecmeliOlmali();
         TaslakOlmali();
         _dosyalar.RemoveAll(d => d.Tur == DosyaTuru.Optik);
         _optikKayitlari.Clear();
@@ -210,6 +215,7 @@ public partial class Sinav
     /// <summary>Taslağı kaydeder (eksik olabilir). Değişiklik olursa adım yeniden onaylanmalıdır.</summary>
     public void CevapAnahtariniKaydet(CevapAnahtariGirdisi girdi, DateTimeOffset zaman)
     {
+        CoktanSecmeliOlmali();
         TaslakOlmali();
         DosyalarOlmali();
         var g = CevapAnahtariKurali.YapiyiDenetle(girdi);
@@ -264,6 +270,7 @@ public partial class Sinav
     /// <summary>Adım 2'nin "İleri"si: anahtar eksiksizse adım tamamlanır ve eşleştirme (ilk kez) başlatılır.</summary>
     public void CevapAnahtariniTamamla(DateTimeOffset zaman)
     {
+        CoktanSecmeliOlmali();
         TaslakOlmali();
         DosyalarOlmali();
         var anahtar = CevapAnahtari ?? throw new IsKuraliHatasi("Cevap anahtarı girilmedi.");
@@ -591,7 +598,7 @@ public partial class Sinav
     private void ListeDegisti()
     {
         EslestirmeyiTemizle();
-        if (AnahtarTamam)
+        if (AnahtarTamam && !AcikUclu)
         {
             EslestirmeyiBaslat();
         }
@@ -617,12 +624,13 @@ public partial class Sinav
     {
         if (!DosyalarTamam)
         {
-            throw new IsKuraliHatasi("Önce optik dosyasını ve sınıf listesini yükleyin.");
+            throw new IsKuraliHatasi(AcikUclu ? "Önce sınıf listesini yükleyin." : "Önce optik dosyasını ve sınıf listesini yükleyin.");
         }
     }
 
     private void EslestirmeOlmali()
     {
+        CoktanSecmeliOlmali();
         if (!AnahtarTamam || !EslestirmeBaslatildi)
         {
             throw new IsKuraliHatasi("Önce cevap anahtarı adımını tamamlayın.");

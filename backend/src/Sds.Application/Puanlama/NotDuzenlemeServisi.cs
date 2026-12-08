@@ -81,7 +81,7 @@ public class NotDuzenlemeServisi(
         var sinav = await sinavlar.GetirVeyaHataAsync(dersId, tur, ct);
         if (!sinav.EslestirmeTamam)
         {
-            throw new IsKuraliHatasi("Önce veri eşleştirme adımını tamamlayın.");
+            throw new IsKuraliHatasi(sinav.AcikUclu ? "Önce not yükleme adımını tamamlayın." : "Önce veri eşleştirme adımını tamamlayın.");
         }
 
         var mevcut = istek.KalemId is { } id
@@ -158,7 +158,7 @@ public class NotDuzenlemeServisi(
         var sinav = await sinavlar.GetirVeyaHataAsync(dersId, tur, ct);
         if (!sinav.EslestirmeTamam)
         {
-            throw new IsKuraliHatasi("Önce veri eşleştirme adımını tamamlayın.");
+            throw new IsKuraliHatasi(sinav.AcikUclu ? "Önce not yükleme adımını tamamlayın." : "Önce veri eşleştirme adımını tamamlayın.");
         }
 
         var ders = await dersler.GetirAsync(dersId, ct) ?? throw new BulunamadiHatasi("Ders bulunamadı.");

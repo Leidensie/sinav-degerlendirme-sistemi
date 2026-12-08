@@ -40,6 +40,7 @@ public class SinavDeposu(SdsDbContext db) : ISinavDeposu, IDersSinavSorgusu
             .Include(s => s.ElleDuzeltmeler)
             .Include(s => s.KitapcikEslemeleri)
             .Include(s => s.Ciktilar)
+            .Include(s => s.PuanKayitlari)
             .AsSplitQuery();
 }
 

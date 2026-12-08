@@ -14,11 +14,6 @@ public class SinavServisi(ISinavDeposu sinavlar, IBirimIs birimIs, TimeProvider 
     public async Task<SinavDto> OlusturAsync(Guid dersId, Guid kullaniciId, SinavOlusturIstegi istek, CancellationToken ct = default)
     {
         var sinav = new Sinav(dersId, istek.Tur, istek.Format, kullaniciId, saat.GetUtcNow());
-        if (sinav.Format == SinavFormati.AcikUclu)
-        {
-            throw new IsKuraliHatasi("Açık uçlu sınav girişi henüz hazır değil.");
-        }
-
         if (await sinavlar.VarMiAsync(dersId, istek.Tur, ct))
         {
             throw new IsKuraliHatasi(
