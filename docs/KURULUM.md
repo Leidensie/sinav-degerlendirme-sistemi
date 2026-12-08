@@ -78,7 +78,7 @@ ver, onaylarsam commit'leyip push et. Ardından Aşama 1'e geçmeden önce bana 
 > Elle girdiğiniz tüm dersler, sınavlar ve kullanıcılar kaybolur. Saklamak istediğiniz veri varsa önce yedek alın:
 > `docker compose exec -T db pg_dump -U sds sds > yedek.sql`
 
-Loglar ve PID dosyaları `${TMPDIR:-/tmp}/sds-demo/` altındadır (`api.log`, `web.log`). Örnek dosyalar `tools/ornek-veri/cikti/` içinde yoksa betik onları önce üretir.
+Loglar ve PID dosyaları `${TMPDIR:-/tmp}/sds-demo/` altındadır (`api.log`, `web.log`). Betik örnek dosyaları her çalıştırmada `tools/ornek-veri/cikti/` içine yeniden üretir (gerçek dosya biçiminde).
 
 ## Windows'ta çalışmak istersen
 - Claude Code: PowerShell'de `irm https://claude.ai/install.ps1 | iex`. Git for Windows kurulu olsun.

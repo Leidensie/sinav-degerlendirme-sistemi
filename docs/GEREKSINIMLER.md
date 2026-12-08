@@ -84,19 +84,25 @@ Sihirbazın durumu sunucuda taslak olarak saklanır; sayfa yenilense de kaybolma
 - **Numarası boş optik kayıtları** tespit edilir ve geçici numara verilir (bildirim: "2 adet numarası boş kayıt tespit edildi ve otomatik olarak tanımlandı"). Bunlar eşleştirme adımında elle eşleştirilir.
 
 #### Optik .txt formatı
-Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD SOYAD | KİTAPÇIK | CEVAPLAR` (aralarında ayraç yok), örn.:
+Sabit genişlikli satırlar. Gerçek düzen (hocanın verdiği örnek dosyadan, karar verildi): `ÖĞRENCİ NO | boşluk | SINAV TÜRÜ | boşluk | KİTAPÇIK | AD SOYAD | CEVAPLAR`, örn.:
 ```
-2333010141AHMET YILMAZ         AAAEEEABCDD...
+233301014         1 AAHMET YILMAZ         AAEEEABCDD...
 ```
-(0–8 `233301014`, 9 `1`, 10–30 `AHMET YILMAZ` + boşluklar (21 karakter), 31 kitapçık `A`, 32'den itibaren cevaplar `AAEEEABCDD...`.)
+(0–8 `233301014`, 9–17 boşluk, 18 sınav türü `1`, 19 boşluk, 20 kitapçık `A`, 21–41 `AHMET YILMAZ` + boşluklar (21 karakter), 42'den itibaren cevaplar `AAEEEABCDD...`.)
+- Gerçek dosya UTF-8 (BOM yok), CRLF; satırlar cevap alanının sonuna kadar (100 soruluk yer, ~142 karakter) boşlukla doldurulur, son satırda satır sonu olmayabilir.
+  **Satır sonundaki boşluklar soru sayılmaz**: soru sayısı önerisi boşlukları kırpılmış en uzun cevaptan gelir; anahtar satırı varsa yalnızca anahtar satırlarından.
 - Alanların yeri **kodda sabit değildir**; admin'in "Optik Form Ayarları"ndan okunur (0 tabanlı, bitiş dahil):
   öğrenci no, ad soyad, kitapçık türü, sınav türü (opsiyonel), cevapların başlangıç indisi (ve opsiyonel bitiş).
-- Varsayılan ayar (değiştirilebilir, karar verildi): no 0–8, sınav türü 9–9, ad 10–30, kitapçık 31–31, cevaplar 32'den satır sonuna.
+- Varsayılan ayar (değiştirilebilir, karar verildi): no 0–8, sınav türü 18–18, kitapçık 20–20, ad 21–41, cevaplar 42'den satır sonuna.
+  Veritabanında hâlâ eski varsayılan (no 0–8, tür 9, ad 10–30, kitapçık 31, cevaplar 32+) duruyorsa açılışta yenisiyle değiştirilir; sınavların snapshot'ı değişmez.
+- **Okunamayan hane**: numara alanında boşluk/`*`/`-` olabilir (örn. `2433120 5`). Satır hatalı sayılmaz, uyarı verilir; eşleştirmede okunamayan hane
+  joker sayılarak aynı uzunlukta, diğer haneleri aynı tek numara önerilir (karar verildi).
 - **Karakter kodlaması** otomatik algılanır: UTF-8 (BOM'lu/BOM'suz) ve Windows-1254 (Türkçe). Ç, Ğ, İ, Ö, Ş, Ü doğru okunmalı.
 - Cevap karakterleri: A–E geçerli. Boşluk, `*` ve diğer karakterler boş/geçersiz sayılır (puan 0). Küçük harf büyüğe çevrilir.
-- **Cevap anahtarı satırı**: Hocalar bazen cevap anahtarını da bu dosyaya bir satır olarak koyar. Bu satır öğrenci olarak sayılmamalıdır.
-  Tüm satırlar adım 2'deki "Optikten seç" listesinde gösterilir; seçilen satır anahtar olur ve öğrenci listesinden çıkarılır.
-  Otomatik tanıma yapılmaz; **hoca listeden kendisi seçer** (karar verildi).
+- **Cevap anahtarı satırı**: Hocalar cevap anahtarını da bu dosyaya satır olarak koyar. Gerçek dosyada anahtar satırlarının numarası `000000000`,
+  kitapçık alanı A/B, ad ve sınav türü boştur. **Numarası `000000000` olan satırlar hiçbir zaman öğrenci sayılmaz** (karar verildi, önceki "otomatik tanıma yok" kararının yerine).
+  Adım 2'de her kitapçık için kitapçık alanı o harf olan anahtar satırı "Optikten seç" ile **otomatik ön seçili** gelir; hoca başka satır seçebilir ya da elle girebilir.
+  Tüm satırlar "Optikten seç" listesinde gösterilir; seçilen satır anahtar olur ve öğrenci listesinden çıkarılır.
 - Ayrıştırıcı `IOptikParser` arayüzü arkasındadır; format değişirse yalnızca ayar veya bu sınıf değişir.
 
 #### Sınıf listesi .xlsx (OBİS çıktısı)
@@ -105,7 +111,8 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
 - Hem .xlsx hem eski .xls (Excel 97-2003) okunur (sınıf listesi, puan listesi, ek not ve GANO dosyaları).
 - Aynı numara iki kez geçerse: ad da aynıysa tek kayıt sayılır ve uyarı verilir; ad farklıysa çakışan satır numaralarıyla hata verilir ve o numaralı kayıtlar alınmaz (karar verildi).
   Puan listelerinde ad aynı ama değer farklıysa da hata verilir.
-- `[AÇIK]` Gerçek OBİS dosyası gelince başlık eşleme kuralları güncellenecek.
+- Gerçek sınıf listesi (hocanın verdiği örnek): 1. satırda `OGRENCINO`, `ADSOYAD`, `SINAVNOTU` (boş) başlıkları; numaralar sayı hücresi.
+  Sayı hücresindeki numara metne `.0` ve bilimsel gösterim olmadan, haneleri korunarak çevrilir.
 
 ### 7.2 Adım 2 – Cevap anahtarı
 - Üst satır: **Maksimum Puan** (varsayılan 100), **Kitapçık Sayısı** (1 = A, 2 = A,B, ... en fazla 4), **Puanları Dinamik Dağıt** (açık: max/soru sayısı eşit dağıtılır; kapalı: her sorunun puanı elle girilir ve toplam max'a eşit olmalı), **Birden fazla şıkkı doğru kabul et**.
@@ -123,6 +130,8 @@ Sabit genişlikli satırlar. Bilinen düzen: `ÖĞRENCİ NO | SINAV TÜRÜ | AD 
 ### 7.3 Adım 3 – Veri eşleştirme
 - Sınıf listesindeki her öğrenci, optik kaydıyla öğrenci numarasından eşleştirilir.
 - **Tam eşleşme** yoksa **benzer numara** önerilir: aynı uzunlukta ve tek hanesi farklı (örn. `003311079` ↔ `203311079`), özellikle baştaki hane farkı. Öneri kullanıcı onayı ister.
+- Optik numarasında **okunamayan hane** varsa (boşluk, `*`, `-`; örn. `2433120 5`) o hane joker sayılır: aynı uzunlukta, okunan haneleri aynı **tek** liste numarası
+  "Okunamayan hane" önerisi olarak gösterilir (iki yönde de tek olmalı) ve onay ister. Bu öneriyi alan kayıt ad önerisine girmez.
 - **Ad soyad önerisi** (karar verildi): numarası boş (`BOS-xx`) ya da hiçbir numarayla tutmayan optik kayıtları için ad soyad benzerliğine göre de öneri yapılır.
   Türkçe harf, büyük/küçük harf ve boşluk farkı yok sayılır. Güçlü benzerlik: adlar aynı; ya da optikteki ad (en az iki kelime) alan kısa olduğu için kesilmiş ve listedeki adın başı;
   ya da en az 8 karakterlik adlarda tek harf farkı. Yalnızca tek güçlü aday varsa (iki yönde de) önerilir ve onay ister. Benzer numara önerisi olan kayıt ad önerisine girmez.

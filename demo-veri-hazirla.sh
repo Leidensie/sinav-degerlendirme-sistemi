@@ -3,7 +3,7 @@
 #   hoca@selcuk.edu.tr → 2026-2027 Güz
 #     BIL301 Veri Yapıları ve Algoritmalar: Vize tamamlanmış (A/B kitapçık, eşleştirme, Proje %30, 2 öğrenme çıktısı, analiz)
 #     MAT102 Ayrık Matematik: boş (canlı sınav girişi için)
-# Örnek dosyalar: tools/ornek-veri/cikti/  (yoksa üretilir)
+# Örnek dosyalar: tools/ornek-veri/cikti/  (her çalıştırmada yeniden üretilir)
 set -euo pipefail
 
 KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,10 +15,9 @@ env_degeri() { sed -n "s/^$1=//p" .env | tail -n 1; }
 DB_ADI=$(env_degeri POSTGRES_DB); DB_ADI=${DB_ADI:-sds}
 DB_KUL=$(env_degeri POSTGRES_USER); DB_KUL=${DB_KUL:-sds}
 
-if [[ ! -f "$VERI/optik.txt" ]]; then
-  echo "→ Örnek veri üretiliyor..."
-  ( cd tools/ornek-veri && dotnet run -- uret >/dev/null )
-fi
+# Üretici deterministiktir; her seferinde yeniden üretilir ki dosyalar güncel biçimde olsun (eski çıktı kalmasın).
+echo "→ Örnek veri üretiliyor..."
+( cd tools/ornek-veri && dotnet run -- uret >/dev/null )
 
 echo "→ API durduruluyor, veritabanı sıfırlanıyor..."
 ./demo-durdur.sh --db-acik >/dev/null
@@ -61,14 +60,14 @@ istek POST "/dersler/$BIL/sinavlar" '{"tur":"Vize","format":"CoktanSecmeli"}' >/
 yukle "$S/dosyalar/optik" "$VERI/optik.txt" >/dev/null
 yukle "$S/dosyalar/sinif-listesi" "$VERI/sinif-listesi.xlsx" >/dev/null
 
-echo "→ 2. adım (cevap anahtarı: A optikten, B elle; 25 soru × 4 puan)..."
+echo "→ 2. adım (cevap anahtarı: A ve B optikteki 000000000 satırlarından; 25 soru × 4 puan)..."
 ANAHTAR_A=$(sed -n 's/^A: //p' "$VERI/cevap-anahtari.txt")
 ANAHTAR_B=$(sed -n 's/^B: //p' "$VERI/cevap-anahtari.txt")
 istek PUT "$S/cevap-anahtari" "$(jq -n --arg a "$ANAHTAR_A" --arg b "$ANAHTAR_B" '{
   maksPuan: 100, soruSayisi: 25, kitapcikSayisi: 2, dinamikPuan: true, cokluDogru: false,
   kitapciklar: [
     {kitapcik: "A", kaynakSatirNo: 1, cevaplar: ($a | split("")), puanlar: []},
-    {kitapcik: "B", kaynakSatirNo: null, cevaplar: ($b | split("")), puanlar: []}
+    {kitapcik: "B", kaynakSatirNo: 2, cevaplar: ($b | split("")), puanlar: []}
   ]}')" >/dev/null
 istek POST "$S/cevap-anahtari/tamamla" >/dev/null
 

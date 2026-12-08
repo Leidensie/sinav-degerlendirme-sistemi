@@ -1,106 +1,61 @@
-# Aşama 6 özeti – Öğrenme çıktıları + Sınav Başarı Analiz Raporu
+# Gerçek veri uyarlaması özeti (`gercek-veri-uyarlama`)
 
-Branch: `asama-6-ogrenme-ciktilari-analiz` → **PR #7 ile main'e merge edildi** (`da9ced2`).
+Hocanın verdiği gerçek dosyalara (`gercek-veri/ornek_optik_cikti.txt`, `gercek-veri/Sinif_Listesi.xlsx`) uyarlama.
+`gercek-veri/` `.gitignore`'da; repoya hiçbir gerçek ad/numara girmedi (testlerde satır numarası ve sayılar kullanılıyor).
+Branch main'e **merge edilmedi**, push edilmedi. (Aşama 6 özeti git geçmişinde: `git show 19333aa:docs/ozet.md`.)
 
-## Teslim durumu
-| Adım | Sonuç |
+## Doğrulanan bulgular
+| Bulgu | Sonuç |
 |---|---|
-| 2. tur değişikliği (mevcut çıktı önerisi kaldırıldı) | ✅ commit `c6ffd7d` |
-| Tüm testler (yerel) | ✅ birim 470/470, entegrasyon 43/43, Vitest 59/59; Release build 0 uyarı; lint temiz; frontend build ✅ |
-| Push | ✅ `origin/asama-6-ogrenme-ciktilari-analiz` |
-| PR | ✅ [#7](https://github.com/Leidensie/sinav-degerlendirme-sistemi/pull/7) |
-| CI (Backend build + test, Frontend lint + test + build) | ✅ yeşil |
-| Merge | ✅ main'e merge edildi; yerelde `main`e geçildi |
-| Arka plandaki sunucular | ✅ durduruldu (API 5080 ve Vite 5173 kapalı; Docker `db` çalışıyor) |
-| Aşama 7 | ⏸ başlatılmadı (sizin başlatmanızı bekliyor) |
+| Optik: UTF-8 (BOM yok), CRLF, son satırda satır sonu yok | ✅ doğrulandı |
+| Konumlar: no 0–8, sınav türü 18, kitapçık 20, ad 21–41, cevaplar 42–66 (25 soru) | ✅ doğrulandı |
+| Satırlar ~142 karakter, sonu boşluk (cevap alanı 42–141 = 100 soruluk yer) | ✅ doğrulandı (son satır 67 karakter, kırpık) |
+| `000000000` satırları = A ve B anahtarı (ad ve sınav türü boş) | ✅ 1. ve 2. satır |
+| Numara alanında boşluk (bir hanesi okunamamış numara) | ✅ 11. satır |
+| Sınıf listesi: 1. satırda OGRENCINO, ADSOYAD, SINAVNOTU (boş); numaralar Genel biçimli sayı hücresi | ✅ doğrulandı; okuyucu bu başlıkları zaten tanıyordu, sayı → 9 haneli metin dönüşümü de doğruydu (testle bağlandı) |
 
-## 2. tur: mevcut çıktı önerisi kaldırıldı
-- Yeni çıktı yazınca dersin katalogundaki aynı/benzer çıktıyı önerme kaldırıldı (arayüzdeki öneri kutusu, sunucudaki `CiktiMetni.KarsilastirmaAnahtari`).
-- Yapay zeka için yer: `Sds.Application/YapayZeka/IYapayZekaServisi` › `BenzerCiktilariOnerAsync(metin, katalog)`; şimdilik `BosYapayZekaServisi`
-  (boş liste, DI'da kayıtlı). Arayüzde `OgrenmeCiktilariAdimi` › `yeniEkle` içinde işaretli yer. ILERLEME'de "yapay zeka gelince eklenecek" maddesi var.
-- Değişmeyenler: Getir, Önceki Sınavdan Kopyala, çıktı kimliği kuralı, aynı sınavın listesinde aynı metin engeli.
+## Yapılanlar
+- **Varsayılan optik ayarı** gerçek konumlara çekildi: cevap alanı **satır sonuna kadar** (bitiş yok). 42–66 sabit yazılmadı, çünkü formda 100 soruluk yer var
+  ve 25 sabit olursa farklı soru sayılı sınavlarda yanlış öneri çıkar. Satır sonu boşlukları kırpılır. Soru sayısı önerisi anahtar satırları varsa yalnız onlardan
+  (fazladan işaretleyen öğrenci soru sayısını büyütmesin), yoksa tüm satırlardan gelir.
+  Veritabanında hâlâ **eski varsayılan** duruyorsa API açılışında yenisiyle değiştirilir; yönetici değiştirmişse dokunulmaz. Sınavların snapshot'ı değişmez.
+- **Anahtar satırları** (`OgrenciNoKurali.AnahtarNumarasiMi`: tamamı sıfır): hiçbir zaman öğrenci sayılmaz (seçilmeseler bile). Boş ad ve tekrar eden numara için uyarı verilmez.
+  2. adımda her kitapçık, kitapçık alanı o harf olan anahtar satırıyla **ön seçili** gelir (cevaplar dolu, "Optikten seç" sekmesi açık). Hoca değiştirebilir.
+  "Optikten seç" listesinde bu satırlar "Cevap anahtarı" etiketiyle gösterilir. 1. adım özeti "15 öğrenci + 2 cevap anahtarı satırı" biçiminde.
+- **Okunamayan hane**: satır hatalı sayılmaz, uyarı verilir. Yeni öneri türü `OkunamayanHane`: okunamayan haneler joker sayılır, aynı uzunlukta ve okunan haneleri
+  aynı **tek** numara önerilir (iki yönde de tek olmalı). Sıra: benzer numara → okunamayan hane → ad benzerliği. Arayüzde okunamayan hane `?` olarak gösterilir ve vurgulanır.
+- **Örnek veri üretici** gerçek biçimde üretiyor: `optik.txt` UTF-8/CRLF/142 karakter/son satır kırpık, en üstte A ve B anahtar satırları, okunamayan haneli 1 numara.
+  `sinif-listesi.xlsx` gerçek biçimde (OGRENCINO/ADSOYAD/SINAVNOTU, sayı hücresi). Eski OBİS benzeri liste `sinif-listesi-obis.xlsx`, Windows-1254 kopya `optik-1254.txt` oldu.
+- **Demo**: `demo-veri-hazirla.sh` örnek veriyi her seferinde yeniden üretiyor, B anahtarı da optikten (2. satır). Uçtan uca çalıştı: 108 eşleşme, 5/5 adım, analiz hazır.
+- **Test verisi** `backend/tests/TestVerisi/`: gerçek dosyaların biçiminde, sahte adlı `optik-gercek-bicim.txt` (2 anahtar + 6 öğrenci) ve
+  `sinif-listesi-gercek-bicim.xlsx` (7 öğrenci; gerçek xlsx'in iskeleti, veriler sahte, yazar bilgisi "SDS").
+- GEREKSINIMLER §7.1 ve §7.3 güncellendi. Örnek satır artık gerçek düzende: `233301014         1 AAHMET YILMAZ         AAEEEABCDD...`.
+  "Anahtar satırı otomatik tanınmaz" kararının yerine yeni karar yazıldı.
 
-## Kontrol sonuçları (yerel, 1. tur)
-
+## Testler
 | Kontrol | Sonuç |
 |---|---|
 | `dotnet build -c Release` | ✅ 0 uyarı, 0 hata |
-| `dotnet test` (birim) | ✅ 471/471 (önceki 426 + 45 yeni) |
-| `dotnet test` (entegrasyon, Testcontainers) | ✅ 43/43 (önceki 37 + 6 yeni) |
-| `npm run lint` | ✅ temiz |
-| `npm test` (Vitest) | ✅ 60/60 (önceki 45 + 15 yeni) |
-| `npm run build` | ✅ (ana paket 431 kB değişmedi; analiz sayfası ayrı parça, 400 kB / gzip 113 kB, yalnız analiz açılınca yüklenir) |
-| Playwright uçtan uca (ayrı `sds_e2e` veritabanı, sonra silindi) | ✅ Notları Kaydet → 5. adım; eşleme kilidi; seçilen numaranın diğer hücrede pasif olması; toplu giriş; listede aynı metin engeli; matriste sürükleyerek ekleme ve çıkarma; klavyeyle işaretleme; sorusuz çıktı uyarısı; onaylı silme; taslak kaydedip yenileyince matrisin korunması; Kaydet ve Analizi Gör; **raporda ÖÇ değerleri API ile birebir**; kitapçık süzgeci; B kitapçıklı öğrencinin incelemesi; yazdırma görünümü; Excel İndir; ders kartından Analiz; salt okunur sihirbaz; Düzenlemeye Aç (analiz kapanır); finalde Getir, Önceki Sınavdan Kopyala (aynı kimlikler); tek kitapçıkta eşleme paneli yok; mobilde yatay taşma yok; konsol hatası yok |
+| Birim testleri | ✅ 504/504 (yeni: anahtar numarası, okunamayan hane, joker öneri, parser, gerçek biçimli küçük dosyalar, Sinav kuralları) |
+| Entegrasyon testleri | ✅ 46/46 (yeni: sahte gerçek biçimli dosyalarla uçtan uca, **gerçek dosyalarla uçtan uca**, eski ayarın güncellenmesi) |
+| Gerçek dosya testi `gercek-veri/` yokken | ✅ atlanıyor (CI'de çalışmaz) |
+| `npm run lint` / `npm test` / `npm run build` | ✅ temiz / 60/60 / ✅ |
+| `./demo-veri-hazirla.sh` | ✅ (öncesinde geliştirme veritabanı yedeklendi) |
 
-## Commit'ler
-1. `feat(ogrenme-ciktilari)`: çıktı başarısı, kitapçık eşlemesi ve sınav analizi Domain kuralları (+ elle hesaplanmış örnekle birim testleri)
-2. `feat(ogrenme-ciktilari)`: 5. adım API'si, çıktı kataloğu, analiz ucu ve Excel'i, migration (+ entegrasyon testleri)
-3. `feat(ogrenme-ciktilari)`: 5. adım arayüzü ve analiz raporu sayfası
-4. `docs`: ILERLEME, GEREKSINIMLER kararları, bu özet
+**Gerçek dosyalarla uçtan uca sonuç** (beklenenle birebir): optikte 15 öğrenci, listede 17; 13 otomatik eşleşme; 2 öneri (14. satır benzer numara,
+11. satır okunamayan hane); 2 girmedi; soru başı 4 puanla 5. satır 84, 17. satır 80, 11. satır 36, 13. satır 0; öneriler onaylanınca 15 kişinin ortalaması 30,13.
 
-## Elle hesaplanmış örnek (kabul ölçütü 8), testten önce doğrulandı
-A anahtarı `ABCDE`, puanlar 10, 20, 20, 25, 25. B→A: B1→A3, B2→A1, B3→A5, B4→A2, B5→A4 (B anahtarı `CAEBD`, puanlar 20, 10, 25, 20, 25).
-ÖÇ1 = {A1, A2, A3} (50 p), ÖÇ2 = {A3, A4, A5} (70 p).
+## Elle deneme
+Sunucular arka planda açık: http://localhost:5173, API http://localhost:5080. Giriş: `hoca@selcuk.edu.tr` / `hoca10003*`.
+1. **MAT102 Ayrık Matematik** → Vize → Çoktan seçmeli. Optik olarak `gercek-veri/ornek_optik_cikti.txt`, sınıf listesi olarak `gercek-veri/Sinif_Listesi.xlsx` yükleyin.
+   Beklenen: "15 öğrenci + 2 cevap anahtarı satırı · 25 soruluk cevap alanı · UTF-8". 11. satır için okunamayan hane uyarısı çıkar, hata çıkmaz.
+2. Adım 2: Kitapçık sayısı 2. A ve B panelleri "Optikten: 1./2. satır (cevap anahtarı satırı)" ile dolu gelir, puanlar 4. Başka satır seçmeyi ya da elle değiştirmeyi deneyin.
+3. Adım 3: 13 eşleşme, 2 öneri ("Benzer numara" ve "Okunamayan hane"; okunamayan hane `?` ile vurgulu), listede 2 girmedi. Önerileri onaylayın.
+4. Adım 4: puanları ve özet ortalamayı (30,13) kontrol edin.
+5. BIL301'de demo verisi hazır (Vize tamamlanmış, analiz raporu açılabilir).
 
-| Öğrenci | Kit. | Cevap | ÖÇ1 | ÖÇ2 | Ham |
-|---|---|---|---|---|---|
-| Ö1 | A | `ABC--` | 50/50 = %100 | 20/70 = %28,571 | 50 |
-| Ö2 | B | `CBEB-` (B2 yanlış) | 40/50 = %80 | 45/70 = %64,286 | 65 |
-| Ö3 | A | `---DE` | %0 | 50/70 = %71,429 | 50 |
-| **Sınıf** | | | **%60 · ulaşan %66,67** | **%54,762 · ulaşan %66,67** | |
-
-Test (`CiktiBasarisiElleHesapTestleri`) tüm sistem üzerinden (optik → anahtar → eşleştirme → 5. adım → analiz) birebir bu değerleri verir. Ek olarak:
-Ö2'nin cevapları A numarasına doğru çevrilir; soru doğru sayıları 1, 2, 2, 1, 2; girmeyen ve optik cevabı olmayan öğrenci çıktı analizini değiştirmez;
-analiz sınava kopyalanmış eşikleri kullanır. Örnek veriyle (110 öğrenci, 25 soru, A/B) entegrasyon testi de beklenenleri sistemden bağımsız hesaplayıp karşılaştırır.
-
-## Yapılanlar (kısa)
-- **Kitapçık soru eşleştirmesi**: B (C, D) kitapçığının her sorusu için A karşılığı. Seçilen numara aynı kitapçıkta tekrar seçilemez, toplu giriş ("6, 25, 22, ..."),
-  "Tüm hücreleri doldurun" uyarısı, sıfırla. Kaydedilmeden çıktı girişi açılmaz. Eşlenen sorularda puan farkı varsa uyarı. Tek kitapçıkta panel yok.
-- **Öğrenme çıktıları**: ekle, metni düzenle, sırala, onaylı sil. **Getir**: dersin (aynı kod, her yıl) önceki çıktıları, kullanıldığı sınavlarla.
-  **Önceki sınavdan kopyala**: soru sayısı tutan sınavın çıktıları ve matrisi. Listede aynı metin engellenir. Mevcut çıktı önerisi yok (2. turda kaldırıldı, yapay zeka gelince).
-- **Matris**: A numarasına göre sütunlar, başlık satırı ve çıktı sütunu sabit, yatay kaydırma; sürükleyerek aralık seçme (boş hücreden başlarsa ekler,
-  doludan başlarsa çıkarır), "Tüm sorular", "Satırı temizle", klavyeyle işaretleme; sütun altında bağlı değilse ⚠; satır sonunda soru sayısı · toplam puan.
-  Uyarılar ("3 soru hiçbir çıktıya bağlı değil", "ÖÇ4'e hiç soru bağlanmadı") kaydı engellemez. Değişiklikler "Taslağı Kaydet" ya da "Kaydet ve Analizi Gör" ile yazılır.
-- **Çıktı kimliği** (sizin düzeltmeniz B): kalıcı ve metinden bağımsız; sınav metnin snapshot'ını tutar; vize raporu finalde yapılan metin düzeltmesinden etkilenmez;
-  dönem birleştirmesi kimlikle yapılacak.
-- **Tamamlama**: "Kaydet ve Analizi Gör" → sınav Tamamlandı, eşikler (geçme 60, çıktı %50) sınava kopyalanır, analiz açılır. Tamamlanmış sınav salt okunur; "Düzenlemeye Aç".
-- **Analiz raporu**: kartlar (Toplam/Giren, Ortalama, Başarı Oranı, Medyan, Std. Sapma, Min/Maks), genel bilgiler, puan dağılımı, **Öğrenme Çıktıları Başarısı**
-  ("ÖÇ2: ortalama %57,8 · ulaşan öğrenci %65,7"; soru bağlı değilse "hesaplanamadı"), soru halkaları (kırmızı < %50 ≤ sarı < %70 ≤ yeşil, oran yazılı),
-  şık dağılımı (kitapçık süzgeci, doğru şık ✓), öğrenci incelemesi (A no + kitapçıktaki no, verdiği / doğru cevap, puan, çıktı başarıları), Yazdır, Excel İndir.
-
-## Elle test listesi
-Hazırlık: `docker compose up -d db`, API ve `npm run dev`; `hoca@selcuk.edu.tr` / `hoca10003*`. Örnek dosyalar `tools/ornek-veri/cikti/`;
-B→A eşlemesi `cevap-anahtari.txt`'nin altında.
-
-1. Yeni ders → Vize (çoktan seçmeli) → 1–4. adımları örnek dosyalarla tamamlayın (A/B, anahtar `cevap-anahtari.txt`'den). "Notları Kaydet" sizi **5. adıma** götürmeli.
-2. Kitapçık eşleştirmesi kaydedilmeden "Kitapçık soru eşleştirmesini kaydetmeden öğrenme çıktısı girişi açılmaz" uyarısı görünmeli.
-3. B1'de A6'yı seçin: B2'nin listesinde A6 pasif olmalı. Bir hücreyi boş bırakınca "Tüm hücreleri doldurun" çıkmalı, kaydet pasif olmalı.
-4. "Toplu gir"e `cevap-anahtari.txt`'deki A numaralarını virgülle yapıştırın → Uygula → Eşleştirmeyi Kaydet. Panel "kaydedildi" satırına kapanmalı; Düzenle ile açılmalı.
-5. İki çıktı ekleyin. Aynı metni küçük harf/noktalamayla yeniden yazınca "Bu çıktı listede zaten var (ÖÇ1)" demeli.
-6. Matriste ÖÇ1 satırında 1. hücreden 10. hücreye sürükleyin: 1–10 işaretlenmeli. ÖÇ2'de "Tüm sorular", sonra 1–7 arasında sürükleyin: kaldırılmalı.
-   Sütun altında bağlanmamış soru varsa ⚠, satır sonunda soru sayısı · puan (her soru 4 puan) doğru olmalı. Tab ile bir hücreye gelip Boşluk: işaretlenmeli.
-7. Soru bağlamadığınız üçüncü bir çıktı ekleyin: "ÖÇ3'e hiç soru bağlanmadı" uyarısı. Sonra onu Sil (onay penceresi).
-8. Metni "Düzenle" ile değiştirin, ↑/↓ ile sırasını değiştirin. "Taslağı Kaydet" → sayfayı yenileyin: her şey korunmuş olmalı.
-9. "Kaydet ve Analizi Gör" → analiz raporu açılmalı. Kartları 4. adımdaki özetle karşılaştırın (aynı olmalı). Başarı oranı = 60 ve üstü / giren.
-10. "Öğrenme Çıktıları Başarısı": bir çıktının sorularını ve ortalamasını, Excel İndir → "Öğrenme Çıktıları" sayfasındaki öğrenci başarılarıyla karşılaştırın
-    (ortalama = sütun ortalaması, ulaşan = ≥ 50 olanların sayısı).
-11. Soru halkaları renk eşiklerine uymalı; bir halkanın üstüne gelince "x/y doğru · puan · ÖÇ" ipucu.
-12. Şık dağılımında "B kitapçığı"na geçin: doğru şıklar B anahtarına göre değişmeli.
-13. Öğrenci incelemesinde B kitapçıklı bir öğrenci seçin: "Kitapçıktaki no" sütunu ve A'ya çevrilmiş sıralama; doğru sayısı ham puan / 4 olmalı.
-14. Yazdır (önizleme): üst çubuk ve düğmeler gizli, kartlar bölünmeden sayfalanmalı.
-15. Ders sayfası: Vize kartı "sınav girişi tamamlandı" ve "Analizi Gör"; menüde Analiz açık.
-16. Sınavı Düzenle: "Sınav girişi tamamlandı" bandı; adımlar gezilebilir ama düğmeler pasif. "Düzenlemeye Aç" → taslak; analiz adresi hata vermeli.
-    5. adımda yeniden "Kaydet ve Analizi Gör" → rapor geri gelmeli.
-17. Final sınavı açın (1–4. adımlar), 5. adımda vizedeki bir çıktının metnini farklı yazımla yazın ("Temel Veri Yapilarini Aciklar"): **öneri çıkmamalı**,
-    doğrudan yeni çıktı olarak eklenmeli. Aynı sınavın listesinde zaten olan metni yeniden eklemek ise engellenmeli.
-    "Öğrenme Çıktılarını Getir" vizenin çıktılarını "2026-2027 Güz · Vize" etiketiyle listelemeli. "Önceki Sınavdan Kopyala" vizeyi göstermeli (soru sayısı farklıysa pasif).
-18. Finalde getirilen bir çıktının metnini düzeltip tamamlayın; **vize raporunda eski metin**, final raporunda yeni metin görünmeli.
-19. Tek kitapçıklı sınavda kitapçık eşleştirme paneli hiç görünmemeli.
-20. Telefon genişliğinde (390 px) analiz ve 5. adım yatay taşmamalı; matris kendi içinde kaymalı.
-21. Başka bir hocayla girip aynı dersin analiz adresini açın: yetki hatası.
-
-## Varsayımlar (✅ onaylandı)
-1. Soru bağlanmamış çıktı **sınavın tamamlanmasını engellemez** (uyarı verir); raporda "hesaplanamadı" görünür.
-2. Analiz eşikleri (geçme 60, çıktı %50) şimdilik ayrı bir ayar (`AnalizKurallari`); Aşama 10'da notlandırma yönetmeliğindeki geçme eşiğiyle birleştirilecek.
-3. Kaydedilip sonra sınavdan çıkarılan çıktı katalogda kalır ama hiçbir sınavda kullanılmıyorsa "Getir"de gösterilmez.
-4. "Önceki sınavdan kopyala" çıktıları katalogdaki **en son metinle** getirir (kaynak sınavın snapshot'ıyla değil).
+## Bilinen eksikler / notlar
+- Numara alanının **sonundaki** okunamayan hane kırpılır (örn. `24331204 ` → 8 hane) ve joker eşleşmesi yapılmaz; o kayıt ad benzerliğiyle önerilir.
+  Formdaki numara uzunluğu kesin 9 hane ise bu da düzeltilebilir. Karar sizde.
+- Anahtar satırı kuralı "numaranın tamamı sıfır". Gerekirse yönetici ayarına taşınabilir (Aşama 10).
+- Sınav türü kodları (`1` = Vize) hâlâ `[AÇIK]`: gerçek dosyada yalnız `1` görüldü.
