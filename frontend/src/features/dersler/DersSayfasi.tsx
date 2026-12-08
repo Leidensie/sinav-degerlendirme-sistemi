@@ -13,7 +13,7 @@ import { DersSilModali } from './DersSilModali'
 import { COKTAN_SECMELI_ADIMLARI } from '@/features/sinav-sihirbazi/adimlar'
 import { useSinavOlustur } from '@/features/sinav-sihirbazi/api'
 import { SinavSilModali } from '@/features/sinav-sihirbazi/SinavSilModali'
-import { analizYolu, donemAdi, sihirbazYolu, sinavFormatiAdi, sinavFormatiYolu, sinavTuruAdi, sinavTuruYolu } from './etiketler'
+import { analizYolu, donemAdi, sihirbazYolu, sinavFormatiAdi, sinavTuruAdi } from './etiketler'
 import { SinavFormatiModali } from './SinavFormatiModali'
 import type { DersDetay, SinavKarti, SinavTuru } from './types'
 import { dersEtiketleri } from './yardimcilar'
@@ -96,10 +96,6 @@ export function DersSayfasi() {
         hata={olustur.isError ? olustur.error.message : null}
         sec={(format) => {
           if (!yeniSinavTuru) return
-          if (format === 'AcikUclu') {
-            navigate(`/dersler/${d.id}/${sinavTuruYolu(yeniSinavTuru)}/yeni?format=${sinavFormatiYolu(format)}`)
-            return
-          }
           const tur = yeniSinavTuru
           olustur.mutate({ tur, format }, { onSuccess: () => navigate(sihirbazYolu(d.id, tur)) })
         }}

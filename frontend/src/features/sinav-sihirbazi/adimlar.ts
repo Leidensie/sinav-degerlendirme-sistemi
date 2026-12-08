@@ -1,6 +1,9 @@
 /** Çoktan seçmeli sihirbazın adımları (GEREKSINIMLER §7). */
 export const COKTAN_SECMELI_ADIMLARI = ['Dosya Yükleme', 'Cevap Anahtarı', 'Veri Eşleştirme', 'Not Düzenleme', 'Öğrenme Çıktıları']
 
+/** Açık uçlu sihirbazın adımları (GEREKSINIMLER §8); 4. ve 5. adım ortak bileşenlerdir. */
+export const ACIK_UCLU_ADIMLARI = ['Sınıf Listesi', 'Soru Sayısı', 'Not Yükleme', 'Not Düzenleme', 'Öğrenme Çıktıları']
+
 /** Şu an çalışan son adım. */
 export const HAZIR_ADIM_SAYISI = 5
 

@@ -41,7 +41,10 @@ export function NotDuzenlemeAdimi({ s, geri, ileri }: Props) {
   if (!n.hazir) {
     return (
       <div className="space-y-4">
-        <Uyari>Not düzenleme için önce veri eşleştirme adımını kaydedin. Daha önce girdiğiniz ek notlar ve düzeltmeler korunur.</Uyari>
+        <Uyari>
+          Not düzenleme için önce {n.sinav.format === 'AcikUclu' ? 'not yükleme' : 'veri eşleştirme'} adımını kaydedin. Daha önce girdiğiniz ek notlar
+          ve düzeltmeler korunur.
+        </Uyari>
         <SihirbazAltligi geri={geri} />
       </div>
     )

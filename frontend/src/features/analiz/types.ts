@@ -73,3 +73,43 @@ export type SinavAnalizi = {
   ciktilar: CiktiAnalizi[]
   ogrenciler: OgrenciAnalizi[]
 }
+
+/** Açık uçlu soru analizi: sorudan alınan ortalama puan ve tam puana oranı. */
+export type AcikSoruAnalizi = {
+  soruNo: number
+  tamPuan: number
+  ogrenciSayisi: number
+  /** Soru bazlı puanı olan öğrenci yoksa null. */
+  ortalama: number | null
+  basariYuzdesi: number | null
+  ciktilar: string[]
+}
+
+export type AcikOgrenciAnalizi = {
+  ogrenciNo: string
+  adSoyad: string
+  elleGirdi: boolean
+  hamPuan: number
+  duzeltilmisPuan: number
+  /** Yalnız toplam puan verildiyse null. */
+  soruPuanlari: number[] | null
+  ciktiBasarilari: Record<string, number | null>
+}
+
+/** Açık Uçlu Sınav Analizi (GEREKSINIMLER §9.2); şık dağılımı ve kitapçık yok. */
+export type AcikUcluAnalizi = {
+  sinav: Sinav
+  genel: GenelBilgi
+  kurallar: { gecmeEsigi: number; ciktiEsigi: number }
+  ozet: OzetIstatistik
+  basariOrani: number | null
+  basariliSayisi: number
+  puanDagilimi: number[]
+  soruBazliOgrenciSayisi: number
+  soruPuansizGirenSayisi: number
+  /** Kimsenin soru bazlı puanı yok: çıktı başarısı "hesaplanamadı" (%0 değil). */
+  soruBazliPuanYok: boolean
+  sorular: AcikSoruAnalizi[]
+  ciktilar: CiktiAnalizi[]
+  ogrenciler: AcikOgrenciAnalizi[]
+}
