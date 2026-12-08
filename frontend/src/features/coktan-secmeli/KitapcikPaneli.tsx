@@ -44,7 +44,8 @@ export function KitapcikPaneli({ form, kitapcik, satirlar, degistir }: Props) {
         </span>
         {kaynak && (
           <span className="text-xs text-gray-500">
-            Optikten: {kaynak.satirNo}. satır ({kaynak.ogrenciNo} {kaynak.adSoyad}) — bu satır öğrenci sayılmaz
+            Optikten: {kaynak.satirNo}. satır (
+            {kaynak.anahtarSatiri ? 'cevap anahtarı satırı' : `${kaynak.ogrenciNo} ${kaynak.adSoyad}`}) — bu satır öğrenci sayılmaz
           </span>
         )}
         {toplamTutmuyor && (
@@ -142,7 +143,13 @@ function OptiktenSec({ form, kitapcik, satirlar, guncelle }: AltProps & { satirl
                 <tr key={s.satirNo} className={`border-t border-gray-100 ${secili ? 'bg-vurgu-50' : ''}`}>
                   <td className="px-2 py-1 text-gray-500">{s.satirNo}</td>
                   <td className="px-2 py-1 font-mono">{s.ogrenciNo}</td>
-                  <td className="px-2 py-1">{s.adSoyad}</td>
+                  <td className="px-2 py-1">
+                    {s.anahtarSatiri ? (
+                      <span className="rounded bg-vurgu-100 px-1.5 py-0.5 text-xs text-gray-700">Cevap anahtarı</span>
+                    ) : (
+                      s.adSoyad
+                    )}
+                  </td>
                   <td className="px-2 py-1">{s.kitapcik ?? '–'}</td>
                   <td className="max-w-48 truncate px-2 py-1 font-mono text-xs text-gray-600">{s.cevaplar}</td>
                   <td className="px-2 py-1 text-right">

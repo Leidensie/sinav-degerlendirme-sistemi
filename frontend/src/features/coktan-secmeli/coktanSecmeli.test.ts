@@ -10,7 +10,7 @@ import {
   anahtarIstegi,
 } from './anahtarFormu'
 import { ayristir, optiktenAl, uzunlukUyarisi, yaz } from './anahtarMetni'
-import { aramayaUyar, bekleyenEslesmeler, haneParcalari, herkesEslesti } from './eslestirmeYardimcilari'
+import { aramayaUyar, bekleyenEslesmeler, haneParcalari, herkesEslesti, okunamayanHaneGoster } from './eslestirmeYardimcilari'
 import type { AnahtarFormu, Eslestirme, EslestirmeListe, EslestirmeOptik } from './types'
 
 describe('anahtarMetni (sunucudaki AnahtarMetni ile aynı)', () => {
@@ -155,5 +155,13 @@ describe('eşleştirme yardımcıları', () => {
     expect(herkesEslesti({ sayilar } as Eslestirme)).toBe(true)
     expect(herkesEslesti({ sayilar: { ...sayilar, listeEslesmemis: 2 } } as Eslestirme)).toBe(false)
     expect(herkesEslesti({ sayilar: { ...sayilar, optikGozArdi: 1 } } as Eslestirme)).toBe(false)
+  })
+
+  it('okunamayan hane "?" ile gösterilir ve vurgulanır', () => {
+    expect(okunamayanHaneGoster('2433120 5')).toBe('2433120?5')
+    expect(okunamayanHaneGoster('*43312045')).toBe('?43312045')
+    expect(okunamayanHaneGoster('BOS-01')).toBe('BOS-01')
+    expect(okunamayanHaneGoster('243312045')).toBe('243312045')
+    expect(haneParcalari('2433120 5', 7)).toEqual(['2433120', '?', '5'])
   })
 })

@@ -9,7 +9,11 @@ export const durumEtiketi: Record<KayitDurumu, string> = {
   gozArdi: 'Göz ardı',
 }
 
-export const oneriTuruEtiketi: Record<OneriTuru, string> = { BenzerNumara: 'Benzer numara', BenzerAd: 'Ad benzerliği' }
+export const oneriTuruEtiketi: Record<OneriTuru, string> = {
+  BenzerNumara: 'Benzer numara',
+  OkunamayanHane: 'Okunamayan hane',
+  BenzerAd: 'Ad benzerliği',
+}
 
 const buyuk = (s: string) => s.toLocaleUpperCase('tr-TR')
 
@@ -45,9 +49,13 @@ export function bekleyenEslesmeler(e: Eslestirme): Eslesme[] {
     .filter((x) => x.liste !== undefined)
 }
 
-/** Benzer numara önerisinde farklı haneyi vurgulamak için: [önce, farklı hane, sonra]. */
+/** Optik okuyucunun okuyamadığı hane (boşluk, *, -) arayüzde "?" olarak gösterilir. */
+export const okunamayanHaneGoster = (no: string) => (/^[\d\s*-]+$/.test(no) && /\d/.test(no) ? no.replace(/[\s*-]/g, '?') : no)
+
+/** Benzer numara / okunamayan hane önerisinde haneyi vurgulamak için: [önce, farklı hane, sonra]. */
 export function haneParcalari(no: string, hane: number): [string, string, string] {
-  return [no.slice(0, hane), no.slice(hane, hane + 1), no.slice(hane + 1)]
+  const g = okunamayanHaneGoster(no)
+  return [g.slice(0, hane), g.slice(hane, hane + 1), g.slice(hane + 1)]
 }
 
 /** Herkes eşleşti mi (büyük onay ekranı). Göz ardı edilen varsa "herkes katıldı" denemez. */

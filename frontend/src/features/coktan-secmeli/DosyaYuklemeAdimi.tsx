@@ -165,7 +165,9 @@ function OptikOzeti({ d, kaldir, kaldiriliyor }: { d: Dosyalar; kaldir: () => vo
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{o.dosyaAdi}</p>
           <p className="text-xs text-gray-500">
-            {o.kayitSayisi} satır · {o.soruSayisi} soruluk cevap alanı · {o.kodlama} · {boyutBicimi(o.boyut)}
+            {o.kayitSayisi - o.anahtarSatiriSayisi} öğrenci
+            {o.anahtarSatiriSayisi > 0 && ` + ${o.anahtarSatiriSayisi} cevap anahtarı satırı`} · {o.soruSayisi} soruluk cevap alanı ·{' '}
+            {o.kodlama} · {boyutBicimi(o.boyut)}
           </p>
         </div>
         <Button varyant="hayalet" boyut="kucuk" className="text-red-600" yukleniyor={kaldiriliyor} onClick={kaldir}>
