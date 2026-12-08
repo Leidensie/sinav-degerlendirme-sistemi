@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Geliştirme veritabanını SİLİP demo verisiyle yeniden kurar (yalnızca API üzerinden, sihirbazın yaptığı çağrılarla):
+#   hoca@selcuk.edu.tr → 2026-2027 Güz
+#     BIL301 Veri Yapıları ve Algoritmalar: Vize tamamlanmış (A/B kitapçık, eşleştirme, Proje %30, 2 öğrenme çıktısı, analiz)
+#     MAT102 Ayrık Matematik: boş (canlı sınav girişi için)
+# Örnek dosyalar: tools/ornek-veri/cikti/  (yoksa üretilir)
+set -euo pipefail
+
+KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$KOK"
+API=http://localhost:5080/api
+VERI="$KOK/tools/ornek-veri/cikti"
+
+env_degeri() { sed -n "s/^$1=//p" .env | tail -n 1; }
+DB_ADI=$(env_degeri POSTGRES_DB); DB_ADI=${DB_ADI:-sds}
+DB_KUL=$(env_degeri POSTGRES_USER); DB_KUL=${DB_KUL:-sds}
+
+if [[ ! -f "$VERI/optik.txt" ]]; then
+  echo "→ Örnek veri üretiliyor..."
+  ( cd tools/ornek-veri && dotnet run -- uret >/dev/null )
+fi
+
+echo "→ API durduruluyor, veritabanı sıfırlanıyor..."
+./demo-durdur.sh --db-acik >/dev/null
+docker compose up -d --wait db >/dev/null 2>&1
+docker compose exec -T db psql -q -U "$DB_KUL" -d postgres \
+  -c "DROP DATABASE IF EXISTS \"$DB_ADI\" WITH (FORCE);" -c "CREATE DATABASE \"$DB_ADI\";"
+
+# API açılışta migration'ları uygular, demo hesaplarını ve sistem ayarlarını yazar.
+./demo-baslat.sh
+
+istek() { # istek <METOT> <yol> [json]  → yanıt gövdesi; hata olursa çıkar
+  local yanit kod
+  yanit=$(curl -sS -w '\n%{http_code}' -X "$1" "$API$2" -H "Authorization: Bearer ${TOKEN:-}" \
+    -H 'Content-Type: application/json' ${3:+--data "$3"})
+  kod=${yanit##*$'\n'}; yanit=${yanit%$'\n'*}
+  if [[ $kod != 2* ]]; then echo "HATA: $1 $2 → $kod: $yanit" >&2; exit 1; fi
+  printf '%s' "$yanit"
+}
+
+yukle() { # yukle <yol> <dosya> [ek -F alanları...]
+  local yol=$1 dosya=$2; shift 2
+  local yanit kod
+  yanit=$(curl -sS -w '\n%{http_code}' -X POST "$API$yol" -H "Authorization: Bearer $TOKEN" \
+    -F "dosya=@$dosya;type=application/octet-stream" "$@")
+  kod=${yanit##*$'\n'}; yanit=${yanit%$'\n'*}
+  if [[ $kod != 2* ]]; then echo "HATA: POST $yol ($dosya) → $kod: $yanit" >&2; exit 1; fi
+  printf '%s' "$yanit"
+}
+
+echo "→ hoca@selcuk.edu.tr ile giriş..."
+TOKEN=$(istek POST /auth/giris '{"eposta":"hoca@selcuk.edu.tr","sifre":"hoca10003*"}' | jq -r .token)
+
+echo "→ Dersler ekleniyor..."
+BIL=$(istek POST /dersler '{"kod":"BIL301","ad":"Veri Yapıları ve Algoritmalar","yil":"2026-2027","donem":"Guz","ogretimTuru":"NormalOgretim","sinif":3}' | jq -r .id)
+istek POST /dersler '{"kod":"MAT102","ad":"Ayrık Matematik","yil":"2026-2027","donem":"Guz","ogretimTuru":"NormalOgretim","sinif":1}' >/dev/null
+S="/dersler/$BIL/sinavlar/Vize"
+
+echo "→ BIL301 Vize: 1. adım (dosyalar)..."
+istek POST "/dersler/$BIL/sinavlar" '{"tur":"Vize","format":"CoktanSecmeli"}' >/dev/null
+yukle "$S/dosyalar/optik" "$VERI/optik.txt" >/dev/null
+yukle "$S/dosyalar/sinif-listesi" "$VERI/sinif-listesi.xlsx" >/dev/null
+
+echo "→ 2. adım (cevap anahtarı: A optikten, B elle; 25 soru × 4 puan)..."
+ANAHTAR_A=$(sed -n 's/^A: //p' "$VERI/cevap-anahtari.txt")
+ANAHTAR_B=$(sed -n 's/^B: //p' "$VERI/cevap-anahtari.txt")
+istek PUT "$S/cevap-anahtari" "$(jq -n --arg a "$ANAHTAR_A" --arg b "$ANAHTAR_B" '{
+  maksPuan: 100, soruSayisi: 25, kitapcikSayisi: 2, dinamikPuan: true, cokluDogru: false,
+  kitapciklar: [
+    {kitapcik: "A", kaynakSatirNo: 1, cevaplar: ($a | split("")), puanlar: []},
+    {kitapcik: "B", kaynakSatirNo: null, cevaplar: ($b | split("")), puanlar: []}
+  ]}')" >/dev/null
+istek POST "$S/cevap-anahtari/tamamla" >/dev/null
+
+echo "→ 3. adım (eşleştirme: önerilerin tümü onaylanır)..."
+CIFTLER=$(istek GET "$S/eslestirme" | jq -c '[.oneriler[] | {optikId, listeId}]')
+istek POST "$S/eslestirme/eslestir" "{\"kaynak\":\"Oneri\",\"ciftler\":$CIFTLER}" \
+  | jq -r '.sayilar | "   eşleşen \(.eslesen), eşleşmemiş optik \(.optikEslesmemis), girmedi \(.listeEslesmemis)"'
+istek POST "$S/eslestirme/tamamla" >/dev/null
+
+echo "→ 4. adım (Proje %30, proje-notlari.xlsx)..."
+yukle "$S/not-duzenleme/excel-yukle" "$VERI/proje-notlari.xlsx" \
+  -F yeniKalemAdi=Proje -F yeniKalemTuru=AgirlikliNot -F yeniKalemAgirligi=30 \
+  | jq -r '"   yazılan \(.yazilan), listede olmayan \(.listedeOlmayanlar | length), hata \(.hatalar | length)"'
+istek POST "$S/not-duzenleme/tamamla" >/dev/null
+
+echo "→ 5. adım (kitapçık eşleştirmesi + 2 öğrenme çıktısı)..."
+B_A=$(sed -n 's/^B[0-9]* → A\([0-9]*\)$/\1/p' "$VERI/cevap-anahtari.txt" | jq -sc .)
+istek PUT "$S/kitapcik-eslemesi" "{\"eslemeler\":{\"B\":$B_A}}" >/dev/null
+istek PUT "$S/ogrenme-ciktilari" '{"ciktilar":[
+  {"ogrenmeCiktisiId":null,"aciklama":"Temel veri yapılarını (dizi, bağlı liste, yığın, kuyruk, ağaç) açıklar ve uygular","sorular":[1,2,3,4,5,6,7,8,9,10,11,12]},
+  {"ogrenmeCiktisiId":null,"aciklama":"Sıralama ve arama algoritmalarının zaman karmaşıklığını analiz eder","sorular":[13,14,15,16,17,18,19,20,21,22,23,24,25]}]}' >/dev/null
+istek POST "$S/ogrenme-ciktilari/tamamla" | jq -r '"   sınav durumu: \(.sinav.durum), adım \(.sinav.tamamlananAdim)/5"'
+
+istek GET "$S/analiz" | jq -r '"→ Analiz: giren \(.ozet.giren)/\(.ozet.toplam), ortalama \(.ozet.ortalama * 10 | round / 10), başarılı \(.basariliSayisi); "
+  + ([.ciktilar[] | "\(.kod) ort. %\(.ortalama | floor)"] | join(", "))'
+
+echo "Demo verisi hazır: http://localhost:5173 (hoca@selcuk.edu.tr / hoca10003*)"
