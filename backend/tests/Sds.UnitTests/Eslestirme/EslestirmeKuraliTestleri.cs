@@ -144,4 +144,13 @@ public class AdOnerisiTestleri
 
         ciftler.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Sondaki_hanesi_okunamayan_numara_da_onerilir()
+    {
+        var optik = N("24331204 ");
+        var liste = N("243312045");
+
+        EslestirmeKurali.OkunamayanHaneOnerileri([optik], [liste, N("243312146")]).Should().Equal(new EslesmeCifti(optik.Id, liste.Id));
+    }
 }

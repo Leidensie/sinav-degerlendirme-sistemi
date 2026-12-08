@@ -75,8 +75,9 @@ ver, onaylarsam commit'leyip push et. Ardından Aşama 1'e geçmeden önce bana 
 | `./demo-veri-hazirla.sh` | Demo verisini API üzerinden sıfırdan kurar: `hoca@selcuk.edu.tr` hesabında BIL301 (Vize'nin 5 adımı tamamlanmış, analiz hazır) ve boş MAT102. |
 
 > ⚠️ **`demo-veri-hazirla.sh` geliştirme veritabanını (`.env`'deki `POSTGRES_DB`, varsayılan `sds`) onay sormadan SİLER** ve yeniden oluşturur.
-> Elle girdiğiniz tüm dersler, sınavlar ve kullanıcılar kaybolur. Saklamak istediğiniz veri varsa önce yedek alın:
-> `docker compose exec -T db pg_dump -U sds sds > yedek.sql`
+> Elle girdiğiniz tüm dersler, sınavlar ve kullanıcılar kaybolur. Betik silmeden önce veritabanını repo dışına yedekler:
+> `../sds-yedekler/<db>-<tarih>.sql` (klasör `SDS_YEDEK_KLASORU` ile değiştirilebilir). Geri yüklemek için:
+> `docker compose exec -T db psql -U sds -d sds < ../sds-yedekler/<dosya>.sql` (boş bir `sds` veritabanına).
 
 Loglar ve PID dosyaları `${TMPDIR:-/tmp}/sds-demo/` altındadır (`api.log`, `web.log`). Betik örnek dosyaları her çalıştırmada `tools/ornek-veri/cikti/` içine yeniden üretir (gerçek dosya biçiminde).
 

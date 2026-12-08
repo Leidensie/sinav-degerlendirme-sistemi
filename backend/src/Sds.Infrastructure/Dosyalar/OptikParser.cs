@@ -76,7 +76,7 @@ public class OptikParser : IOptikParser
             return new OptikOkumaSonucu(kodlama, ayar.SabitSoruSayisi ?? 0, [], hatalar, uyarilar, hataliSatirlar);
         }
 
-        var anahtarlar = hamKayitlar.Where(k => OgrenciNoKurali.AnahtarNumarasiMi(OgrenciNoKurali.Normallestir(k.No))).ToList();
+        var anahtarlar = hamKayitlar.Where(k => OgrenciNoKurali.AnahtarNumarasiMi(k.No)).ToList();
         var soruSayisi = ayar.SabitSoruSayisi ?? (anahtarlar.Count > 0 ? anahtarlar : hamKayitlar).Max(k => k.Cevap.Length);
         var kayitlar = new List<OptikKaydi>(hamKayitlar.Count);
         var ilkGorulen = new Dictionary<string, int>();
@@ -85,7 +85,9 @@ public class OptikParser : IOptikParser
         foreach (var ham in hamKayitlar)
         {
             var numaraBos = OgrenciNoKurali.BosMu(ham.No);
-            var no = numaraBos ? OgrenciNoKurali.GeciciNumara(++bosSayisi) : OgrenciNoKurali.Normallestir(ham.No);
+            // Numara alanı kırpılmaz: numara her zaman alan genişliğindedir (9 hane), bu yüzden baştaki/sondaki boşluk da
+            // okunamayan hanedir ve eşleştirmede joker sayılır. Alan tamamen boşsa geçici numara verilir.
+            var no = numaraBos ? OgrenciNoKurali.GeciciNumara(++bosSayisi) : ham.No;
             var anahtarSatiri = OgrenciNoKurali.AnahtarNumarasiMi(no);
 
             if (!numaraBos && !anahtarSatiri)

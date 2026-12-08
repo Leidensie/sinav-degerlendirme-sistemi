@@ -95,7 +95,8 @@ Sabit genişlikli satırlar. Gerçek düzen (hocanın verdiği örnek dosyadan, 
   öğrenci no, ad soyad, kitapçık türü, sınav türü (opsiyonel), cevapların başlangıç indisi (ve opsiyonel bitiş).
 - Varsayılan ayar (değiştirilebilir, karar verildi): no 0–8, sınav türü 18–18, kitapçık 20–20, ad 21–41, cevaplar 42'den satır sonuna.
   Veritabanında hâlâ eski varsayılan (no 0–8, tür 9, ad 10–30, kitapçık 31, cevaplar 32+) duruyorsa açılışta yenisiyle değiştirilir; sınavların snapshot'ı değişmez.
-- **Okunamayan hane**: numara alanında boşluk/`*`/`-` olabilir (örn. `2433120 5`). Satır hatalı sayılmaz, uyarı verilir; eşleştirmede okunamayan hane
+- **Okunamayan hane**: numara alanında boşluk/`*`/`-` olabilir (örn. `2433120 5`). Öğrenci numarası her zaman 9 hanedir; numara alanı **kırpılmaz**,
+  baştaki ve sondaki boşluk da okunamayan hanedir (alan tamamen boşsa `BOS-xx`). Satır hatalı sayılmaz, uyarı verilir; eşleştirmede okunamayan hane
   joker sayılarak aynı uzunlukta, diğer haneleri aynı tek numara önerilir (karar verildi).
 - **Karakter kodlaması** otomatik algılanır: UTF-8 (BOM'lu/BOM'suz) ve Windows-1254 (Türkçe). Ç, Ğ, İ, Ö, Ş, Ü doğru okunmalı.
 - Cevap karakterleri: A–E geçerli. Boşluk, `*` ve diğer karakterler boş/geçersiz sayılır (puan 0). Küçük harf büyüğe çevrilir.

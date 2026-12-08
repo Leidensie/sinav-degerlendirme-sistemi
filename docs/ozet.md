@@ -36,11 +36,11 @@ Branch main'e **merge edilmedi**, push edilmedi. (Aşama 6 özeti git geçmişin
 | Kontrol | Sonuç |
 |---|---|
 | `dotnet build -c Release` | ✅ 0 uyarı, 0 hata |
-| Birim testleri | ✅ 504/504 (yeni: anahtar numarası, okunamayan hane, joker öneri, parser, gerçek biçimli küçük dosyalar, Sinav kuralları) |
+| Birim testleri | ✅ 511/511 (2. turda 504 → 511; yeni: anahtar numarası, okunamayan hane, joker öneri, parser, gerçek biçimli küçük dosyalar, Sinav kuralları) |
 | Entegrasyon testleri | ✅ 46/46 (yeni: sahte gerçek biçimli dosyalarla uçtan uca, **gerçek dosyalarla uçtan uca**, eski ayarın güncellenmesi) |
 | Gerçek dosya testi `gercek-veri/` yokken | ✅ atlanıyor (CI'de çalışmaz) |
 | `npm run lint` / `npm test` / `npm run build` | ✅ temiz / 60/60 / ✅ |
-| `./demo-veri-hazirla.sh` | ✅ (öncesinde geliştirme veritabanı yedeklendi) |
+| `./demo-veri-hazirla.sh` | ✅ (betik artık silmeden önce `../sds-yedekler/` altına yedek alıyor; denendi) |
 
 **Gerçek dosyalarla uçtan uca sonuç** (beklenenle birebir): optikte 15 öğrenci, listede 17; 13 otomatik eşleşme; 2 öneri (14. satır benzer numara,
 11. satır okunamayan hane); 2 girmedi; soru başı 4 puanla 5. satır 84, 17. satır 80, 11. satır 36, 13. satır 0; öneriler onaylanınca 15 kişinin ortalaması 30,13.
@@ -55,7 +55,7 @@ Sunucular arka planda açık: http://localhost:5173, API http://localhost:5080. 
 5. BIL301'de demo verisi hazır (Vize tamamlanmış, analiz raporu açılabilir).
 
 ## Bilinen eksikler / notlar
-- Numara alanının **sonundaki** okunamayan hane kırpılır (örn. `24331204 ` → 8 hane) ve joker eşleşmesi yapılmaz; o kayıt ad benzerliğiyle önerilir.
-  Formdaki numara uzunluğu kesin 9 hane ise bu da düzeltilebilir. Karar sizde.
+- ~~Numara alanının sonundaki okunamayan hane kırpılıyordu~~ → düzeltildi (2. tur): numara her zaman 9 hane, alan kırpılmaz; baştaki/sondaki boşluk da
+  joker sayılır (örn. `24331204 ` ↔ `243312045`). Alan tamamen boşsa yine `BOS-xx`.
 - Anahtar satırı kuralı "numaranın tamamı sıfır". Gerekirse yönetici ayarına taşınabilir (Aşama 10).
 - Sınav türü kodları (`1` = Vize) hâlâ `[AÇIK]`: gerçek dosyada yalnız `1` görüldü.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Geliştirme veritabanını SİLİP demo verisiyle yeniden kurar (yalnızca API üzerinden, sihirbazın yaptığı çağrılarla):
+# Geliştirme veritabanını (önce ../sds-yedekler/ altına yedekleyip) SİLİP demo verisiyle yeniden kurar (yalnızca API üzerinden, sihirbazın yaptığı çağrılarla):
 #   hoca@selcuk.edu.tr → 2026-2027 Güz
 #     BIL301 Veri Yapıları ve Algoritmalar: Vize tamamlanmış (A/B kitapçık, eşleştirme, Proje %30, 2 öğrenme çıktısı, analiz)
 #     MAT102 Ayrık Matematik: boş (canlı sınav girişi için)
@@ -22,6 +22,16 @@ echo "→ Örnek veri üretiliyor..."
 echo "→ API durduruluyor, veritabanı sıfırlanıyor..."
 ./demo-durdur.sh --db-acik >/dev/null
 docker compose up -d --wait db >/dev/null 2>&1
+
+# Silmeden önce yedek: repo dışında (varsayılan: reponun yanındaki sds-yedekler/, SDS_YEDEK_KLASORU ile değiştirilebilir).
+YEDEK_KLASORU="${SDS_YEDEK_KLASORU:-$(dirname "$KOK")/sds-yedekler}"
+if [[ $(docker compose exec -T db psql -U "$DB_KUL" -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = '$DB_ADI'") == 1 ]]; then
+  mkdir -p "$YEDEK_KLASORU"
+  YEDEK="$YEDEK_KLASORU/$DB_ADI-$(date +%Y%m%d-%H%M%S).sql"
+  docker compose exec -T db pg_dump -U "$DB_KUL" "$DB_ADI" >"$YEDEK"
+  echo "→ Veritabanı yedeklendi: $YEDEK"
+fi
+
 docker compose exec -T db psql -q -U "$DB_KUL" -d postgres \
   -c "DROP DATABASE IF EXISTS \"$DB_ADI\" WITH (FORCE);" -c "CREATE DATABASE \"$DB_ADI\";"
 

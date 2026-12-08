@@ -12,7 +12,7 @@ public static class OgrenciNoKurali
     public static bool OkunamayanHaneMi(char c) => char.IsWhiteSpace(c) || c is '*' or '-';
 
     /// <summary>
-    /// Bazı haneleri okunamamış numara (örn. <c>"2433120 5"</c>): en az bir rakam ve en az bir okunamayan hane var, başka karakter yok.
+    /// Bazı haneleri okunamamış numara (örn. <c>"2433120 5"</c>, <c>"24331204 "</c>; optik numara alanı kırpılmaz): en az bir rakam ve en az bir okunamayan hane var, başka karakter yok.
     /// Eşleştirmede okunamayan hane joker sayılır (<c>BenzerNumaraKurali.JokerHane</c>).
     /// </summary>
     public static bool OkunamayanHaneliMi(string no) =>

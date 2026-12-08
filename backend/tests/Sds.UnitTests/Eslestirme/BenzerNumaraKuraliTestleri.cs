@@ -32,6 +32,8 @@ public class BenzerNumaraKuraliTestleri
     [InlineData("2433120 5", "243312005", 7)]
     [InlineData("*43312045", "243312045", 0)]
     [InlineData("24 3120 5", "243312045", 2)]
+    [InlineData("24331204 ", "243312045", 8)]
+    [InlineData(" 43312045", "243312045", 0)]
     public void Okunamayan_hane_joker_sayilir_okunan_haneler_ayni_olmali(string optik, string liste, int ilkOkunamayan)
     {
         BenzerNumaraKurali.JokerHane(optik, liste).Should().Be(ilkOkunamayan);

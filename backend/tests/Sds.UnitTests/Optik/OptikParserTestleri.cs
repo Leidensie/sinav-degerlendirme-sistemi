@@ -369,4 +369,28 @@ public class OptikParserTestleri
         ogrenciler[^1].Cevaplar.Should().EndWith("----------", "son satırın kırpılmış boş cevapları");
         sonuc.Uyarilar.Should().ContainSingle().Which.Satir.Should().Be(6);
     }
+
+    [Theory]
+    [InlineData("24331204 ")]
+    [InlineData(" 43312045")]
+    [InlineData("2433120 5")]
+    public async Task Numara_alani_kirpilmaz_bastaki_ve_sondaki_bosluk_da_okunamayan_hanedir(string ham)
+    {
+        var sonuc = await Ayristir(Satir(ham, "KEMAL ARSLAN", "A", "ABCDE"));
+
+        var kayit = sonuc.Kayitlar.Should().ContainSingle().Subject;
+        kayit.OgrenciNo.Should().Be(ham).And.HaveLength(9);
+        kayit.NumaraBos.Should().BeFalse();
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.Uyarilar.Should().ContainSingle().Which.Mesaj.Should().Contain("okunamayan hane");
+    }
+
+    [Fact]
+    public async Task Numara_alani_tamamen_bossa_gecici_numara_verilir()
+    {
+        var sonuc = await Ayristir(Satir("         ", "KEMAL ARSLAN", "A", "ABCDE"));
+
+        sonuc.Kayitlar.Single().OgrenciNo.Should().Be("BOS-01");
+        sonuc.Kayitlar.Single().NumaraBos.Should().BeTrue();
+    }
 }
