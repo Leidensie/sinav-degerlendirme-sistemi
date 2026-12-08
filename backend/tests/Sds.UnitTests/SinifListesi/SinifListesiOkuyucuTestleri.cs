@@ -260,4 +260,26 @@ public class SinifListesiOkuyucuTestleri
 
         sonuc.Ogrenciler.Should().ContainSingle().Which.OgrenciNo.Should().Be("123456789012");
     }
+
+    [Fact]
+    public async Task Gercek_bicimli_liste_okunur_sayi_hucresindeki_numara_dokuz_hane_metindir()
+    {
+        // TestVerisi/sinif-listesi-gercek-bicim.xlsx: hocanın verdiği dosyanın biçimi (1. satırda OGRENCINO, ADSOYAD, SINAVNOTU (boş),
+        // numaralar Genel biçimli sayı hücresi), adlar sahte.
+        await using var dosya = File.OpenRead(Path.Combine("TestVerisi", "sinif-listesi-gercek-bicim.xlsx"));
+
+        var sonuc = await new SinifListesiOkuyucu().OkuAsync(dosya);
+
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.Uyarilar.Should().BeEmpty();
+        sonuc.BaslikSatiri.Should().Be(1);
+        sonuc.Ogrenciler.Select(o => (o.SatirNo, o.OgrenciNo, o.AdSoyad)).Should().Equal(
+            (2, "203301005", "İLKER ŞAHİN"),
+            (3, "233301001", "AYŞE YILDIZ"),
+            (4, "233301002", "ÇAĞLAR ÖZTÜRK"),
+            (5, "233301008", "ZEYNEP EKİN"),
+            (6, "233301009", "MURAT DEMİRCİ"),
+            (7, "233301010", "FATMA ARSLAN"),
+            (8, "233301047", "GÜLŞEN KOÇ"));
+    }
 }

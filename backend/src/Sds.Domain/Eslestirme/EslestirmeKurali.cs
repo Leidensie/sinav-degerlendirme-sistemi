@@ -14,6 +14,9 @@ public enum OneriTuru
 
     /// <summary>Numarası boş ya da tutmayan kayıtta ad soyad benzerliği.</summary>
     BenzerAd = 2,
+
+    /// <summary>Optik numarasında okunamayan hane var; o hane joker sayılınca listedeki tek numarayla tutuyor.</summary>
+    OkunamayanHane = 3,
 }
 
 /// <summary>Onay bekleyen eşleştirme önerisi.</summary>
@@ -62,6 +65,19 @@ public static class EslestirmeKurali
     }
 
     /// <summary>
+    /// Okunamayan haneli optik numaraları için öneriler (onay ister): okunamayan haneler joker sayılınca listede tek numarayla tutuyorsa
+    /// (<see cref="BenzerNumaraKurali.JokerHane"/>). Öneri iki yönde de tek ve aynı olmalıdır.
+    /// </summary>
+    public static IReadOnlyList<EslesmeCifti> OkunamayanHaneOnerileri(IReadOnlyList<EslestirmeAdayi> optik, IReadOnlyList<EslestirmeAdayi> liste)
+    {
+        var ciftler = (from o in optik
+                       from l in liste
+                       where BenzerNumaraKurali.JokerHane(o.OgrenciNo, l.OgrenciNo) is not null
+                       select (Optik: o.Id, Liste: l.Id)).ToList();
+        return TekVeKarsilikli(optik, ciftler);
+    }
+
+    /// <summary>
     /// Ad soyad önerileri (onay ister): numarası boş (<c>BOS-01</c>) ya da hiçbir numarayla tutmayan kayıtlar için
     /// <see cref="AdSoyadKurali.GucluBenzerMi"/>. Yalnızca tek güçlü aday varsa önerilir; öneri iki yönde de tek ve aynı olmalıdır
     /// (listede aynı adlı iki öğrenci ya da aynı öğrenciye benzeyen iki optik kaydı varsa öneri yapılmaz).
@@ -72,6 +88,12 @@ public static class EslestirmeKurali
                        from l in liste
                        where AdSoyadKurali.GucluBenzerMi(o.AdSoyad, l.AdSoyad)
                        select (Optik: o.Id, Liste: l.Id)).ToList();
+        return TekVeKarsilikli(optik, ciftler);
+    }
+
+    /// <summary>Yalnızca tek adayı olan ve adayının da tek adayı kendisi olan optik kayıtlarının çiftleri.</summary>
+    private static List<EslesmeCifti> TekVeKarsilikli(IReadOnlyList<EslestirmeAdayi> optik, List<(Guid Optik, Guid Liste)> ciftler)
+    {
         var optikAdaylari = ciftler.GroupBy(c => c.Optik).ToDictionary(g => g.Key, g => g.Select(c => c.Liste).ToList());
         var listeAdaylari = ciftler.GroupBy(c => c.Liste).ToDictionary(g => g.Key, g => g.Count());
 

@@ -115,4 +115,33 @@ public class AdOnerisiTestleri
     {
         EslestirmeKurali.AdOnerileri([A("ALİ KAYA"), A("ALI KAYA", "BOS-02")], [A("Ali Kaya", "233301001")]).Should().BeEmpty();
     }
+
+    private static EslestirmeAdayi N(string no) => new(Guid.NewGuid(), no);
+
+    [Fact]
+    public void Okunamayan_haneli_numara_tek_adayla_tutuyorsa_onerilir()
+    {
+        var optik = N("2433120 5");
+        var liste = N("243312045");
+
+        var ciftler = EslestirmeKurali.OkunamayanHaneOnerileri([optik, N("233301014")], [liste, N("253301016"), N("253311045")]);
+
+        ciftler.Should().Equal(new EslesmeCifti(optik.Id, liste.Id));
+    }
+
+    [Fact]
+    public void Okunamayan_haneli_numara_birden_fazla_numarayla_tutuyorsa_onerilmez()
+    {
+        var ciftler = EslestirmeKurali.OkunamayanHaneOnerileri([N("2433120 5")], [N("243312045"), N("243312005")]);
+
+        ciftler.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ayni_liste_numarasina_iki_okunamayan_haneli_kayit_tutuyorsa_onerilmez()
+    {
+        var ciftler = EslestirmeKurali.OkunamayanHaneOnerileri([N("2433120 5"), N("24331 045")], [N("243312045")]);
+
+        ciftler.Should().BeEmpty();
+    }
 }

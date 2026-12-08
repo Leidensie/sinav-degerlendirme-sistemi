@@ -11,7 +11,10 @@ public record OrnekOgrenci(string No, string Ad, string Soyad, int Sube)
 /// <param name="No">Dosyaya yazılan numara (boş ya da hatalı olabilir).</param>
 /// <param name="Cevaplar">Ham cevaplar: A–E, boşluk (boş), <c>*</c> (çift işaret), ara sıra küçük harf.</param>
 /// <param name="Ogrenci">Satırın gerçek sahibi; cevap anahtarı satırında boş.</param>
-public record OptikSatiri(string No, string AdSoyad, char Kitapcik, string Cevaplar, OrnekOgrenci? Ogrenci);
+public record OptikSatiri(string No, string AdSoyad, char Kitapcik, string Cevaplar, OrnekOgrenci? Ogrenci)
+{
+    public bool AnahtarSatiri => Ogrenci is null;
+}
 
 /// <summary>Üreticinin ürettiği tüm veri; dosyalar bundan yazılır, özet dosyası da bunu anlatır.</summary>
 public class OrnekVeriSeti
@@ -36,6 +39,11 @@ public class OrnekVeriSeti
     public required IReadOnlyList<OrnekOgrenci> NumarasiBosOlanlar { get; init; }
     public required OrnekOgrenci HataliNumarali { get; init; }
     public required string HataliNumara { get; init; }
+
+    /// <summary>Numarasının bir hanesi okunamamış (boşluk) öğrenci.</summary>
+    public required OrnekOgrenci OkunamayanHaneli { get; init; }
+
+    public required string OkunamayanHaneliNumara { get; init; }
     public required IReadOnlyList<OrnekOgrenci> KucukHarfliCevaplilar { get; init; }
 
     /// <summary>Proje notu listesi; son satırın numarası sınıf listesinde yok.</summary>
@@ -55,5 +63,12 @@ public class OrnekVeriSeti
     public int SatirNo(OrnekOgrenci ogrenci) =>
         OptikSatirlari.Select((s, i) => (s, i)).First(x => x.s.Ogrenci == ogrenci).i + 1;
 
-    public int AnahtarSatirNo => OptikSatirlari.Select((s, i) => (s, i)).First(x => x.s.Ogrenci is null).i + 1;
+    /// <summary>Kitapçığın cevap anahtarı satırının numarası (1 tabanlı).</summary>
+    public int AnahtarSatirNo(char kitapcik = 'A') =>
+        OptikSatirlari.Select((s, i) => (s, i)).First(x => x.s.AnahtarSatiri && x.s.Kitapcik == kitapcik).i + 1;
+
+    public int AnahtarSatiriSayisi => OptikSatirlari.Count(s => s.AnahtarSatiri);
+
+    /// <summary>Optikteki öğrenci satırı sayısı (anahtar satırları hariç).</summary>
+    public int OgrenciSatiriSayisi => OptikSatirlari.Count - AnahtarSatiriSayisi;
 }

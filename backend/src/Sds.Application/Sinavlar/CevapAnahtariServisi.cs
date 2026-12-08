@@ -1,6 +1,7 @@
 using Sds.Application.Ortak;
 using Sds.Domain;
 using Sds.Domain.Dersler;
+using Sds.Domain.Optik;
 using Sds.Domain.Sinavlar;
 
 namespace Sds.Application.Sinavlar;
@@ -19,7 +20,7 @@ public class CevapAnahtariServisi(ISinavDeposu sinavlar, IBirimIs birimIs, TimeP
     {
         var sinav = await sinavlar.GetirVeyaHataAsync(dersId, tur, ct);
         return sinav.OptikKayitlari.OrderBy(k => k.SatirNo)
-            .Select(k => new OptikSatiriDto(k.SatirNo, k.OgrenciNo, k.AdSoyad, k.Kitapcik, k.Cevaplar))
+            .Select(k => new OptikSatiriDto(k.SatirNo, k.OgrenciNo, k.AdSoyad, k.Kitapcik, k.Cevaplar, k.AnahtarSatiri))
             .ToList();
     }
 
@@ -86,7 +87,10 @@ public class CevapAnahtariServisi(ISinavDeposu sinavlar, IBirimIs birimIs, TimeP
             hatalar);
     }
 
-    /// <summary>Hiç kaydedilmemiş anahtar için arayüzün başlangıç değerleri: soru sayısı optikten, puanlar dinamik.</summary>
+    /// <summary>
+    /// Hiç kaydedilmemiş anahtar için arayüzün başlangıç değerleri: soru sayısı optikten, puanlar dinamik. Optikte bir kitapçığın
+    /// anahtar satırı (<c>000000000</c>) varsa o kitapçık "optikten seç" ile bu satır seçili gelir; hoca değiştirebilir.
+    /// </summary>
     private static CevapAnahtariGirdisi Baslangic(Sinav s, int kitapcikSayisi)
     {
         var soru = Math.Clamp(s.OnerilenSoruSayisi ?? 1, 1, CevapAnahtariKurali.SoruSayisiEnFazla);
@@ -99,7 +103,26 @@ public class CevapAnahtariServisi(ISinavDeposu sinavlar, IBirimIs birimIs, TimeP
             DinamikPuan: true,
             CokluDogru: false,
             Kitapciklar.Harfler(kitapcikSayisi)
-                .Select(h => new KitapcikGirdisi(h, null, Enumerable.Repeat(string.Empty, soru).ToList(), puanlar))
+                .Select(h => OnerilenAnahtarSatiri(s, h, kitapcikSayisi) is { } satir
+                    ? new KitapcikGirdisi(h, satir.SatirNo, OptiktenCevaplar(satir.Cevaplar, soru), puanlar)
+                    : new KitapcikGirdisi(h, null, Enumerable.Repeat(string.Empty, soru).ToList(), puanlar))
                 .ToList());
     }
+
+    /// <summary>
+    /// Kitapçığın anahtar satırı: kitapçık alanı o harf olan ilk anahtar numaralı satır. Tek kitapçıkta kitapçık alanı boş
+    /// tek anahtar satırı da kabul edilir.
+    /// </summary>
+    private static SinavOptikKaydi? OnerilenAnahtarSatiri(Sinav s, string harf, int kitapcikSayisi)
+    {
+        var anahtarlar = s.OptikKayitlari.Where(k => k.AnahtarSatiri).OrderBy(k => k.SatirNo).ToList();
+        return anahtarlar.FirstOrDefault(k => k.Kitapcik == harf)
+            ?? (kitapcikSayisi == 1 && anahtarlar.Count == 1 && anahtarlar[0].Kitapcik is null ? anahtarlar[0] : null);
+    }
+
+    /// <summary>Optik cevap dizisini anahtar biçimine çevirir: şık harfi ya da boş (arayüzdeki "optikten seç" ile aynı).</summary>
+    private static List<string> OptiktenCevaplar(string cevaplar, int soru) =>
+        Enumerable.Range(0, soru)
+            .Select(i => i < cevaplar.Length && cevaplar[i] != CevapKurali.Bos ? cevaplar[i].ToString() : string.Empty)
+            .ToList();
 }

@@ -134,6 +134,7 @@ public class SinavDosyaServisi(
                     s.OptikKayitlari.Count,
                     s.OnerilenSoruSayisi ?? 0,
                     s.OptikKayitlari.Count(k => k.NumaraBos),
+                    s.OptikKayitlari.Count(k => k.AnahtarSatiri),
                     optik.Hatalar,
                     optik.Uyarilar),
             s.SinifListeleri.Select(d => new SinifListesiDosyaDto(

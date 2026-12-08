@@ -35,7 +35,7 @@ public record EslestirmeListeDto(
     bool GozArdi,
     int? HataliOptikSatirNo);
 
-/// <param name="FarkliHane">Benzer numara önerisinde numaranın farklı olan hanesi (0 tabanlı); ad önerisinde boş.</param>
+/// <param name="FarkliHane">Benzer numara önerisinde farklı olan, okunamayan hane önerisinde ilk okunamayan hane (0 tabanlı); ad önerisinde boş.</param>
 public record EslesmeOnerisiDto(Guid OptikId, Guid ListeId, OneriTuru Tur, int? FarkliHane);
 
 /// <param name="OptikEslesmemis">Eşleşmemiş ve göz ardı edilmemiş optik kaydı.</param>

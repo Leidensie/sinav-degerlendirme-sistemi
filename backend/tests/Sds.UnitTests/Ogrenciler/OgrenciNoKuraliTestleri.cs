@@ -81,4 +81,28 @@ public class OgrenciNoKuraliTestleri
     {
         AdSoyadKurali.AyniMi(a, b).Should().Be(beklenen);
     }
+
+    [Theory]
+    [InlineData("000000000", true)]
+    [InlineData("0", true)]
+    [InlineData("003301090", false)]
+    [InlineData("", false)]
+    [InlineData("BOS-01", false)]
+    public void Tamami_sifir_numara_cevap_anahtari_numarasidir(string no, bool beklenen)
+    {
+        OgrenciNoKurali.AnahtarNumarasiMi(no).Should().Be(beklenen);
+    }
+
+    [Theory]
+    [InlineData("2433120 5", true)]
+    [InlineData("24331204*", true)]
+    [InlineData("-43312045", true)]
+    [InlineData("243312045", false)]
+    [InlineData("         ", false)]
+    [InlineData("24331X0 5", false)]
+    [InlineData("BOS-01", false)]
+    public void Okunamayan_haneli_numara_rakam_ve_okunamayan_hane_isaretinden_olusur(string no, bool beklenen)
+    {
+        OgrenciNoKurali.OkunamayanHaneliMi(no).Should().Be(beklenen);
+    }
 }

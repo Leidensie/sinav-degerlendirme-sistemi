@@ -1,0 +1,8 @@
+000000000           A                     ABCDEABCDEABCDEABCDEABCDE                                                                           
+000000000           B                     EDCBAEDCBAEDCBAEDCBAEDCBA                                                                           
+233301001         1 AAYŞE YILDIZ          ABCDEABCDEABCDEABCDEABCDE                                                                           
+233301002         1 BÇAĞLAR ÖZTÜRK             EDCBAEDCBAEDCBAEDCBA                                                                           
+223301005         1 AİLKER ŞAHİN          ABCDEABCDEBCDEABCDEABCDEA                                                                           
+2333010 7         1 BGÜLŞEN KOÇ           EDCBAEDCBBAEDCBAEDCBAEDCB                                                                           
+233301008         1 AZEYNEP EKİN          BCDEABCDEABCDEABCDEABCDEA                                                                           
+233301009         1 BMURAT DEMİRCİ        EDCBAEDCBAEDCBA

@@ -13,7 +13,20 @@ public record OptikFormatAyari(
     int CevapBaslangic,
     int? CevapBitis)
 {
+    /// <summary>
+    /// Selçuk optik okuyucusunun gerçek çıktısına göre: no 0–8, sınav türü 18, kitapçık 20, ad soyad 21–41, cevaplar 42'den satır sonuna.
+    /// Cevap alanı sınırsızdır (formda 100 soruluk yer var); satır sonundaki boşluklar kırpılır, soru sayısı dosyadan önerilir.
+    /// </summary>
     public static readonly OptikFormatAyari Varsayilan = new(
+        OgrenciNo: new AlanAraligi(0, 8),
+        AdSoyad: new AlanAraligi(21, 41),
+        Kitapcik: new AlanAraligi(20, 20),
+        SinavTuru: new AlanAraligi(18, 18),
+        CevapBaslangic: 42,
+        CevapBitis: null);
+
+    /// <summary>Aşama 2'de kullanılan (gerçek dosya gelmeden önceki) varsayılan; veritabanında hâlâ bu duruyorsa yenisiyle değiştirilir.</summary>
+    public static readonly OptikFormatAyari EskiVarsayilan = new(
         OgrenciNo: new AlanAraligi(0, 8),
         AdSoyad: new AlanAraligi(10, 30),
         Kitapcik: new AlanAraligi(31, 31),

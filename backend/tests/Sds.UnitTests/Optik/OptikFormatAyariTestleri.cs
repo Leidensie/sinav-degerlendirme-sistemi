@@ -6,15 +6,15 @@ namespace Sds.UnitTests.Optik;
 public class OptikFormatAyariTestleri
 {
     [Fact]
-    public void Varsayilan_ayar_gereksinimdeki_konumlari_kullanir_ve_gecerlidir()
+    public void Varsayilan_ayar_gercek_optik_dosyasindaki_konumlari_kullanir_ve_gecerlidir()
     {
         var ayar = OptikFormatAyari.Varsayilan;
 
         ayar.OgrenciNo.Should().Be(new AlanAraligi(0, 8));
-        ayar.SinavTuru.Should().Be(new AlanAraligi(9, 9));
-        ayar.AdSoyad.Should().Be(new AlanAraligi(10, 30));
-        ayar.Kitapcik.Should().Be(new AlanAraligi(31, 31));
-        ayar.CevapBaslangic.Should().Be(32);
+        ayar.SinavTuru.Should().Be(new AlanAraligi(18, 18));
+        ayar.Kitapcik.Should().Be(new AlanAraligi(20, 20));
+        ayar.AdSoyad.Should().Be(new AlanAraligi(21, 41));
+        ayar.CevapBaslangic.Should().Be(42);
         ayar.CevapBitis.Should().BeNull();
         ayar.Dogrula().Should().BeEmpty();
     }
@@ -54,10 +54,10 @@ public class OptikFormatAyariTestleri
     [Fact]
     public void Cevap_alani_baska_alanla_kesisemez()
     {
-        var ayar = OptikFormatAyari.Varsayilan with { CevapBaslangic = 31 };
+        var ayar = OptikFormatAyari.Varsayilan with { CevapBaslangic = 41 };
 
         ayar.Dogrula().Should().ContainSingle()
-            .Which.Should().Contain("Kitapçık").And.Contain("Cevaplar");
+            .Which.Should().Contain("Ad Soyad").And.Contain("Cevaplar");
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class OptikFormatAyariTestleri
     [Fact]
     public void Cevaplar_sinirli_ise_soru_sayisi_alan_uzunlugudur()
     {
-        (OptikFormatAyari.Varsayilan with { CevapBitis = 56 }).SabitSoruSayisi.Should().Be(25);
+        (OptikFormatAyari.Varsayilan with { CevapBitis = 66 }).SabitSoruSayisi.Should().Be(25);
         OptikFormatAyari.Varsayilan.SabitSoruSayisi.Should().BeNull();
     }
 }

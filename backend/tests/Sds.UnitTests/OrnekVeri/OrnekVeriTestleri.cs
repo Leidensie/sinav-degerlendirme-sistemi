@@ -31,7 +31,9 @@ public class OrnekVeriTestleri
         Veri.Ogrenciler.Should().HaveCount(110);
         Veri.Ogrenciler.Select(o => o.No).Should().OnlyHaveUniqueItems();
         Veri.SoruSayisi.Should().Be(25);
-        Veri.OptikSatirlari.Should().HaveCount(110 - 2 + 1);
+        Veri.OptikSatirlari.Should().HaveCount(110 - 2 + 2);
+        Veri.OptikSatirlari.Take(2).Should().OnlyContain(s => s.AnahtarSatiri && s.No == "000000000" && s.AdSoyad == "");
+        Veri.OkunamayanHaneliNumara.Should().HaveLength(9).And.Contain(" ");
         Veri.Girmeyenler.Should().HaveCount(2);
         Veri.NumarasiBosOlanlar.Should().HaveCount(2);
         Veri.OptikSatirlari.Select(s => s.Kitapcik).Distinct().Should().BeEquivalentTo(['A', 'B']);
@@ -41,8 +43,8 @@ public class OrnekVeriTestleri
     }
 
     [Theory]
-    [InlineData("optik.txt", "Windows-1254")]
-    [InlineData("optik-utf8.txt", "UTF-8")]
+    [InlineData("optik.txt", "UTF-8")]
+    [InlineData("optik-1254.txt", "Windows-1254")]
     public async Task Optik_dosyasi_hatasiz_okunur_ozel_durumlar_korunur(string dosya, string kodlama)
     {
         var sonuc = await new OptikParser().AyristirAsync(Ac(dosya), OptikFormatAyari.Varsayilan);
@@ -50,18 +52,23 @@ public class OrnekVeriTestleri
         sonuc.Kodlama.Should().Be(kodlama);
         sonuc.Hatalar.Should().BeEmpty();
         sonuc.SoruSayisi.Should().Be(25);
-        sonuc.Kayitlar.Should().HaveCount(109);
+        sonuc.Kayitlar.Should().HaveCount(110);
         sonuc.BosNumaraSayisi.Should().Be(2);
+        sonuc.AnahtarSatiriSayisi.Should().Be(2);
 
-        var anahtar = sonuc.Kayitlar[Veri.AnahtarSatirNo - 1];
-        anahtar.Cevaplar.Should().Be(Veri.AnahtarA);
-        anahtar.Kitapcik.Should().Be("A");
+        var anahtarA = sonuc.Kayitlar[Veri.AnahtarSatirNo('A') - 1];
+        anahtarA.Cevaplar.Should().Be(Veri.AnahtarA);
+        anahtarA.Kitapcik.Should().Be("A");
+        anahtarA.AnahtarSatiri.Should().BeTrue();
+        sonuc.Kayitlar[Veri.AnahtarSatirNo('B') - 1].Cevaplar.Should().Be(Veri.AnahtarB);
 
         var sinif = Veri.Ogrenciler.Select(o => o.No).ToHashSet();
-        var ogrenciKayitlari = sonuc.Kayitlar.Where(k => k.SatirNo != Veri.AnahtarSatirNo).ToList();
-        ogrenciKayitlari.Count(k => sinif.Contains(k.OgrenciNo)).Should().Be(105);
+        var ogrenciKayitlari = sonuc.Kayitlar.Where(k => !k.AnahtarSatiri).ToList();
+        ogrenciKayitlari.Count(k => sinif.Contains(k.OgrenciNo)).Should().Be(104);
         ogrenciKayitlari.Where(k => !sinif.Contains(k.OgrenciNo) && !OgrenciNoKurali.GeciciMi(k.OgrenciNo))
-            .Select(k => k.OgrenciNo).Should().Equal(Veri.HataliNumara);
+            .Select(k => k.OgrenciNo).Should().BeEquivalentTo(Veri.HataliNumara, Veri.OkunamayanHaneliNumara);
+        sonuc.Uyarilar.Should().ContainSingle(u => u.Satir == Veri.SatirNo(Veri.OkunamayanHaneli))
+            .Which.Mesaj.Should().Contain("okunamayan hane");
         Veri.Girmeyenler.Should().OnlyContain(o => sonuc.Kayitlar.All(k => k.OgrenciNo != o.No));
 
         // Türkçe adlar her iki kodlamada da doğru okunur (alan 21 karakterle sınırlı).
@@ -82,7 +89,7 @@ public class OrnekVeriTestleri
     {
         var okuyucu = new SinifListesiOkuyucu();
 
-        var tum = await okuyucu.OkuAsync(Ac("sinif-listesi.xlsx"));
+        var tum = await okuyucu.OkuAsync(Ac("sinif-listesi-obis.xlsx"));
         var sube1 = await okuyucu.OkuAsync(Ac("sinif-listesi-sube-1.xlsx"));
         var sube2 = await okuyucu.OkuAsync(Ac("sinif-listesi-sube-2.xlsx"));
 
@@ -158,12 +165,48 @@ public class OrnekVeriTestleri
     [Fact]
     public void Optik_satiri_verilen_ayardaki_konumlara_yazilir()
     {
-        var ayar = OptikFormatAyari.Varsayilan with { SinavTuru = null, AdSoyad = new AlanAraligi(9, 30) };
-        var satir = new OptikSatiri("233301014", "ÇİĞDEM ŞAHİN", 'B', "AB C*", null);
+        var ayar = new OptikFormatAyari(
+            OgrenciNo: new AlanAraligi(0, 8), AdSoyad: new AlanAraligi(9, 30), Kitapcik: new AlanAraligi(31, 31),
+            SinavTuru: null, CevapBaslangic: 32, CevapBitis: 36);
+        var satir = new OptikSatiri("233301014", "ÇİĞDEM ŞAHİN", 'B', "AB C*", new OrnekOgrenci("233301014", "Çiğdem", "ŞAHİN", 1));
 
         var metin = OrnekVeriYazici.OptikSatiriYaz(satir, ayar);
 
         metin.Should().Be("233301014ÇİĞDEM ŞAHİN          BAB C*");
+    }
+
+    [Fact]
+    public void Optik_dosyasi_gercek_dosyanin_bicimindedir()
+    {
+        var bayt = Dosyalar["optik.txt"];
+        bayt[..3].Should().NotEqual(new byte[] { 0xEF, 0xBB, 0xBF }, "BOM yok");
+        var metin = System.Text.Encoding.UTF8.GetString(bayt);
+        metin.Should().NotEndWith("\n", "son satırda satır sonu yok");
+        var satirlar = metin.Split("\r\n");
+        satirlar.Should().HaveCount(Veri.OptikSatirlari.Count, "satırlar CRLF ile ayrılır");
+        satirlar[..^1].Should().OnlyContain(s => s.Length == 142, "satırlar 100 soruluk cevap alanının sonuna kadar boşlukla doldurulur");
+        satirlar[0].Should().StartWith("000000000           A                     " + Veri.AnahtarA);
+        satirlar[1][..21].Should().Be("000000000           B");
+    }
+
+    [Fact]
+    public async Task Sinif_listesi_gercek_dosyanin_bicimindedir_ve_okunur()
+    {
+        using (var kitap = new ClosedXML.Excel.XLWorkbook(Ac("sinif-listesi.xlsx")))
+        {
+            var sayfa = kitap.Worksheet(1);
+            sayfa.Row(1).Cells(1, 3).Select(c => c.GetString()).Should().Equal("OGRENCINO", "ADSOYAD", "SINAVNOTU");
+            sayfa.Cell(2, 1).DataType.Should().Be(ClosedXML.Excel.XLDataType.Number);
+            sayfa.Column(3).CellsUsed().Should().ContainSingle("SINAVNOTU boş");
+        }
+
+        var sonuc = await new SinifListesiOkuyucu().OkuAsync(Ac("sinif-listesi.xlsx"));
+
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.Uyarilar.Should().BeEmpty();
+        sonuc.BaslikSatiri.Should().Be(1);
+        sonuc.Ogrenciler.Select(o => (o.OgrenciNo, o.AdSoyad)).Should().BeEquivalentTo(
+            Veri.Ogrenciler.Select(o => (o.No, o.AdSoyad.ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR")))));
     }
 
     [Fact]

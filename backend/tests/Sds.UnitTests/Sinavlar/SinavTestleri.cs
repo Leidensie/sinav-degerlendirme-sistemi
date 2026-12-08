@@ -177,7 +177,7 @@ public class SinavTestleri
 
         _s.CevapAnahtariniKaydet(Anahtar(kitapcikSayisi: 2, kaynak: null), Zaman);
 
-        _s.OgrenciOptikKayitlari.Should().HaveCount(4);
+        _s.OgrenciOptikKayitlari.Should().HaveCount(3, "anahtar numaralı satır anahtar olarak seçilmese de öğrenci sayılmaz");
         _s.EslestirmeBaslatildi.Should().BeFalse();
     }
 
@@ -434,5 +434,39 @@ public class SinavTestleri
 
         FluentActions.Invoking(() => _s.CevapAnahtariniKaydet(Anahtar(kaynak: 99), Zaman))
             .Should().Throw<IsKuraliHatasi>().WithMessage("Optik dosyasında 99. satır yok.");
+    }
+
+    [Fact]
+    public void Anahtar_numarali_satir_anahtar_olarak_secilmese_de_ogrenci_sayilmaz()
+    {
+        OptikYukle(("233301014", "ALİ YILMAZ", "A"));
+        ListeYukle(("233301014", "Ali Yılmaz"));
+        _s.CevapAnahtariniKaydet(Anahtar(kaynak: null), Zaman);
+        _s.CevapAnahtariniTamamla(Zaman);
+
+        _s.AnahtarSatirlari.Should().BeEmpty();
+        _s.OgrenciOptikKayitlari.Select(k => k.OgrenciNo).Should().Equal("233301014");
+        Optik("000000000").AnahtarSatiri.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Yalnizca_anahtar_satiri_olan_optikle_birinci_adim_tamamlanmaz()
+    {
+        _s.OptikYukle(Dosya(DosyaTuru.Optik), OptikFormatAyari.Varsayilan, 5,
+            [new SinavOptikKaydi(_s.Id, 1, "000000000", false, "", "A", null, "ABCDE")], Zaman);
+        ListeYukle(("233301014", "Ali Yılmaz"));
+
+        _s.DosyalarTamam.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Okunamayan_haneli_numara_jokerle_tek_tutan_ogrenciye_onerilir_ad_onerisine_girmez()
+    {
+        OptikYukle(("233301014", "ALİ YILMAZ", "A"), ("2433120 5", "KEMAL ARSLAN", "A"));
+        ListeYukle(("233301014", "Ali Yılmaz"), ("243312045", "Kemal Arslan"), ("253301016", "Elif Kara"));
+        _s.CevapAnahtariniKaydet(Anahtar(), Zaman);
+        _s.CevapAnahtariniTamamla(Zaman);
+
+        _s.Oneriler().Should().Equal(new EslesmeOnerisi(Optik("2433120 5").Id, Liste("243312045").Id, OneriTuru.OkunamayanHane));
     }
 }
