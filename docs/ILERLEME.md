@@ -11,6 +11,7 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 4. Çoktan seçmeli sihirbaz 1–3 | ✅ Tamamlandı |
 | 5. Puanlama + Not düzenleme | ✅ Tamamlandı |
 | 6. Öğrenme çıktıları + analiz raporu | ✅ Tamamlandı |
+| Ara iş: gerçek veri uyarlaması | ✅ Tamamlandı (PR #8) |
 | 7–11 | — |
 
 ---
@@ -380,3 +381,37 @@ Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav An
 ### Sonraki adım
 Aşama 7 – Açık uçlu sihirbaz ve açık uçlu analiz.
 
+---
+
+## Ara iş – Gerçek veri uyarlaması (`gercek-veri-uyarlama`)
+
+✅ Tamamlandı: PR #8 ile 2026-12-08'de main'e merge edildi (`1371969`), CI yeşil.
+Hocanın verdiği gerçek optik çıktısı ve sınıf listesi `gercek-veri/` altında; klasör `.gitignore`'da, repoya hiçbir gerçek ad/numara girmedi.
+
+### Yapılanlar
+- **Optik varsayılan ayarı** gerçek konumlara çekildi: no 0–8, sınav türü 18, kitapçık 20, ad 21–41, cevaplar 42'den satır sonuna (formda 100 soruluk yer;
+  42–66 sabitlenmedi). Satır sonu boşlukları kırpılır; soru sayısı önerisi anahtar satırları varsa yalnız onlardan gelir.
+  Veritabanında Aşama 2'nin varsayılanı (`OptikFormatAyari.EskiVarsayilan`) duruyorsa API açılışta yenisiyle değiştirir; yönetici değiştirmişse dokunmaz, sınav snapshot'ları değişmez.
+- **Anahtar satırları** (`OgrenciNoKurali.AnahtarNumarasiMi`: numaranın tamamı sıfır): hiçbir zaman öğrenci sayılmaz (`Sinav.OgrenciOptikKayitlari`);
+  boş ad/tekrar uyarısı verilmez. 2. adımda her kitapçık, kitapçık alanı o harf olan anahtar satırıyla ön seçili gelir (`CevapAnahtariServisi.Baslangic`); hoca değiştirebilir.
+  "Optikten seç" listesinde "Cevap anahtarı" etiketi; 1. adım özetinde "N öğrenci + M cevap anahtarı satırı".
+- **Okunamayan hane**: öğrenci numarası her zaman 9 hane; numara alanı kırpılmaz, içindeki boşluk/`*`/`-` (baştaki ve sondaki dahil) okunamayan hanedir.
+  Satır hatalı sayılmaz, uyarı verilir. Yeni öneri türü `OneriTuru.OkunamayanHane` (`BenzerNumaraKurali.JokerHane`, `EslestirmeKurali.OkunamayanHaneOnerileri`):
+  okunan haneleri aynı tek numara, iki yönde de tek olmalı. Sıra: benzer numara → okunamayan hane → ad benzerliği. Arayüzde okunamayan hane `?` ile vurgulu.
+  Alan tamamen boşsa yine `BOS-xx`.
+- **Sınıf listesi**: gerçek biçim (1. satırda `OGRENCINO`, `ADSOYAD`, `SINAVNOTU` boş; numaralar Genel biçimli sayı hücresi) okuyucuda zaten tanınıyordu; testle bağlandı.
+- **Örnek veri üreticisi** gerçek biçimde üretir: `optik.txt` (UTF-8, BOM yok, CRLF, 142 karakter, son satır kırpık, en üstte A/B anahtar satırları, 1 okunamayan haneli numara),
+  `sinif-listesi.xlsx` gerçek biçimde; eski düzenler `sinif-listesi-obis.xlsx`, `optik-1254.txt`.
+- **Demo betikleri** (`demo-baslat.sh`, `demo-durdur.sh`, `demo-veri-hazirla.sh`, KURULUM §8). `demo-veri-hazirla.sh` örnek veriyi her seferinde yeniden üretir,
+  silmeden önce veritabanını repo dışına yedekler (`../sds-yedekler/`, `SDS_YEDEK_KLASORU`).
+- **Testler**: birim 471 → 511, entegrasyon 43 → 46. `backend/tests/TestVerisi/`: gerçek biçimde, sahte adlı küçük optik ve sınıf listesi (CI'de uçtan uca test).
+  Gerçek dosyalarla uçtan uca test (`GercekBicimTestleri`, `[GercekVeriFact]`) `gercek-veri/` yoksa atlanır; sonuç beklenenle birebir
+  (15 öğrenci / 17 liste, 13 otomatik, 2 öneri, 2 girmedi, ortalama 30,13). Vitest 60/60.
+- GEREKSINIMLER §7.1/§7.3 güncellendi ("anahtar satırı otomatik tanınmaz" kararının yerine yeni karar).
+
+### Bilinen eksikler / notlar
+- Anahtar satırı kuralı ("numara tamamı sıfır") ve 9 haneli numara varsayımı kodda; gerekirse Aşama 10'da optik form ayarlarına taşınabilir.
+- Sınav türü kodları hâlâ `[AÇIK]`; gerçek dosyada yalnız `1` (Vize) görüldü.
+
+### Sonraki adım
+Aşama 7 – Açık uçlu sihirbaz ve açık uçlu analiz.

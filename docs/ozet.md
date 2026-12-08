@@ -2,7 +2,7 @@
 
 Hocanın verdiği gerçek dosyalara (`gercek-veri/ornek_optik_cikti.txt`, `gercek-veri/Sinif_Listesi.xlsx`) uyarlama.
 `gercek-veri/` `.gitignore`'da; repoya hiçbir gerçek ad/numara girmedi (testlerde satır numarası ve sayılar kullanılıyor).
-Branch main'e **merge edilmedi**, push edilmedi. (Aşama 6 özeti git geçmişinde: `git show 19333aa:docs/ozet.md`.)
+Branch **PR #8 ile main'e merge edildi** (`1371969`), CI yeşil. (Aşama 6 özeti git geçmişinde: `git show 19333aa:docs/ozet.md`.)
 
 ## Doğrulanan bulgular
 | Bulgu | Sonuç |
