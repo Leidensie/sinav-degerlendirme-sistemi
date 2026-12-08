@@ -1,3 +1,4 @@
+using Sds.Domain.Ogrenciler;
 using Sds.Domain.Optik;
 
 namespace Sds.Domain.Sinavlar;
@@ -99,6 +100,9 @@ public class SinavOptikKaydi
     public string AdSoyad { get; private set; } = string.Empty;
     public string? Kitapcik { get; private set; }
     public string? SinavTuruKodu { get; private set; }
+
+    /// <summary>Numarası anahtar numarası (<c>000000000</c>): cevap anahtarı satırıdır, öğrenci sayılmaz.</summary>
+    public bool AnahtarSatiri => OgrenciNoKurali.AnahtarNumarasiMi(OgrenciNo);
 
     /// <summary>Soru sayısı uzunluğunda; A–E ya da boş için <c>-</c>.</summary>
     public string Cevaplar { get; private set; } = string.Empty;

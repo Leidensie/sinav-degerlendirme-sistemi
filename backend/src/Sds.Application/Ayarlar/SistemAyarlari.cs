@@ -42,15 +42,32 @@ public class SistemAyarlari(ISistemAyariDeposu depo, IBirimIs birimIs, TimeProvi
         return ayar is not null && ayar.Dogrula().Count == 0 ? ayar : AnalizKurallari.Varsayilan;
     }
 
+    /// <summary>
+    /// Eksik ayarları varsayılanla ekler. Optik format ayarı hâlâ Aşama 2'nin varsayılanıysa (yönetici değiştirmemiş demektir;
+    /// düzenleme sayfası henüz yok) gerçek formata göre güncellenen varsayılanla değiştirilir. Sınavların snapshot'ları etkilenmez.
+    /// </summary>
     public async Task VarsayilanlariEkleAsync(CancellationToken ct = default)
     {
-        var eklendi = await EksikseEkleAsync(SistemAyari.OptikFormat, OptikFormatAyari.Varsayilan, ct);
+        var eklendi = await EskiOptikVarsayilaniniGuncelleAsync(ct);
+        eklendi |= await EksikseEkleAsync(SistemAyari.OptikFormat, OptikFormatAyari.Varsayilan, ct);
         eklendi |= await EksikseEkleAsync(SistemAyari.OptikSinavTuruKodlari, SinavTuruKodlari.Varsayilan, ct);
         eklendi |= await EksikseEkleAsync(SistemAyari.AnalizKurallari, AnalizKurallari.Varsayilan, ct);
         if (eklendi)
         {
             await birimIs.KaydetAsync(ct);
         }
+    }
+
+    private async Task<bool> EskiOptikVarsayilaniniGuncelleAsync(CancellationToken ct)
+    {
+        if (await depo.GetirAsync(SistemAyari.OptikFormat, ct) is not { } kayit
+            || await OkuAsync<OptikFormatAyari>(SistemAyari.OptikFormat, ct) != OptikFormatAyari.EskiVarsayilan)
+        {
+            return false;
+        }
+
+        kayit.Guncelle(JsonSerializer.Serialize(OptikFormatAyari.Varsayilan, Json), saat.GetUtcNow());
+        return true;
     }
 
     private async Task<bool> EksikseEkleAsync<T>(string anahtar, T deger, CancellationToken ct)

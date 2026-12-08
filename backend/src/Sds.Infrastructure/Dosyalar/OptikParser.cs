@@ -76,7 +76,8 @@ public class OptikParser : IOptikParser
             return new OptikOkumaSonucu(kodlama, ayar.SabitSoruSayisi ?? 0, [], hatalar, uyarilar, hataliSatirlar);
         }
 
-        var soruSayisi = ayar.SabitSoruSayisi ?? hamKayitlar.Max(k => k.Cevap.Length);
+        var anahtarlar = hamKayitlar.Where(k => OgrenciNoKurali.AnahtarNumarasiMi(k.No)).ToList();
+        var soruSayisi = ayar.SabitSoruSayisi ?? (anahtarlar.Count > 0 ? anahtarlar : hamKayitlar).Max(k => k.Cevap.Length);
         var kayitlar = new List<OptikKaydi>(hamKayitlar.Count);
         var ilkGorulen = new Dictionary<string, int>();
         var bosSayisi = 0;
@@ -84,11 +85,19 @@ public class OptikParser : IOptikParser
         foreach (var ham in hamKayitlar)
         {
             var numaraBos = OgrenciNoKurali.BosMu(ham.No);
-            var no = numaraBos ? OgrenciNoKurali.GeciciNumara(++bosSayisi) : OgrenciNoKurali.Normallestir(ham.No);
+            // Numara alanı kırpılmaz: numara her zaman alan genişliğindedir (9 hane), bu yüzden baştaki/sondaki boşluk da
+            // okunamayan hanedir ve eşleştirmede joker sayılır. Alan tamamen boşsa geçici numara verilir.
+            var no = numaraBos ? OgrenciNoKurali.GeciciNumara(++bosSayisi) : ham.No;
+            var anahtarSatiri = OgrenciNoKurali.AnahtarNumarasiMi(no);
 
-            if (!numaraBos)
+            if (!numaraBos && !anahtarSatiri)
             {
-                if (!OgrenciNoKurali.GecerliMi(no))
+                if (OgrenciNoKurali.OkunamayanHaneliMi(no))
+                {
+                    uyarilar.Add(new DosyaMesaji(ham.SatirNo,
+                        $"Öğrenci numarasında okunamayan hane var ('{no}'); eşleştirme adımında benzer numara önerilir."));
+                }
+                else if (!OgrenciNoKurali.GecerliMi(no))
                 {
                     uyarilar.Add(new DosyaMesaji(ham.SatirNo,
                         $"Öğrenci numarası geçersiz karakter içeriyor ('{no}'); eşleştirme adımında elle eşleştirilmesi gerekebilir."));
@@ -105,7 +114,7 @@ public class OptikParser : IOptikParser
             }
 
             var adSoyad = AdSoyadKurali.Normallestir(ham.Ad);
-            if (adSoyad.Length == 0)
+            if (adSoyad.Length == 0 && !anahtarSatiri)
             {
                 uyarilar.Add(new DosyaMesaji(ham.SatirNo, "Ad soyad boş."));
             }

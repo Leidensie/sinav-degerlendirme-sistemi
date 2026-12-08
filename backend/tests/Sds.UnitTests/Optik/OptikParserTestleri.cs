@@ -14,9 +14,9 @@ public class OptikParserTestleri
 
     static OptikParserTestleri() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-    /// <summary>Varsayılan düzende satır: no 0–8, tür 9, ad 10–30, kitapçık 31, cevaplar 32+.</summary>
+    /// <summary>Varsayılan (gerçek) düzende satır: no 0–8, tür 18, kitapçık 20, ad 21–41, cevaplar 42+.</summary>
     private static string Satir(string no, string ad, string kitapcik, string cevaplar, string tur = "1") =>
-        no.PadRight(9) + tur.PadRight(1) + ad.PadRight(21) + kitapcik.PadRight(1) + cevaplar;
+        no.PadRight(9) + new string(' ', 9) + tur.PadRight(1) + " " + kitapcik.PadRight(1) + ad.PadRight(21) + cevaplar;
 
     private Task<OptikOkumaSonucu> Ayristir(string metin, OptikFormatAyari? ayar = null, Encoding? kodlama = null) =>
         Ayristir((kodlama ?? new UTF8Encoding(false)).GetBytes(metin), ayar);
@@ -45,7 +45,7 @@ public class OptikParserTestleri
     public async Task Gereksinim_dokumanindaki_ornek_satir_varsayilan_ayarla_okunur()
     {
         // GEREKSINIMLER §7.1
-        var sonuc = await Ayristir("2333010141AHMET YILMAZ         AAAEEEABCDD");
+        var sonuc = await Ayristir("233301014         1 AAHMET YILMAZ         AAEEEABCDD");
 
         var kayit = sonuc.Kayitlar.Should().ContainSingle().Subject;
         kayit.OgrenciNo.Should().Be("233301014");
@@ -123,7 +123,7 @@ public class OptikParserTestleri
     [Fact]
     public async Task Cevap_bitisi_ayarliysa_soru_sayisi_sabittir_fazlasi_yok_sayilir()
     {
-        var ayar = Varsayilan with { CevapBitis = 35 };
+        var ayar = Varsayilan with { CevapBitis = Varsayilan.CevapBaslangic + 3 };
 
         var sonuc = await Ayristir(Satir("233301014", "AHMET YILMAZ", "A", "ABCDEEEE") + "\n" +
                                    Satir("233301015", "AYŞE DEMİR", "A", "AB"), ayar);
@@ -200,8 +200,8 @@ public class OptikParserTestleri
     public async Task Kisa_satirin_okunabilen_numarasi_ve_adi_hatali_satir_olarak_doner()
     {
         var metin = Satir("233301014", "AHMET YILMAZ", "A", "ABCDE") + "\n" +
-                    "2333010151AYŞE KAYA" + "\n" +
-                    "         1VELİ" + "\n" +
+                    "233301015         1 AAYŞE KAYA" + "\n" +
+                    "                  1 AVELİ" + "\n" +
                     "23330X016";
 
         var sonuc = await Ayristir(metin);
@@ -300,5 +300,97 @@ public class OptikParserTestleri
 
         sonuc.Kodlama.Should().Be("UTF-8");
         sonuc.Kayitlar.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Anahtar_numarali_satirlar_isaretlenir_bos_ad_ve_tekrar_icin_uyari_verilmez()
+    {
+        var metin = string.Join("\r\n",
+            Satir("000000000", "", "A", "ABCDE", tur: ""),
+            Satir("000000000", "", "B", "EDCBA", tur: ""),
+            Satir("233301014", "AHMET YILMAZ", "A", "ABCDA"));
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.Kayitlar.Select(k => k.AnahtarSatiri).Should().Equal(true, true, false);
+        sonuc.AnahtarSatiriSayisi.Should().Be(2);
+        sonuc.Kayitlar[0].SinavTuru.Should().BeNull();
+        sonuc.Uyarilar.Should().BeEmpty();
+        sonuc.Hatalar.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Satir_sonu_bosluklari_soru_sayilmaz_soru_sayisi_anahtar_satirlarindan_onerilir()
+    {
+        // Gerçek dosyada satırlar 100 soruluk alanın sonuna kadar boşlukla dolu; bir öğrenci 25. sorudan sonrasına da işaretlemiş.
+        var metin = string.Join("\r\n",
+            Satir("000000000", "", "A", new string('A', 25), tur: "").PadRight(142),
+            Satir("233301014", "AHMET YILMAZ", "A", new string('B', 27)).PadRight(142),
+            Satir("233301015", "AYŞE DEMİR", "A", new string('C', 20)).PadRight(142));
+
+        var sonuc = await Ayristir(metin);
+
+        sonuc.SoruSayisi.Should().Be(25);
+        sonuc.Kayitlar.Select(k => k.Cevaplar).Should().Equal(new string('A', 25), new string('B', 25), new string('C', 20) + "-----");
+    }
+
+    [Fact]
+    public async Task Okunamayan_haneli_numara_hata_sayilmaz_uyari_verilir()
+    {
+        var sonuc = await Ayristir(Satir("2433120 5", "KEMAL ARSLAN", "B", "ABCDE"));
+
+        sonuc.Hatalar.Should().BeEmpty();
+        var kayit = sonuc.Kayitlar.Should().ContainSingle().Subject;
+        kayit.OgrenciNo.Should().Be("2433120 5");
+        kayit.NumaraBos.Should().BeFalse();
+        sonuc.Uyarilar.Should().ContainSingle().Which.Should().Be(new DosyaMesaji(1,
+            "Öğrenci numarasında okunamayan hane var ('2433120 5'); eşleştirme adımında benzer numara önerilir."));
+    }
+
+    [Fact]
+    public async Task Gercek_bicimli_ornek_dosya_okunur()
+    {
+        // TestVerisi/optik-gercek-bicim.txt: hocanın verdiği dosyanın biçimi (UTF-8, BOM yok, CRLF, satırlar 142 karaktere boşlukla dolu,
+        // son satır kırpık ve satır sonu yok), adlar sahte.
+        var sonuc = await Ayristir(await File.ReadAllBytesAsync(Path.Combine("TestVerisi", "optik-gercek-bicim.txt")));
+
+        sonuc.Kodlama.Should().Be("UTF-8");
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.SoruSayisi.Should().Be(25);
+        sonuc.Kayitlar.Should().HaveCount(8);
+        sonuc.Kayitlar.Where(k => k.AnahtarSatiri).Select(k => (k.SatirNo, k.Kitapcik, k.Cevaplar)).Should().Equal(
+            (1, "A", "ABCDEABCDEABCDEABCDEABCDE"),
+            (2, "B", "EDCBAEDCBAEDCBAEDCBAEDCBA"));
+        var ogrenciler = sonuc.Kayitlar.Where(k => !k.AnahtarSatiri).ToList();
+        ogrenciler.Select(k => k.OgrenciNo).Should().Equal("233301001", "233301002", "223301005", "2333010 7", "233301008", "233301009");
+        ogrenciler.Select(k => k.AdSoyad).Should().Equal("AYŞE YILDIZ", "ÇAĞLAR ÖZTÜRK", "İLKER ŞAHİN", "GÜLŞEN KOÇ", "ZEYNEP EKİN", "MURAT DEMİRCİ");
+        ogrenciler.Should().OnlyContain(k => k.SinavTuru == "1");
+        ogrenciler[1].Cevaplar.Should().StartWith("-----");
+        ogrenciler[^1].Cevaplar.Should().EndWith("----------", "son satırın kırpılmış boş cevapları");
+        sonuc.Uyarilar.Should().ContainSingle().Which.Satir.Should().Be(6);
+    }
+
+    [Theory]
+    [InlineData("24331204 ")]
+    [InlineData(" 43312045")]
+    [InlineData("2433120 5")]
+    public async Task Numara_alani_kirpilmaz_bastaki_ve_sondaki_bosluk_da_okunamayan_hanedir(string ham)
+    {
+        var sonuc = await Ayristir(Satir(ham, "KEMAL ARSLAN", "A", "ABCDE"));
+
+        var kayit = sonuc.Kayitlar.Should().ContainSingle().Subject;
+        kayit.OgrenciNo.Should().Be(ham).And.HaveLength(9);
+        kayit.NumaraBos.Should().BeFalse();
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.Uyarilar.Should().ContainSingle().Which.Mesaj.Should().Contain("okunamayan hane");
+    }
+
+    [Fact]
+    public async Task Numara_alani_tamamen_bossa_gecici_numara_verilir()
+    {
+        var sonuc = await Ayristir(Satir("         ", "KEMAL ARSLAN", "A", "ABCDE"));
+
+        sonuc.Kayitlar.Single().OgrenciNo.Should().Be("BOS-01");
+        sonuc.Kayitlar.Single().NumaraBos.Should().BeTrue();
     }
 }

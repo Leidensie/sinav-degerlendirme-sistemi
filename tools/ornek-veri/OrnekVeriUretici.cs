@@ -4,8 +4,9 @@ namespace Sds.OrnekVeri;
 
 /// <summary>
 /// GEREKSINIMLER §15'teki sahte veri setini üretir: 110 öğrenci (2 şube), A/B kitapçıklı 25 soruluk optik
-/// (2 numarası boş, 1 cevap anahtarı satırı, 1 hatalı numara, 2 girmeyen), proje notu, soru bazlı açık uçlu
-/// puanlar ve GANO. Aynı tohum her zaman aynı veriyi üretir.
+/// (en üstte A ve B cevap anahtarı satırları, 2 numarası boş, 1 hatalı numara, 1 okunamayan haneli numara, 2 girmeyen),
+/// proje notu, soru bazlı açık uçlu puanlar ve GANO. Dosya biçimleri hocanın verdiği gerçek dosyalarınkiyle aynıdır.
+/// Aynı tohum her zaman aynı veriyi üretir.
 /// </summary>
 public static class OrnekVeriUretici
 {
@@ -13,6 +14,10 @@ public static class OrnekVeriUretici
     public const int OgrenciSayisi = 110;
     public const int CoktanSecmeliSoruSayisi = 25;
     public const int AcikUcluSoruSayisi = 10;
+    public const string AnahtarNumarasi = "000000000";
+
+    /// <summary>Okunamayan haneli numarada boş bırakılan hanenin 0 tabanlı yeri.</summary>
+    public const int OkunamayanHane = 1;
 
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
@@ -34,6 +39,10 @@ public static class OrnekVeriUretici
         var hataliNumarali = karisik.Skip(4).First(o => o.No[0] != '0');
         var kucukHarfliler = karisik.Skip(5).Take(2).ToList();
         var hataliNumara = "0" + hataliNumarali.No[1..]; // baştaki hane yanlış işaretlenmiş
+
+        // Gerçek dosyadaki "2433120 5" gibi: bir hane okunamamış (boşluk). Yıl hanesi seçilir ki joker tek numarayla tutsun.
+        var okunamayanHaneli = karisik.Skip(7).First(o => o.No[0] != '0' && !kucukHarfliler.Contains(o));
+        var okunamayanHaneliNumara = okunamayanHaneli.No[..OkunamayanHane] + " " + okunamayanHaneli.No[(OkunamayanHane + 1)..];
 
         var yetenek = ogrenciler.ToDictionary(o => o, _ => Math.Clamp(Normal(rastgele, 0.55, 0.18), 0.08, 0.97));
         var satirlar = new List<OptikSatiri>();
@@ -67,12 +76,14 @@ public static class OrnekVeriUretici
 
             var no = numarasiBoslar.Contains(ogrenci) ? string.Empty
                 : ogrenci == hataliNumarali ? hataliNumara
+                : ogrenci == okunamayanHaneli ? okunamayanHaneliNumara
                 : ogrenci.No;
             satirlar.Add(new OptikSatiri(no, ogrenci.AdSoyad.ToUpper(Turkce), kitapcik, new string(cevaplar), ogrenci));
         }
 
-        // Hocalar cevap anahtarını çoğu zaman ilk satıra koyar.
-        satirlar.Insert(0, new OptikSatiri("000000000", "CEVAP ANAHTARI", 'A', anahtarA, null));
+        // Gerçek dosyadaki gibi: en üstte her kitapçığın anahtar satırı (numara 000000000, ad ve sınav türü boş).
+        satirlar.Insert(0, new OptikSatiri(AnahtarNumarasi, string.Empty, 'A', anahtarA, null));
+        satirlar.Insert(1, new OptikSatiri(AnahtarNumarasi, string.Empty, 'B', anahtarB, null));
 
         var katilanlar = ogrenciler.Except(girmeyenler).ToList();
         var projeNotlari = katilanlar
@@ -103,6 +114,8 @@ public static class OrnekVeriUretici
             NumarasiBosOlanlar = numarasiBoslar,
             HataliNumarali = hataliNumarali,
             HataliNumara = hataliNumara,
+            OkunamayanHaneli = okunamayanHaneli,
+            OkunamayanHaneliNumara = okunamayanHaneliNumara,
             KucukHarfliCevaplilar = kucukHarfliler,
             ProjeNotlari = projeNotlari,
             AcikUcluSoruSayisi = AcikUcluSoruSayisi,

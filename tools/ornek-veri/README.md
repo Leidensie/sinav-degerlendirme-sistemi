@@ -11,10 +11,12 @@ dotnet run -- uret --tohum 7 --cikti /tmp/veri
 
 | Dosya | İçerik |
 |---|---|
-| `sinif-listesi.xlsx` | 110 öğrenci, OBİS benzeri başlık bloğu, Adı / Soyadı ayrı |
+| `sinif-listesi.xlsx` | 110 öğrenci, **gerçek dosya biçimi**: 1. satırda `OGRENCINO`, `ADSOYAD`, `SINAVNOTU` (boş); numaralar sayı hücresi |
+| `sinif-listesi-obis.xlsx` | Aynı 110 öğrenci, OBİS benzeri başlık bloğu, Adı / Soyadı ayrı |
 | `sinif-listesi-sube-1.xlsx`, `-sube-2.xlsx` | Aynı öğrenciler iki şubede; farklı sütun düzenleri (tek "Adı Soyadı"; "No" = sıra no, numara sayı hücresi) |
 | `sinif-listesi-eski.xls` | Aynı 110 öğrenci, eski Excel 97-2003 biçimi (.xls), numaralar `000000000` biçimli sayı |
-| `optik.txt` / `optik-utf8.txt` | Windows-1254 + CRLF / UTF-8 + LF; A/B kitapçık, 25 soru, 1 cevap anahtarı satırı, 2 numarası boş, 1 hatalı numara, 2 girmeyen |
+| `optik.txt` | **Gerçek dosya biçimi**: UTF-8 (BOM yok), CRLF, satırlar 100 soruluk cevap alanının sonuna kadar boşlukla dolu, son satırda satır sonu yok. Konumlar: no 0–8, sınav türü 18, kitapçık 20, ad 21–41, cevaplar 42+. İlk iki satır A ve B cevap anahtarı (`000000000`), 25 soru, 2 numarası boş, 1 hatalı numara, 1 okunamayan haneli numara, 2 girmeyen |
+| `optik-1254.txt` | Aynı satırlar Windows-1254 kodlamasıyla (satır sonu boşlukları kırpılmış): kodlama algılamayı denemek için |
 | `optik-hatali-satir.txt` | `optik.txt` ile aynı (UTF-8), yalnızca bir öğrencinin satırı kesik: eşleştirmede "hatalı satır" uyarısını denemek için |
 | `cevap-anahtari.txt` | A ve B anahtarları (yapıştırmaya hazır) ve B→A soru eşleştirmesi |
 | `proje-notlari.xlsx` | `OGRENCINO`, `ADSOYAD`, `SINAVNOTU`; 1 satır sınıf listesinde yok |
@@ -34,7 +36,7 @@ dotnet run -- oku sinif cikti/sinif-listesi-eski.xls
 dotnet run -- oku puan  cikti/acik-uclu-puanlar.xlsx
 dotnet run -- oku eknot cikti/proje-notlari.xlsx
 dotnet run -- oku gano  cikti/gano.xlsx
-dotnet run -- oku puan  cikti/sinif-listesi.xlsx --sutun 5   # değer sütunu bulunamazsa elle seçim
+dotnet run -- oku puan  cikti/sinif-listesi-obis.xlsx --sutun 5   # değer sütunu bulunamazsa elle seçim
 ```
 
 Hata varsa çıkış kodu 1'dir. Üretici, `backend/tests/Sds.UnitTests/OrnekVeri` testlerinde de kullanılır

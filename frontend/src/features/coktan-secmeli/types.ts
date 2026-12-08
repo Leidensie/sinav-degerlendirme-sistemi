@@ -19,6 +19,8 @@ export type OptikDosyasi = {
   kayitSayisi: number
   soruSayisi: number
   bosNumaraSayisi: number
+  /** Numarası 000000000 olan cevap anahtarı satırları; öğrenci sayılmaz. */
+  anahtarSatiriSayisi: number
   hatalar: DosyaMesaji[]
   uyarilar: DosyaMesaji[]
 }
@@ -72,7 +74,15 @@ export type CevapAnahtari = AnahtarFormu & {
   tamamlanmaHatalari: string[]
 }
 
-export type OptikSatiri = { satirNo: number; ogrenciNo: string; adSoyad: string; kitapcik: string | null; cevaplar: string }
+/** anahtarSatiri: numarası 000000000 olan cevap anahtarı satırı (öğrenci sayılmaz). */
+export type OptikSatiri = {
+  satirNo: number
+  ogrenciNo: string
+  adSoyad: string
+  kitapcik: string | null
+  cevaplar: string
+  anahtarSatiri: boolean
+}
 
 export type EslesmeKaynagi = 'Otomatik' | 'Oneri' | 'Elle'
 
@@ -103,9 +113,9 @@ export type EslestirmeListe = {
   hataliOptikSatirNo: number | null
 }
 
-export type OneriTuru = 'BenzerNumara' | 'BenzerAd'
+export type OneriTuru = 'BenzerNumara' | 'BenzerAd' | 'OkunamayanHane'
 
-/** farkliHane: benzer numara önerisinde farklı hane (0 tabanlı); ad önerisinde boş. */
+/** farkliHane: benzer numara önerisinde farklı, okunamayan hane önerisinde ilk okunamayan hane (0 tabanlı); ad önerisinde boş. */
 export type EslesmeOnerisi = { optikId: string; listeId: string; tur: OneriTuru; farkliHane: number | null }
 
 export type HataliOptikSatiri = { satirNo: number; ogrenciNo: string | null; adSoyad: string | null; mesaj: string }

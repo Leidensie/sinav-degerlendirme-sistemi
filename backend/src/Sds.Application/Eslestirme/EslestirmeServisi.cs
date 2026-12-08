@@ -68,13 +68,20 @@ public class EslestirmeServisi(ISinavDeposu sinavlar, IBirimIs birimIs, TimeProv
             .ToDictionary(g => g.Key, g => g.First().SatirNo);
 
         var oneriler = s.Oneriler()
-            .Select(o => new EslesmeOnerisiDto(
-                o.OptikId,
-                o.ListeId,
-                o.Tur,
-                o.Tur == OneriTuru.BenzerNumara
-                    ? BenzerNumaraKurali.FarkliHane(optik.First(k => k.Id == o.OptikId).OgrenciNo, listeById[o.ListeId].OgrenciNo)
-                    : null))
+            .Select(o =>
+            {
+                var (optikNo, listeNo) = (optik.First(k => k.Id == o.OptikId).OgrenciNo, listeById[o.ListeId].OgrenciNo);
+                return new EslesmeOnerisiDto(
+                    o.OptikId,
+                    o.ListeId,
+                    o.Tur,
+                    o.Tur switch
+                    {
+                        OneriTuru.BenzerNumara => BenzerNumaraKurali.FarkliHane(optikNo, listeNo),
+                        OneriTuru.OkunamayanHane => BenzerNumaraKurali.JokerHane(optikNo, listeNo),
+                        _ => null,
+                    });
+            })
             .ToList();
 
         var optikDto = optik.Select(o =>

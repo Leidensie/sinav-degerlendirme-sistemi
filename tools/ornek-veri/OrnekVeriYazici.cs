@@ -6,9 +6,15 @@ using Sds.Domain.Optik;
 
 namespace Sds.OrnekVeri;
 
-/// <summary>Veri setinden dosyaları bellekte üretir (dosya adı → içerik). Optik satırları verilen format ayarına göre dizilir.</summary>
+/// <summary>
+/// Veri setinden dosyaları bellekte üretir (dosya adı → içerik). Optik satırları verilen format ayarına göre dizilir.
+/// <c>optik.txt</c> ve <c>sinif-listesi.xlsx</c> hocanın verdiği gerçek dosyaların biçimindedir.
+/// </summary>
 public static class OrnekVeriYazici
 {
+    /// <summary>Gerçek optik formda cevap alanı 100 soruluk; satırlar bu genişliğe kadar boşlukla doldurulur.</summary>
+    public const int CevapAlaniGenisligi = 100;
+
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     static OrnekVeriYazici() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -17,16 +23,20 @@ public static class OrnekVeriYazici
     {
         ayar ??= OptikFormatAyari.Varsayilan;
         var optikSatirlari = veri.OptikSatirlari.Select(s => OptikSatiriYaz(s, ayar)).ToList();
+
+        // Gerçek dosya: UTF-8 (BOM yok), CRLF, satır sonları boşlukla dolu, yalnızca son satır kırpılmış ve sonunda satır sonu yok.
+        var gercekBicim = optikSatirlari.Select((s, i) => i == optikSatirlari.Count - 1 ? s.TrimEnd() : s);
         var subeler = veri.Ogrenciler.GroupBy(o => o.Sube).OrderBy(g => g.Key).ToList();
 
         return new Dictionary<string, byte[]>
         {
-            // Optik okuyucu yazılımları genelde Windows-1254 ve CRLF üretir; UTF-8 kopya kodlama algılamayı denemek için.
-            ["optik.txt"] = Encoding.GetEncoding(1254).GetBytes(string.Join("\r\n", optikSatirlari) + "\r\n"),
-            ["optik-utf8.txt"] = new UTF8Encoding(false).GetBytes(string.Join("\n", optikSatirlari) + "\n"),
+            ["optik.txt"] = new UTF8Encoding(false).GetBytes(string.Join("\r\n", gercekBicim)),
+            // Eski okuyucu yazılımları Windows-1254 üretebilir; kodlama algılamayı denemek için (satır sonu boşlukları kırpılmış).
+            ["optik-1254.txt"] = Encoding.GetEncoding(1254).GetBytes(string.Join("\r\n", optikSatirlari.Select(s => s.TrimEnd())) + "\r\n"),
             ["optik-hatali-satir.txt"] = new UTF8Encoding(false).GetBytes(string.Join("\n", HataliSatirli(veri, optikSatirlari)) + "\n"),
             ["cevap-anahtari.txt"] = Encoding.UTF8.GetBytes(CevapAnahtariMetni(veri)),
-            ["sinif-listesi.xlsx"] = SinifListesi(veri.Ogrenciler, "Tüm Şubeler", ayriAdSoyad: true, sayisalNo: false),
+            ["sinif-listesi.xlsx"] = GercekSinifListesi(veri.Ogrenciler),
+            ["sinif-listesi-obis.xlsx"] = SinifListesi(veri.Ogrenciler, "Tüm Şubeler", ayriAdSoyad: true, sayisalNo: false),
             ["sinif-listesi-sube-1.xlsx"] = SinifListesi(subeler[0].ToList(), "1. Şube", ayriAdSoyad: false, sayisalNo: false),
             ["sinif-listesi-sube-2.xlsx"] = SinifListesi(subeler[1].ToList(), "2. Şube", ayriAdSoyad: true, sayisalNo: true),
             ["sinif-listesi-eski.xls"] = SinifListesiXls(veri.Ogrenciler),
@@ -43,8 +53,8 @@ public static class OrnekVeriYazici
         veri.OptikSatirlari.Select((s, i) => (s, i))
             .First(x => x.i >= 9 && x.s.Ogrenci is { } o && x.s.No == o.No && !veri.KucukHarfliCevaplilar.Contains(o)).i;
 
-    /// <summary>Kesik satırda yalnızca numara, sınav türü ve adın başı kalır (cevaplar yok).</summary>
-    public const int KesikSatirUzunlugu = 18;
+    /// <summary>Kesik satırda yalnızca numara, sınav türü, kitapçık ve adın başı kalır (cevaplar yok).</summary>
+    public const int KesikSatirUzunlugu = 30;
 
     private static IEnumerable<string> HataliSatirli(OrnekVeriSeti veri, IReadOnlyList<string> satirlar)
     {
@@ -54,8 +64,12 @@ public static class OrnekVeriYazici
 
     public static string OptikSatiriYaz(OptikSatiri satir, OptikFormatAyari ayar)
     {
-        var uzunluk = Math.Max(ayar.CevapBaslangic + satir.Cevaplar.Length,
-            new[] { ayar.OgrenciNo, ayar.AdSoyad, ayar.Kitapcik, ayar.SinavTuru }.OfType<AlanAraligi>().Max(a => a.Bitis + 1));
+        var uzunluk = new[]
+        {
+            ayar.CevapBaslangic + satir.Cevaplar.Length,
+            (ayar.CevapBitis + 1) ?? ayar.CevapBaslangic + CevapAlaniGenisligi,
+            new[] { ayar.OgrenciNo, ayar.AdSoyad, ayar.Kitapcik, ayar.SinavTuru }.OfType<AlanAraligi>().Max(a => a.Bitis + 1),
+        }.Max();
         var tampon = new string(' ', uzunluk).ToCharArray();
 
         void Yerlestir(AlanAraligi? alan, string deger)
@@ -70,14 +84,43 @@ public static class OrnekVeriYazici
         }
 
         Yerlestir(ayar.OgrenciNo, satir.No);
-        Yerlestir(ayar.SinavTuru, "1");
+        Yerlestir(ayar.SinavTuru, satir.AnahtarSatiri ? string.Empty : "1");
         Yerlestir(ayar.AdSoyad, satir.AdSoyad);
         Yerlestir(ayar.Kitapcik, satir.Kitapcik.ToString());
         satir.Cevaplar.CopyTo(0, tampon, ayar.CevapBaslangic, satir.Cevaplar.Length);
 
-        // Çoğu okuyucu satır sonundaki boşlukları yazmaz; son soruları boş bırakanların satırı kısa kalır.
-        return new string(tampon).TrimEnd();
+        // Gerçek okuyucu satırı cevap alanının sonuna kadar boşlukla doldurur.
+        return new string(tampon);
     }
+
+    /// <summary>
+    /// Hocanın verdiği gerçek sınıf listesinin biçimi: 1. satırda <c>OGRENCINO</c>, <c>ADSOYAD</c>, <c>SINAVNOTU</c> (boş),
+    /// numaralar sayı hücresi (Genel biçim), ad soyad büyük harf, numaraya göre sıralı. Baştaki sıfırlı numaralar sayı olarak
+    /// sıfırını kaybedeceği için yalnızca onlar <c>000000000</c> biçimlidir.
+    /// </summary>
+    private static byte[] GercekSinifListesi(IReadOnlyList<OrnekOgrenci> ogrenciler) =>
+        Kaydet(kitap =>
+        {
+            var s = kitap.AddWorksheet("Sayfa1");
+            s.Cell(1, 1).SetValue("OGRENCINO");
+            s.Cell(1, 2).SetValue("ADSOYAD");
+            s.Cell(1, 3).SetValue("SINAVNOTU");
+            s.Row(1).Style.Font.Bold = true;
+            var r = 2;
+            foreach (var o in ogrenciler.OrderBy(o => o.No, StringComparer.Ordinal))
+            {
+                s.Cell(r, 1).SetValue(long.Parse(o.No, CultureInfo.InvariantCulture));
+                if (o.No.StartsWith('0'))
+                {
+                    s.Cell(r, 1).Style.NumberFormat.Format = new string('0', o.No.Length);
+                }
+
+                s.Cell(r, 2).SetValue(o.AdSoyad.ToUpper(Turkce));
+                r++;
+            }
+
+            s.Columns().AdjustToContents();
+        });
 
     private static byte[] Kaydet(Action<XLWorkbook> hazirla)
     {
@@ -305,11 +348,14 @@ public static class OrnekVeriYazici
         sb.AppendLine($"Tohum: {veri.Tohum}. Tüm adlar rastgele birleştirilmiştir, gerçek kişilere ait değildir.");
         sb.AppendLine();
         sb.AppendLine("## Dosyalar");
-        sb.AppendLine($"- `sinif-listesi.xlsx`: {veri.Ogrenciler.Count} öğrenci (Adı / Soyadı ayrı sütun, numaralar metin).");
+        sb.AppendLine($"- `sinif-listesi.xlsx`: {veri.Ogrenciler.Count} öğrenci, gerçek dosya biçimi: 1. satırda OGRENCINO, ADSOYAD, SINAVNOTU (boş); numaralar sayı hücresi, numaraya göre sıralı.");
+        sb.AppendLine($"- `sinif-listesi-obis.xlsx`: aynı {veri.Ogrenciler.Count} öğrenci, OBİS benzeri başlık bloğu (Adı / Soyadı ayrı sütun, numaralar metin).");
         sb.AppendLine("- `sinif-listesi-sube-1.xlsx`, `sinif-listesi-sube-2.xlsx`: aynı öğrenciler iki şubeye bölünmüş. " +
                       "1. şubede \"Adı Soyadı\" tek sütun; 2. şubede \"No\" sıra numarası, öğrenci numarası \"Numarası\" sütununda ve sayı olarak (000000000 biçimli).");
         sb.AppendLine($"- `sinif-listesi-eski.xls`: aynı {veri.Ogrenciler.Count} öğrenci, eski Excel 97-2003 biçimi; numaralar sayı hücresi (000000000 biçimli).");
-        sb.AppendLine($"- `optik.txt` (Windows-1254, CRLF) ve `optik-utf8.txt` (UTF-8, LF): {veri.OptikSatirlari.Count} satır, A/B kitapçık, {veri.SoruSayisi} soru, varsayılan optik form ayarı.");
+        sb.AppendLine($"- `optik.txt`: gerçek dosya biçimi (UTF-8, BOM yok, CRLF, satırlar {CevapAlaniGenisligi} soruluk cevap alanının sonuna kadar boşlukla dolu, son satırda satır sonu yok); " +
+                      $"{veri.OptikSatirlari.Count} satır, A/B kitapçık, {veri.SoruSayisi} soru, varsayılan optik form ayarı.");
+        sb.AppendLine("- `optik-1254.txt`: aynı satırlar Windows-1254 kodlamasıyla (satır sonu boşlukları kırpılmış), kodlama algılamayı denemek için.");
         var kesik = veri.OptikSatirlari[KesikSatirIndeksi(veri)];
         sb.AppendLine($"- `optik-hatali-satir.txt` (UTF-8): `optik.txt`'nin aynısı, yalnızca {KesikSatirIndeksi(veri) + 1}. satır kesik (cevapları yok) — gerçekte {Ogr(kesik.Ogrenci!)}. " +
                       "Satır okunamadığı için bu öğrenci eşleştirmede \"girmedi\" görünür ve hatalı satır uyarısı alır.");
@@ -320,7 +366,8 @@ public static class OrnekVeriYazici
         sb.AppendLine("- `gano.xlsx`: OGRENCINO, GANO (1,60–3,90).");
         sb.AppendLine();
         sb.AppendLine("## Optik dosyasındaki özel durumlar");
-        sb.AppendLine($"- Cevap anahtarı satırı: {veri.AnahtarSatirNo}. satır (`000000000 CEVAP ANAHTARI`, A kitapçığı).");
+        sb.AppendLine($"- Cevap anahtarı satırları: {veri.AnahtarSatirNo('A')}. satır (A) ve {veri.AnahtarSatirNo('B')}. satır (B); numara `000000000`, ad ve sınav türü boş. " +
+                      "Öğrenci sayılmazlar; 2. adımda kitapçıklarına göre ön seçili gelirler.");
         var gecici = 0;
         foreach (var o in veri.NumarasiBosOlanlar.OrderBy(veri.SatirNo))
         {
@@ -328,6 +375,7 @@ public static class OrnekVeriYazici
         }
 
         sb.AppendLine($"- Hatalı numara: {veri.SatirNo(veri.HataliNumarali)}. satırda `{veri.HataliNumara}` yazıyor, gerçekte {Ogr(veri.HataliNumarali)} (baştaki hane farklı).");
+        sb.AppendLine($"- Okunamayan hane: {veri.SatirNo(veri.OkunamayanHaneli)}. satırda `{veri.OkunamayanHaneliNumara}` yazıyor, gerçekte {Ogr(veri.OkunamayanHaneli)}.");
         foreach (var o in veri.Girmeyenler)
         {
             sb.AppendLine($"- Sınava girmedi (optikte yok): {Ogr(o)}.");
@@ -338,16 +386,18 @@ public static class OrnekVeriYazici
             sb.AppendLine($"- Cevaplarında küçük harf var: {veri.SatirNo(o)}. satır ({Ogr(o)}).");
         }
 
-        sb.AppendLine("- Boş cevaplar boşluk, çift işaretlemeler `*` olarak yazılmıştır; satır sonundaki boşluklar kırpılmıştır.");
+        sb.AppendLine("- Boş cevaplar boşluk, çift işaretlemeler `*` olarak yazılmıştır.");
         sb.AppendLine($"- Baştaki sıfırlı numaralar: {string.Join(", ", veri.Ogrenciler.Where(o => o.No.StartsWith('0')).Select(Ogr))}.");
         sb.AppendLine();
         sb.AppendLine("## Açık uçlu listede");
         sb.AppendLine($"- \"Toplam\" sütunu bilerek 5 puan fazla yazılan öğrenci: {Ogr(veri.ToplamiHataliOgrenci)}.");
         sb.AppendLine();
         sb.AppendLine("## Beklenen eşleştirme sonucu");
-        var katilan = veri.OptikSatirlari.Count - 1;
-        sb.AppendLine($"- Optikte {katilan} öğrenci satırı + 1 anahtar satırı. Numarayla doğrudan eşleşen: {katilan - veri.NumarasiBosOlanlar.Count - 1}.");
-        sb.AppendLine($"- Benzer numara önerisi: 1 (`{veri.HataliNumara}` ↔ `{veri.HataliNumarali.No}`). Elle eşleştirilecek: {veri.NumarasiBosOlanlar.Count} (BOS-01, BOS-02).");
+        var katilan = veri.OgrenciSatiriSayisi;
+        sb.AppendLine($"- Optikte {katilan} öğrenci satırı + {veri.AnahtarSatiriSayisi} anahtar satırı. Numarayla doğrudan eşleşen: {katilan - veri.NumarasiBosOlanlar.Count - 2}.");
+        sb.AppendLine($"- Benzer numara önerisi: 1 (`{veri.HataliNumara}` ↔ `{veri.HataliNumarali.No}`). " +
+                      $"Okunamayan hane önerisi: 1 (`{veri.OkunamayanHaneliNumara}` ↔ `{veri.OkunamayanHaneli.No}`). " +
+                      $"Ad benzerliği önerisi: {veri.NumarasiBosOlanlar.Count} (BOS-01, BOS-02).");
         sb.AppendLine($"- Girmedi: {veri.Girmeyenler.Count}. Toplam / Giren: {veri.Ogrenciler.Count} / {katilan}.");
         return sb.ToString().Replace("\r\n", "\n");
     }

@@ -27,4 +27,9 @@
     <ProjectReference Include="..\..\..\tools\ornek-veri\Sds.OrnekVeri.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Gerçek dosyaların biçiminde, sahte adlı küçük test dosyaları (backend/tests/TestVerisi). -->
+    <None Include="..\TestVerisi\**" LinkBase="TestVerisi" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -91,7 +91,7 @@ public partial class Sinav
 
     public IReadOnlyList<SinavDosyasi> SinifListeleri => _dosyalar.Where(d => d.Tur == DosyaTuru.SinifListesi).OrderBy(d => d.Sira).ToList();
 
-    public bool DosyalarTamam => OptikDosyasi is not null && _optikKayitlari.Count > 0 && EtkinListe.Count > 0;
+    public bool DosyalarTamam => OptikDosyasi is not null && _optikKayitlari.Any(k => !k.AnahtarSatiri) && EtkinListe.Count > 0;
 
     public bool AnahtarTamam => DosyalarTamam && AnahtarOnaylandi;
 
@@ -351,21 +351,24 @@ public partial class Sinav
 
     // ---- Adım 3: eşleştirme ----
 
-    /// <summary>Anahtar satırları dışındaki optik kayıtları (satır sırasıyla).</summary>
+    /// <summary>
+    /// Öğrenci kayıtları (satır sırasıyla): anahtar olarak seçilen satırlar ve numarası anahtar numarası (<c>000000000</c>) olan
+    /// satırlar dışındakiler. Anahtar numaralı satır anahtar olarak seçilmese de öğrenci sayılmaz.
+    /// </summary>
     public IReadOnlyList<SinavOptikKaydi> OgrenciOptikKayitlari
     {
         get
         {
             var anahtarSatirlari = AnahtarSatirlari;
-            return _optikKayitlari.Where(k => !anahtarSatirlari.Contains(k.SatirNo)).OrderBy(k => k.SatirNo).ToList();
+            return _optikKayitlari.Where(k => !k.AnahtarSatiri && !anahtarSatirlari.Contains(k.SatirNo)).OrderBy(k => k.SatirNo).ToList();
         }
     }
 
     public string? EtkinKitapcik(SinavOptikKaydi kayit) => Kitapciklar.Etkin(kayit.Kitapcik, kayit.SeciliKitapcik, KitapcikSayisi);
 
     /// <summary>
-    /// Eşleşmemiş ve göz ardı edilmemiş kayıtlar arasındaki öneriler: önce benzer numara, numara önerisi almayan kayıtlar
-    /// (numarası boş ya da tutmayanlar) için ad soyad benzerliği.
+    /// Eşleşmemiş ve göz ardı edilmemiş kayıtlar arasındaki öneriler: önce benzer numara, sonra okunamayan haneli numaralar
+    /// (okunamayan hane joker), bunlardan öneri almayan kayıtlar (numarası boş ya da tutmayanlar) için ad soyad benzerliği.
     /// </summary>
     public IReadOnlyList<EslesmeOnerisi> Oneriler()
     {
@@ -380,16 +383,21 @@ public partial class Sinav
         var liste = EtkinListe.Where(o => !o.GozArdi && !eslesenListe.Contains(o.Id))
             .Select(o => new EslestirmeAdayi(o.Id, o.OgrenciNo, o.AdSoyad)).ToList();
 
-        var numara = EslestirmeKurali.Oneriler(optik, liste);
-        var numaraOptik = numara.Select(c => c.OptikId).ToHashSet();
-        var numaraListe = numara.Select(c => c.ListeId).ToHashSet();
-        var ad = EslestirmeKurali.AdOnerileri(
-            optik.Where(o => !numaraOptik.Contains(o.Id)).ToList(),
-            liste.Where(l => !numaraListe.Contains(l.Id)).ToList());
+        var oneriler = new List<EslesmeOnerisi>();
+        void Ekle(Func<IReadOnlyList<EslestirmeAdayi>, IReadOnlyList<EslestirmeAdayi>, IReadOnlyList<EslesmeCifti>> kural, OneriTuru tur)
+        {
+            var onerilenOptik = oneriler.Select(o => o.OptikId).ToHashSet();
+            var onerilenListe = oneriler.Select(o => o.ListeId).ToHashSet();
+            var ciftler = kural(
+                optik.Where(o => !onerilenOptik.Contains(o.Id)).ToList(),
+                liste.Where(l => !onerilenListe.Contains(l.Id)).ToList());
+            oneriler.AddRange(ciftler.Select(c => new EslesmeOnerisi(c.OptikId, c.ListeId, tur)));
+        }
 
-        return numara.Select(c => new EslesmeOnerisi(c.OptikId, c.ListeId, OneriTuru.BenzerNumara))
-            .Concat(ad.Select(c => new EslesmeOnerisi(c.OptikId, c.ListeId, OneriTuru.BenzerAd)))
-            .ToList();
+        Ekle(EslestirmeKurali.Oneriler, OneriTuru.BenzerNumara);
+        Ekle(EslestirmeKurali.OkunamayanHaneOnerileri, OneriTuru.OkunamayanHane);
+        Ekle(EslestirmeKurali.AdOnerileri, OneriTuru.BenzerAd);
+        return oneriler;
     }
 
     public void Eslestir(Guid optikId, Guid listeId, EslesmeKaynagi kaynak, DateTimeOffset zaman)

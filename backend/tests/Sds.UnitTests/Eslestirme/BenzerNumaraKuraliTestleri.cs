@@ -26,4 +26,27 @@ public class BenzerNumaraKuraliTestleri
     {
         BenzerNumaraKurali.BenzerMi(a, b).Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("2433120 5", "243312045", 7)]
+    [InlineData("2433120 5", "243312005", 7)]
+    [InlineData("*43312045", "243312045", 0)]
+    [InlineData("24 3120 5", "243312045", 2)]
+    [InlineData("24331204 ", "243312045", 8)]
+    [InlineData(" 43312045", "243312045", 0)]
+    public void Okunamayan_hane_joker_sayilir_okunan_haneler_ayni_olmali(string optik, string liste, int ilkOkunamayan)
+    {
+        BenzerNumaraKurali.JokerHane(optik, liste).Should().Be(ilkOkunamayan);
+    }
+
+    [Theory]
+    [InlineData("2433120 5", "243312046")]
+    [InlineData("2433120 5", "24331204")]
+    [InlineData("243312045", "243312045")]
+    [InlineData("2433120 5", "2433120 5")]
+    [InlineData("         ", "243312045")]
+    public void Okunan_hanesi_farkli_ya_da_okunamayan_hanesi_olmayan_numara_jokerle_tutmaz(string optik, string liste)
+    {
+        BenzerNumaraKurali.JokerHane(optik, liste).Should().BeNull();
+    }
 }

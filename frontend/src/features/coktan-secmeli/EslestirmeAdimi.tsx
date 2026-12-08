@@ -15,6 +15,7 @@ import {
   haneParcalari,
   herkesEslesti,
   listeDurumu,
+  okunamayanHaneGoster,
   oneriTuruEtiketi,
   optikDurumu,
   type KayitDurumu,
@@ -225,7 +226,7 @@ export function EslestirmeAdimi({ s, geri, ileri }: Props) {
             satir={(o) => (
               <>
                 <span className="w-10 shrink-0 text-xs text-gray-400">{o.satirNo}.</span>
-                <span className={`w-24 shrink-0 font-mono ${o.numaraBos ? 'italic text-gray-500' : ''}`}>{o.ogrenciNo}</span>
+                <span className={`w-24 shrink-0 font-mono ${o.numaraBos ? 'italic text-gray-500' : ''}`}>{okunamayanHaneGoster(o.ogrenciNo)}</span>
                 <span className="min-w-0 flex-1 truncate">{o.adSoyad || '—'}</span>
                 <span className="w-6 shrink-0 text-center text-xs text-gray-500" title="Kitapçık">
                   {o.etkinKitapcik ?? '?'}
@@ -283,7 +284,7 @@ export function EslestirmeAdimi({ s, geri, ileri }: Props) {
             {bekleyen.map(({ optik, liste }) => (
               <li key={optik.id} className="flex flex-wrap items-center gap-3 py-1.5 text-sm">
                 <span>
-                  <span className="font-mono">{optik.ogrenciNo}</span> {optik.adSoyad} <span className="text-xs text-gray-400">({optik.satirNo}. satır)</span>
+                  <span className="font-mono">{okunamayanHaneGoster(optik.ogrenciNo)}</span> {optik.adSoyad} <span className="text-xs text-gray-400">({optik.satirNo}. satır)</span>
                 </span>
                 <span className="text-gray-400">→</span>
                 <span>
@@ -453,7 +454,7 @@ function KayitListesi<T extends { id: string; ogrenciNo: string; adSoyad: string
 }
 
 function Numara({ no, hane }: { no: string; hane: number | null }) {
-  if (hane === null) return <span className="font-mono">{no}</span>
+  if (hane === null) return <span className="font-mono">{okunamayanHaneGoster(no)}</span>
   const [once, fark, sonra] = haneParcalari(no, hane)
   return (
     <span className="font-mono">

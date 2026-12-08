@@ -27,6 +27,7 @@ public record OptikDosyaDto(
     int KayitSayisi,
     int SoruSayisi,
     int BosNumaraSayisi,
+    int AnahtarSatiriSayisi,
     IReadOnlyList<DosyaMesaji> Hatalar,
     IReadOnlyList<DosyaMesaji> Uyarilar);
 
@@ -84,7 +85,8 @@ public record CevapAnahtariDto(
     IReadOnlyList<string> TamamlanmaHatalari);
 
 /// <summary>"Optikten seç" listesindeki satır.</summary>
-public record OptikSatiriDto(int SatirNo, string OgrenciNo, string AdSoyad, string? Kitapcik, string Cevaplar);
+/// <param name="AnahtarSatiri">Numarası <c>000000000</c>: cevap anahtarı satırı (öğrenci sayılmaz).</param>
+public record OptikSatiriDto(int SatirNo, string OgrenciNo, string AdSoyad, string? Kitapcik, string Cevaplar, bool AnahtarSatiri);
 
 public static class SinavEslemesi
 {

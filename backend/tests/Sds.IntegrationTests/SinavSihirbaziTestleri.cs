@@ -72,7 +72,7 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
         cokluDogru = false,
         kitapciklar = new[]
         {
-            new { kitapcik = "A", kaynakSatirNo = (int?)Veri.AnahtarSatirNo, cevaplar = Veri.AnahtarA.Select(c => c.ToString()).ToArray(), puanlar = Array.Empty<decimal>() },
+            new { kitapcik = "A", kaynakSatirNo = (int?)Veri.AnahtarSatirNo(), cevaplar = Veri.AnahtarA.Select(c => c.ToString()).ToArray(), puanlar = Array.Empty<decimal>() },
             new { kitapcik = "B", kaynakSatirNo = (int?)null, cevaplar = Veri.AnahtarB.Select(c => c.ToString()).ToArray(), puanlar = Array.Empty<decimal>() },
         }.Take(kitapcikSayisi),
     };
@@ -91,10 +91,12 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
 
         // Adım 1
         var dosyalar = await YukleAsync("optik", "optik.txt");
-        dosyalar.Optik!.KayitSayisi.Should().Be(109);
+        dosyalar.Optik!.KayitSayisi.Should().Be(110);
+        dosyalar.Optik.AnahtarSatiriSayisi.Should().Be(2);
         dosyalar.Optik.BosNumaraSayisi.Should().Be(2);
-        dosyalar.Optik.SoruSayisi.Should().Be(25);
-        dosyalar.Optik.Kodlama.Should().Be("Windows-1254");
+        dosyalar.Optik.SoruSayisi.Should().Be(25, "satır sonundaki boşluklar soru sayılmaz");
+        dosyalar.Optik.Kodlama.Should().Be("UTF-8");
+        dosyalar.Optik.Uyarilar.Should().Contain(u => u.Satir == Veri.SatirNo(Veri.OkunamayanHaneli) && u.Mesaj.Contains("okunamayan hane"));
         dosyalar.Optik.Uyarilar.Should().Contain(u => u.Mesaj == "2 adet numarası boş kayıt tespit edildi ve otomatik olarak tanımlandı.");
         dosyalar.Tamam.Should().BeFalse();
         await YukleAsync("sinif-listesi", "sinif-listesi-sube-1.xlsx");
@@ -110,22 +112,32 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
         anahtar.SoruSayisi.Should().Be(25);
         anahtar.KitapcikSayisi.Should().Be(2);
         anahtar.Kitapciklar[0].Puanlar.Should().AllSatisfy(p => p.Should().Be(4));
+        // Anahtar satırları (000000000) kitapçıklarına göre ön seçili gelir.
+        anahtar.Kitapciklar.Select(k => k.KaynakSatirNo).Should().Equal(Veri.AnahtarSatirNo('A'), Veri.AnahtarSatirNo('B'));
+        string.Concat(anahtar.Kitapciklar[0].Cevaplar).Should().Be(Veri.AnahtarA);
+        string.Concat(anahtar.Kitapciklar[1].Cevaplar).Should().Be(Veri.AnahtarB);
         var satirlar = await OkuAsync<List<OptikSatiriDto>>(await Istemci(_token).GetAsync($"{_sinav}/optik-satirlari"));
-        satirlar.Should().HaveCount(109);
-        satirlar[Veri.AnahtarSatirNo - 1].Cevaplar.Should().Be(Veri.AnahtarA);
+        satirlar.Should().HaveCount(110);
+        satirlar[Veri.AnahtarSatirNo() - 1].Cevaplar.Should().Be(Veri.AnahtarA);
+        satirlar.Where(s => s.AnahtarSatiri).Select(s => s.SatirNo).Should().Equal(1, 2);
 
         var eslestirme = await AnahtariTamamlaAsync();
 
         // Adım 3: OZET.md'deki beklenen sonuç
+        // B anahtarı elle girildi ama 2. satır (000000000) yine de öğrenci sayılmaz.
         eslestirme.Sayilar.OptikToplam.Should().Be(108);
-        eslestirme.Sayilar.Eslesen.Should().Be(105);
-        eslestirme.Sayilar.Oneri.Should().Be(3);
-        eslestirme.Sayilar.OptikEslesmemis.Should().Be(3);
-        eslestirme.Sayilar.ListeEslesmemis.Should().Be(5);
+        eslestirme.Sayilar.Eslesen.Should().Be(104);
+        eslestirme.Sayilar.Oneri.Should().Be(4);
+        eslestirme.Sayilar.OptikEslesmemis.Should().Be(4);
+        eslestirme.Sayilar.ListeEslesmemis.Should().Be(6);
         var numaraOnerisi = eslestirme.Oneriler.Single(o => o.Tur == OneriTuru.BenzerNumara);
         eslestirme.Optik.Single(o => o.Id == numaraOnerisi.OptikId).OgrenciNo.Should().Be(Veri.HataliNumara);
         eslestirme.Liste.Single(l => l.Id == numaraOnerisi.ListeId).OgrenciNo.Should().Be(Veri.HataliNumarali.No);
         numaraOnerisi.FarkliHane.Should().Be(0);
+        var okunamayan = eslestirme.Oneriler.Single(o => o.Tur == OneriTuru.OkunamayanHane);
+        eslestirme.Optik.Single(o => o.Id == okunamayan.OptikId).OgrenciNo.Should().Be(Veri.OkunamayanHaneliNumara);
+        eslestirme.Liste.Single(l => l.Id == okunamayan.ListeId).OgrenciNo.Should().Be(Veri.OkunamayanHaneli.No);
+        okunamayan.FarkliHane.Should().Be(OrnekVeriUretici.OkunamayanHane);
 
         // Numarası boş iki kayıt adlarıyla önerilir (OZET.md: BOS-01 → 233301044, BOS-02 → 233301035).
         var adOnerileri = eslestirme.Oneriler.Where(o => o.Tur == OneriTuru.BenzerAd)
@@ -197,11 +209,11 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
     {
         await HazirlaAsync("Final");
 
-        var dosyalar = await YukleAsync("optik", "optik-utf8.txt");
+        var dosyalar = await YukleAsync("optik", "optik.txt");
 
         dosyalar.Optik!.Kodlama.Should().Be("UTF-8");
         dosyalar.Optik.Uyarilar.Should().Contain(u =>
-            u.Mesaj == "109 kayıtta sınav türü 'Vize' (1) işaretli, ancak bu sınav 'Final'. Doğru dosyayı yüklediğinizden emin olun.");
+            u.Mesaj == "108 kayıtta sınav türü 'Vize' (1) işaretli, ancak bu sınav 'Final'. Doğru dosyayı yüklediğinizden emin olun.");
     }
 
     [Fact]
@@ -225,7 +237,7 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
         (await YukleAsync("sinif-listesi", "sinif-listesi-sube-1.xlsx")).SinifListeleri.Select(l => l.Sira).Should().Equal(1, 2);
 
         await YukleAsync("optik", "optik.txt");
-        (await YukleAsync("optik", "optik-utf8.txt")).Optik!.Kodlama.Should().Be("UTF-8");
+        (await YukleAsync("optik", "optik-1254.txt")).Optik!.Kodlama.Should().Be("Windows-1254");
 
         var sifir = await PostAsync<DosyalarDto>("dosyalar/sifirla");
         sifir.Optik.Should().BeNull();
@@ -307,5 +319,39 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
         dosyalar.GuncelOptikFormat.Should().Be(Sds.Domain.Optik.OptikFormatAyari.Varsayilan);
         await using var s2 = Fabrika.Services.CreateAsyncScope();
         (await s2.ServiceProvider.GetRequiredService<SdsDbContext>().SistemAyarlari.CountAsync()).Should().Be(3); // optik format, sınav türü kodları, analiz eşikleri
+    }
+
+    [Fact]
+    public async Task Veritabaninda_eski_varsayilan_optik_ayari_varsa_yenisiyle_degistirilir_degistirilmis_ayar_korunur()
+    {
+        await HazirlaAsync();
+        var json = Sds.Application.Ayarlar.SistemAyarlari.Json;
+        var degistirilmis = Sds.Domain.Optik.OptikFormatAyari.Varsayilan with { CevapBitis = 66 };
+
+        async Task<Sds.Domain.Optik.OptikFormatAyari> YazVeBaslatAsync(Sds.Domain.Optik.OptikFormatAyari kayitli)
+        {
+            await using (var scope = Fabrika.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<SdsDbContext>();
+                var kayit = await db.SistemAyarlari.SingleAsync(a => a.Anahtar == Sds.Domain.Ayarlar.SistemAyari.OptikFormat);
+                kayit.Guncelle(System.Text.Json.JsonSerializer.Serialize(kayitli, json), DateTimeOffset.UtcNow);
+                await db.SaveChangesAsync();
+            }
+
+            await using (var scope = Fabrika.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<Sds.Application.Ayarlar.SistemAyarlari>().VarsayilanlariEkleAsync();
+            }
+
+            return (await OkuAsync<DosyalarDto>(await Istemci(_token).GetAsync($"{_sinav}/dosyalar"))).GuncelOptikFormat;
+        }
+
+        await using (var scope = Fabrika.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<Sds.Application.Ayarlar.SistemAyarlari>().VarsayilanlariEkleAsync();
+        }
+
+        (await YazVeBaslatAsync(Sds.Domain.Optik.OptikFormatAyari.EskiVarsayilan)).Should().Be(Sds.Domain.Optik.OptikFormatAyari.Varsayilan);
+        (await YazVeBaslatAsync(degistirilmis)).Should().Be(degistirilmis);
     }
 }
