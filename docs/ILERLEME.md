@@ -12,8 +12,8 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 5. Puanlama + Not düzenleme | ✅ Tamamlandı |
 | 6. Öğrenme çıktıları + analiz raporu | ✅ Tamamlandı |
 | Ara iş: gerçek veri uyarlaması | ✅ Tamamlandı (PR #8) |
-| 7. Açık uçlu sihirbaz + analiz | 🔄 Branch push edildi, merge bekliyor |
-| 8. Dönem değerlendirme | 🔄 Branch push edildi (Aşama 7 üzerine), merge bekliyor; önce Aşama 7 merge edilecek |
+| 7. Açık uçlu sihirbaz + analiz | ✅ Tamamlandı (PR #9) |
+| 8. Dönem değerlendirme | ✅ Tamamlandı (PR #10) |
 | 9–11 | — |
 
 ---
@@ -422,7 +422,7 @@ Aşama 7 – Açık uçlu sihirbaz ve açık uçlu analiz.
 
 ## Aşama 7 – Açık uçlu sihirbaz ve analiz (`asama-7-acik-uclu`)
 
-🔄 Branch push edildi; merge kullanıcının onayını bekliyor.
+✅ PR #9 ile main'e merge edildi (CI yeşil).
 
 ### Yapılanlar
 - **Domain**:
@@ -462,7 +462,7 @@ Aşama 8 – Dönem değerlendirme (ağırlıklı ortalama, bütünleme, harf no
 
 ## Aşama 8 – Dönem değerlendirme (`asama-8-donem-degerlendirme`)
 
-🔄 Branch push edildi; `asama-7-acik-uclu` üzerinden açıldı. Merge sırası: önce Aşama 7, sonra Aşama 8.
+✅ PR #10 ile main'e merge edildi (CI yeşil; `asama-7-acik-uclu` üzerinden açılmıştı).
 
 ### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER §7.4, §9.2, §9.4, §10'a işlendi)
 - Hiçbir sınava girmeyen öğrenci FF / Kaldı ama ayrıca **"Sınavlara girmedi"** (süzülebilir); Giren sayılmaz, başarı oranına ve dağılımlara katılmaz.
