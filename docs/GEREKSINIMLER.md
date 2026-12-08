@@ -143,7 +143,8 @@ Sabit genişlikli satırlar. Gerçek düzen (hocanın verdiği örnek dosyadan, 
 - Sınıf listesinde olup optikte olmayan öğrenci **sınava girmemiş** sayılır: puanı `-1` olarak saklanır ve istatistiklere katılmaz ("Toplam / Giren" ayrımı).
 
 ### 7.4 Adım 4 – Not düzenleme
-- Tablo sütunları: seçim kutusu, Öğrenci No, Ad Soyad, **Ham Puan**, **Eklemeler**, **Düzeltilmiş Puan**, (dönem kuralı varsa) **Harf Notu**. Sıralanabilir, aranabilir.
+- Tablo sütunları: seçim kutusu, Öğrenci No, Ad Soyad, **Ham Puan**, **Eklemeler**, **Düzeltilmiş Puan**, **Harf Notu**. Sıralanabilir, aranabilir.
+  Harf notu düzeltilmiş puana uygulanır (karar verildi): taslak sınavda yönetmeliğin güncel şeması, tamamlanmış sınavda sınava kopyalanan şema kullanılır. Girmeyen öğrencinin harfi yoktur ("–"). Excel'e de sütun olarak çıkar.
 - Ham puan = Σ (doğru cevaplanan sorunun puanı). Kitapçığa göre doğru anahtar kullanılır.
 - Ham ya da düzeltilmiş puan elle değiştirilebilir (itiraz vb.). Değişiklik kaydı tutulur (kim, ne zaman, eski/yeni).
 - **Ek not kalemleri** (karar verildi): Hoca bir sınava istediği kadar **ayrı adlı kalem** ekleyebilir (Proje, Sunum, Ödev, Bonus veya kendi verdiği ad). Her kalem tabloda **ayrı sütun** olarak görünür, her öğrenciye farklı değer girilebilir.
@@ -248,7 +249,7 @@ Bu bölüm akreditasyon (AMÜDEK) belgeleri için kullanılır. Mevcut sistemde 
      - Yalnız SINAVNOTU varsa ham puan = SINAVNOTU; çıktı analizinde "Soru bazlı puan olmadığı için hesaplanamadı" yazılır, %0 gösterilmez.
      - Puan dosyasında olup sınıf listesinde olmayan numaralar alınmaz; uyarıyla listelenir.
    - Puanlar öğrenci numarasına bağlı taslaktır: liste ya da soru yapısı değişse de korunur, yalnız adımın onayı düşer.
-4. **Not Düzenleme**: çoktan seçmelideki tabloyla aynı bileşen (Proje Notları Yükle, Bonus Ekle, Excel'e Aktar, Sınavı Sil). Harf Notu sütunu harf şemasına bağlı olduğu için Aşama 8'de.
+4. **Not Düzenleme**: çoktan seçmelideki tabloyla aynı bileşen (Proje Notları Yükle, Bonus Ekle, Excel'e Aktar, Sınavı Sil, Harf Notu sütunu).
 5. **Öğrenme Çıktıları**: aynı bileşen; kitapçık eşleştirmesi açık uçluda hiç görünmez. a(i,s) = öğrencinin s. sorudan aldığı puan, p(s) = sorunun tam puanı.
 
 Sınav sonradan "Açık Uçlu Sınavı Düzenle" sayfasından düzenlenebilir.
@@ -267,12 +268,13 @@ Sınav sonradan "Açık Uçlu Sınavı Düzenle" sayfasından düzenlenebilir.
 - Puan dağılımı aralıkları maks. puana oranla yüzdedir; alt sınır aralığa dahildir, 100 son aralıktadır. Kartlar ve dağılım düzeltilmiş puandan hesaplanır.
 - Şık dağılımında kitapçık süzgeci (Tümü / A / B ...) vardır; doğru şık kitapçıklarda farklıysa "Tümü"de bu belirtilir.
 - **Excel İndir (karar verildi)**: şimdilik sade analiz Excel'i (Özet, Sorular, Öğrenme Çıktıları + öğrenci çıktı başarıları). Resmi TF-BM-SBA-01 formu Aşama 9'da.
+- **Harf Notu Dağılımı** (Aşama 8): öğrenci incelemesinde harf notu ve şema sırasıyla harf dağılımı (sınava girenler); şema sınav tamamlanırken kopyalanan snapshot'tır. Excel'in Özet sayfasında da.
 
 ### 9.2 Açık Uçlu Sınav Analizi
 - Kartlar: Toplam Öğrenci, Ortalama, Başarı Oranı, Soru Sayısı. Öğrenci seçince ham/düzeltilmiş puan ve harf notu.
 - Puan dağılımı, **Harf Notu Dağılımı** (tooltip: "FF count: 97"), **Öğrenim Çıktıları ve Soru Eşleşmeleri** tablosu (çıktı, eşleşen sorular, başarı oranı). Yazdır, "Derse Geri Dön".
 - Soru bazlı başarı: her sorudan alınan ortalama puanın tam puana oranı (yalnız soru bazlı puanı olan öğrenciler). **Şık dağılımı yoktur** (karar verildi). Excel İndir: sade analiz Excel'i.
-- Harf notu ve harf notu dağılımı notlandırma yönetmeliğinin harf şemasına bağlıdır; Aşama 8'de eklenir (şimdilik yer tutucu).
+- Harf notu ve harf notu dağılımı sınava kopyalanan harf şemasıyla hesaplanır (Aşama 8). Aşama 8'den önce tamamlanmış sınavlara migration varsayılan şemayı yazar.
 
 ### 9.3 Sınav Excel çıktısı (resmi form)
 Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu"** biçiminde, 3 sayfa:
@@ -294,7 +296,20 @@ Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme F
 - **Harf Notu Dağılımı**: çubuğa tıklayınca alttaki liste o harfe filtrelenir. Lejant: "FF: 79, DC: 23, ...".
 - **Ağırlıklı Puan Dağılımı** histogramı (ortalamanın bulunduğu aralık vurgulu).
 - **Tüm Öğrenci Listesi**: Öğrenci No, Ad Soyad, Vize, Final, Büt, **Etkin Sınav** (final veya bütünleme, hangisi lehine ise), Ağırlıklı Ort., Harf, **Durum** (Geçti / Şartlı / Kaldı), GANO (girildiyse). Harf ve durum filtre düğmeleri (Tümü, AA, ..., FF; Şartlı), arama, sıralama. "GANO Yükle" düğmesi.
-- **Excel İndir** → 4 sayfa: **Kurs Özeti** (kod, ad, akademik yıl, toplam sınav sayısı, kayıtlı öğrenci), **Öğrenci Puanları** (no, ad, her sınav için puan + harf), **Sınav İstatistikleri**, **Öğrenme Çıktıları** (sınav türü, çıktı, başarı oranı %).
+- **Excel İndir** → 4 sayfa: **Kurs Özeti** (kod, ad, akademik yıl, toplam sınav sayısı, kayıtlı öğrenci), **Öğrenci Puanları** (no, ad, her sınav için puan + harf), **Sınav İstatistikleri**, **Öğrenme Çıktıları** (sınav türü, çıktı, başarı oranı %). (Aşama 9; Aşama 8'de düğme pasif.)
+- **Kararlar (Aşama 8)**:
+  - **Öğrenci kümesi**: tamamlanmış vize, final ve bütünleme not tablolarının (göz ardı edilenler hariç) numaraya göre birleşimi. Taslak sınav hesaba katılmaz, raporda uyarı verilir.
+  - **Hiçbir sınava girmeyen öğrenci** listede FF / Kaldı görünür ama ayrıca **"Sınavlara girmedi"** diye işaretlenir ve süzülebilir; "Giren" sayılmaz,
+    başarı oranına, harf ve ağırlıklı puan dağılımına katılmaz. "Kaldı" süzgeci yalnız sınavlara girip kalanları gösterir.
+  - **Eksik liste uyarısı**: öğrenci ana sınav listelerinden (vize ve final; final yoksa bütünleme) birinde yoksa raporun üstünde uyarı verilir, satırda
+    "Vize listesinde yok" rozeti çıkar ve "Eksik liste" süzgeciyle listelenir. Bütünleme listesinde olmamak normaldir, uyarı verilmez. Bulunmadığı sınav 0 sayılır.
+  - **Maks. puanı 100 olmayan sınav** dönem hesabında ve harf notunda 100 üzerinden ölçeklenir (yuvarlanarak); listede puanlar 100 üzerindendir.
+  - Harf süzgeci (grafikteki çubuk ya da düğme) grafikle tutarlı olsun diye yalnız sınavlara girenleri gösterir.
+  - **Kural snapshot'ı**: dönem değerlendirmesi ilk açıldığında yönetmeliğin o anki hali (ağırlıklar, harf şeması, geçme eşiği, şartlı harf, GANO eşiği, çıktı eşiği)
+    dönem kaydına kopyalanır. Yönetici sonradan değiştirirse rapor değişmez, "Yönetici kuralları değiştirmiş" uyarısı ve onaylı **"Güncel kurallarla yeniden hesapla"** düğmesi çıkar.
+    Notlar kopyalanmaz; sınavlardan her açılışta okunur (sınav düzenlenirse dönem raporu da güncellenir).
+  - **Dönem çıktı başarısı**: çıktı kimliğine göre; her öğrenci için vize ve etkin sınavdaki (final ya da bütünleme) öğrenci çıktı başarısı sınav ağırlıklarıyla birleştirilir.
+    Çıktının olmadığı ya da hesaplanamadığı sınavın ağırlığı diğerine geçer. Sınıf değeri bu öğrenci değerlerinin ortalaması, ulaşan oranı çıktı eşiğine göre.
 
 ## 10. Not hesaplama kuralları
 
@@ -311,6 +326,8 @@ Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme F
   - GANO bu sistemde bulunmaz. Bu yüzden DC alanlar varsayılan olarak **"Şartlı"** gösterilir. Hoca isterse GANO bilgisini girebilir: Excel ile (`OGRENCINO`, `GANO`) veya tabloda tek tek. GANO girilen DC'liler otomatik "Geçti" ya da "Kaldı" olur.
   - Raporlardaki **başarı oranı** = Geçti / Giren. Şartlılar ayrı gösterilir ("Başarılı 8 · Şartlı 23 · Başarısız 79"). Mevcut sistemdeki gibi DC'lileri doğrudan başarılı saymayız.
   - Final/bütünleme için ayrıca minimum puan şartı yok; ileride gerekirse ayar olarak eklenebilir.
+  - Kurallar `SistemAyari` → `NotlandirmaYonetmeligi`'nde (harf şeması, ağırlıklar, geçme eşiği, şartlı harfler, GANO eşiği); düzenleme sayfası Aşama 10'da.
+  - GANO 0–4, iki haneye yuvarlanır; dönem kaydına öğrenci numarasıyla bağlıdır. Excel'de listede olmayan numara alınmaz, raporlanır. Boş değer siler.
 - **Harf notu şeması**: admin tanımlar. Birden fazla şema olabilir. Her harf için alt sınır. Şemanın sürümü tutulur (bkz. arşiv/snapshot).
   - Sınav bazında da harf notu gösterilir (aynı şema düzeltilmiş puana uygulanır).
   - Varsayılan şema, mevcut sistemdeki gibi 7 harf: **AA-BA-BB-CB-CC-DC-FF**. Alt sınırlar admin tarafından girilir. Varsayılan değerler (değiştirilebilir): AA 90, BA 85, BB 80, CB 70, CC 60, DC 50, FF 0. DC'nin 60 altında kalması geçme kuralıyla tutarlıdır.
@@ -352,10 +369,10 @@ Sol menü: **Şifre Sıfırlama**, **Kullanıcı İşlemleri**, **Notlandırma Y
 `EkNotKalemi`(Id, SinavId, Ad "Proje"/"Sunum"/..., Tur EkPuan/AgirlikliNot, Agirlik, Sira)
 `OgrenciEkNot`(EkNotKalemiId, SinavOgrencisiId, Deger, KullaniciId, Tarih)
 `ElleDuzeltme`(Id, SinavOgrencisiId, EskiPuan, YeniPuan, Aciklama, KullaniciId, Tarih)
-`OgrenciGano`(DersId, OgrenciNo, Gano) (DC şartlı geçme için; opsiyonel)
+`DonemDegerlendirmesi`(Id, DersId tekil, KurallarJson snapshot, KuralTarihi) · `OgrenciGano`(DegerlendirmeId, OgrenciNo, Gano) (DC şartlı geçme için; opsiyonel)
 `SoruPuani`(SinavOgrencisiId, SoruNo, Puan) (açık uçlu soru bazlı veriler için)
 `OgrenmeCiktisi`(Id, DersKodu, Aciklama, Sira) · `SinavCiktiSoru`(SinavId, OgrenmeCiktisiId, SoruNo)
-`HarfNotuSemasi`(Id, Ad, Surum, Aktif) · `HarfAraligi`(SemaId, Harf, AltSinir)
+`HarfNotuSemasi`(Id, Ad, Surum, Aktif) · `HarfAraligi`(SemaId, Harf, AltSinir) (Aşama 8: tek etkin şema `NotlandirmaYonetmeligi` ayarında JSON; sınava `HarfSemasi` snapshot'ı yazılır. Birden fazla şema Aşama 10'da.)
 `SistemAyari`(Anahtar, DegerJson): ağırlıklar, geçme eşiği, optik format, zorluk eşikleri
 
 ## 15. Örnek veri ve tohumlama (seed)

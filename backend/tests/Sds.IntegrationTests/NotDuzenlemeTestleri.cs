@@ -340,8 +340,10 @@ public class NotDuzenlemeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
         {
             var r = kitap.Worksheet("Notlar").RowsUsed().First(x => x.Cell(2).GetString() == girmeyen);
             r.Cell(5).GetDouble().Should().Be(64);
-            r.Cell(7).GetString().Should().Be("Girdi (elle)");
-            r.Cell(8).GetString().Should().Contain("puan elle girildi");
+            r.Cell(6).GetDouble().Should().Be(64);
+            r.Cell(7).GetString().Should().Be("CC", "64 varsayılan şemada CC");
+            r.Cell(8).GetString().Should().Be("Girdi (elle)");
+            r.Cell(9).GetString().Should().Contain("puan elle girildi");
         }
 
         // 3. adım yeniden kaydedilince de girmiş sayılmaya devam eder; puan kaldırılınca yeniden girmedi olur.
@@ -350,6 +352,7 @@ public class NotDuzenlemeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
         (await GetAsync<NotDuzenlemeDto>(Notlar)).Ozet.Giren.Should().Be(109);
         t = await PostAsync<NotDuzenlemeDto>($"{Notlar}/elle-duzeltme", new { ogrenciNo = girmeyen, alan = "HamPuan", yeniPuan = (int?)null });
         t.Ogrenciler.Single(s => s.OgrenciNo == girmeyen).Girdi.Should().BeFalse();
+        t.Ogrenciler.Single(s => s.OgrenciNo == girmeyen).Harf.Should().BeNull("girmeyen öğrencinin harf notu yok");
         t.Ozet.Giren.Should().Be(108);
     }
 
@@ -369,9 +372,11 @@ public class NotDuzenlemeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
         {
             var s = kitap.Worksheet("Notlar");
             var basliklar = s.Row(4).CellsUsed().Select(c => c.GetString()).ToList();
-            basliklar.Should().Equal("Sıra", "Öğrenci No", "Ad Soyad", "Kitapçık", "Ham Puan", "Proje (%30)", "Bonus (ek puan)", "Düzeltilmiş Puan", "Durum", "Açıklama");
+            basliklar.Should().Equal("Sıra", "Öğrenci No", "Ad Soyad", "Kitapçık", "Ham Puan", "Proje (%30)", "Bonus (ek puan)", "Düzeltilmiş Puan", "Harf Notu", "Durum", "Açıklama");
             var satir = s.RowsUsed().First(r => r.Cell(2).GetString() == ilk.OgrenciNo);
             satir.Cell(7).GetDouble().Should().Be(5);
+            var duzeltilmis = (decimal)satir.Cell(8).GetDouble();
+            satir.Cell(9).GetString().Should().Be(Sds.Domain.Notlandirma.HarfNotuKurali.Harf(Sds.Domain.Notlandirma.HarfNotuSemasi.Varsayilan, duzeltilmis));
             s.Column(2).CellsUsed().Count(c => c.Address.RowNumber > 4 && c.GetString().Length == 9 && c.GetString().All(char.IsAsciiDigit)).Should().Be(110);
             s.CellsUsed().Should().Contain(c => c.GetString() == "Standart sapma");
         }

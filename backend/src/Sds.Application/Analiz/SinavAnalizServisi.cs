@@ -4,6 +4,7 @@ using Sds.Application.Raporlama;
 using Sds.Application.Sinavlar;
 using Sds.Domain;
 using Sds.Domain.Dersler;
+using Sds.Domain.Notlandirma;
 using Sds.Domain.Sinavlar;
 
 namespace Sds.Application.Analiz;
@@ -27,6 +28,8 @@ public class SinavAnalizServisi(
         }
 
         var a = sinav.Analiz(sinav.AnalizKurallari!);
+        var sema = Sema(sinav);
+        var harfler = a.Ogrenciler.ToDictionary(o => o.Satir.Ogrenci.OgrenciNo, o => HarfNotuKurali.Harf(sema, o.Satir.DuzeltilmisPuan, sinav.MaksPuan));
         var ciktiKodlari = a.Ciktilar.SelectMany(c => c.Cikti.Sorular.Select(s => (Soru: s, c.Cikti.Kod)))
             .ToLookup(x => x.Soru, x => x.Kod);
 
@@ -58,7 +61,10 @@ public class SinavAnalizServisi(
                 o.Satir.HamPuan,
                 o.Satir.DuzeltilmisPuan,
                 o.Cevaplar?.Select(c => new CevapDto(c.SoruNo, c.KitapcikSoruNo, c.Verilen.ToString(), c.DogruSiklar, c.Dogru, c.Puan, c.Alinan)).ToList(),
-                o.CiktiBasarilari)).ToList());
+                o.CiktiBasarilari,
+                harfler[o.Satir.Ogrenci.OgrenciNo])).ToList(),
+            sema,
+            HarfNotuKurali.Dagilim(sema, harfler.Values));
     }
 
     public async Task<RaporDosyasi> ExcelAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default) =>
@@ -74,6 +80,8 @@ public class SinavAnalizServisi(
         }
 
         var a = sinav.AcikUcluAnaliz(sinav.AnalizKurallari!);
+        var sema = Sema(sinav);
+        var harfler = a.Ogrenciler.ToDictionary(o => o.Satir.Ogrenci.OgrenciNo, o => HarfNotuKurali.Harf(sema, o.Satir.DuzeltilmisPuan, sinav.MaksPuan));
         var ciktiKodlari = a.Ciktilar.SelectMany(c => c.Cikti.Sorular.Select(s => (Soru: s, c.Cikti.Kod))).ToLookup(x => x.Soru, x => x.Kod);
         return new AcikUcluAnaliziDto(
             SinavEslemesi.Dto(sinav),
@@ -96,7 +104,10 @@ public class SinavAnalizServisi(
                 o.Satir.HamPuan,
                 o.Satir.DuzeltilmisPuan,
                 o.SoruPuanlari?.Select(p => p.Alinan).ToList(),
-                o.CiktiBasarilari)).ToList());
+                o.CiktiBasarilari,
+                harfler[o.Satir.Ogrenci.OgrenciNo])).ToList(),
+            sema,
+            HarfNotuKurali.Dagilim(sema, harfler.Values));
     }
 
     public async Task<RaporDosyasi> AcikUcluExcelAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default) =>
@@ -113,6 +124,9 @@ public class SinavAnalizServisi(
         var ders = await dersler.GetirAsync(dersId, ct) ?? throw new BulunamadiHatasi("Ders bulunamadı.");
         return (sinav, ders);
     }
+
+    /// <summary>Sınava kopyalanan şema; Aşama 8'den önce tamamlanmış sınavlarda migration varsayılanı yazar.</summary>
+    private static HarfNotuSemasi Sema(Sinav sinav) => sinav.HarfSemasi ?? HarfNotuSemasi.Varsayilan;
 
     private static GenelBilgiDto Genel(Ders ders, Sinav sinav) => new(
         ders.Kod,

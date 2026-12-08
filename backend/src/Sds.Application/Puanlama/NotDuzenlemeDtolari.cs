@@ -1,6 +1,7 @@
 using Sds.Application.PuanListesi;
 using Sds.Application.Sinavlar;
 using Sds.Domain;
+using Sds.Domain.Notlandirma;
 using Sds.Domain.Puanlama;
 using Sds.Domain.Sinavlar;
 
@@ -15,6 +16,7 @@ public record EkNotKalemiDto(Guid Id, string Ad, EkNotTuru Tur, decimal? Agirlik
 /// <param name="Kalemler">Kalem kimliği → değer (girilmemişse boş).</param>
 /// <param name="HamElle">Ham puan elle girildi; <see cref="HesaplananHam"/> optikten hesaplanandır.</param>
 /// <param name="HamDegisti">Elle girildikten sonra hesaplanan ham puan değişti.</param>
+/// <param name="Harf">Düzeltilmiş puanın harf notu (sınava girmediyse boş).</param>
 public record NotSatiriDto(
     Guid Id,
     string OgrenciNo,
@@ -31,11 +33,13 @@ public record NotSatiriDto(
     bool HamElle,
     bool DuzeltilmisElle,
     bool HamDegisti,
-    bool DuzeltilmisDegisti);
+    bool DuzeltilmisDegisti,
+    string? Harf);
 
 /// <param name="Hazir">Eşleştirme adımı tamamlandı; tablo ve işlemler açık.</param>
 /// <param name="TablodaOlmayanNumaralar">Değeri ya da elle düzeltmesi saklı ama listede olmayan öğrenciler.</param>
 /// <param name="GozArdiSayisi">Eşleştirmede göz ardı edilen, tabloda gösterilmeyen kayıtlar.</param>
+/// <param name="HarfSemasi">Harf sütununda kullanılan şema: tamamlanmış sınavda snapshot, taslakta güncel şema.</param>
 public record NotDuzenlemeDto(
     SinavDto Sinav,
     bool Hazir,
@@ -46,7 +50,8 @@ public record NotDuzenlemeDto(
     IReadOnlyList<NotSatiriDto> Ogrenciler,
     OzetIstatistik Ozet,
     IReadOnlyList<string> TablodaOlmayanNumaralar,
-    int GozArdiSayisi);
+    int GozArdiSayisi,
+    HarfNotuSemasi HarfSemasi);
 
 public record KalemIstegi(string Ad, EkNotTuru Tur, decimal? Agirlik);
 

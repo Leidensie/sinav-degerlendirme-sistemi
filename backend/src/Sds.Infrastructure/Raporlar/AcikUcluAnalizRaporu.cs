@@ -83,6 +83,17 @@ public class AcikUcluAnalizRaporu : IRaporOlusturucu<AcikUcluAnalizRaporVerisi>
             s.Cell(r, 2).Value = a.PuanDagilimi[i];
         }
 
+        r += 2;
+        s.Cell(r, 1).Value = $"Harf notu ({a.HarfSemasi.Ad}, sürüm {a.HarfSemasi.Surum})";
+        s.Cell(r, 2).Value = "Öğrenci sayısı";
+        RaporYardimcisi.BaslikSatiri(s.Row(r), 2);
+        foreach (var h in a.HarfDagilimi)
+        {
+            r++;
+            s.Cell(r, 1).Value = h.Harf;
+            s.Cell(r, 2).Value = h.Sayi;
+        }
+
         s.Columns().AdjustToContents();
         s.Column(1).Width = Math.Min(s.Column(1).Width, 50);
     }
@@ -140,21 +151,23 @@ public class AcikUcluAnalizRaporu : IRaporOlusturucu<AcikUcluAnalizRaporVerisi>
         s.Cell(r, 1).Value = "Öğrenci No";
         s.Cell(r, 2).Value = "Ad Soyad";
         s.Cell(r, 3).Value = "Puan";
+        s.Cell(r, 4).Value = "Harf";
         for (var i = 0; i < a.Ciktilar.Count; i++)
         {
-            s.Cell(r, 4 + i).Value = $"{a.Ciktilar[i].Kod} %";
+            s.Cell(r, 5 + i).Value = $"{a.Ciktilar[i].Kod} %";
         }
 
-        RaporYardimcisi.BaslikSatiri(s.Row(r), 3 + a.Ciktilar.Count);
+        RaporYardimcisi.BaslikSatiri(s.Row(r), 4 + a.Ciktilar.Count);
         foreach (var o in a.Ogrenciler)
         {
             r++;
             RaporYardimcisi.MetinYaz(s.Cell(r, 1), o.OgrenciNo);
             s.Cell(r, 2).Value = o.AdSoyad;
             s.Cell(r, 3).Value = o.DuzeltilmisPuan;
+            s.Cell(r, 4).Value = o.Harf;
             for (var i = 0; i < a.Ciktilar.Count; i++)
             {
-                s.Cell(r, 4 + i).Value = o.SoruPuanlari is null ? "Soru puanı yok" : Deger(o.CiktiBasarilari.GetValueOrDefault(a.Ciktilar[i].Id));
+                s.Cell(r, 5 + i).Value = o.SoruPuanlari is null ? "Soru puanı yok" : Deger(o.CiktiBasarilari.GetValueOrDefault(a.Ciktilar[i].Id));
             }
         }
 

@@ -33,6 +33,7 @@ public class SinavYapilandirmasi : IEntityTypeConfiguration<Sinav>
         b.Ignore(s => s.SoruTamPuanlari);
         b.Ignore(s => s.OnerilenAcikSoruSayisi);
         b.Property(s => s.AnalizKurallari).JsonOlarak();
+        b.Property(s => s.HarfSemasi).JsonOlarak();
 
         b.HasMany(s => s.Dosyalar).WithOne().HasForeignKey(d => d.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.OptikKayitlari).WithOne().HasForeignKey(k => k.SinavId).OnDelete(DeleteBehavior.Cascade);

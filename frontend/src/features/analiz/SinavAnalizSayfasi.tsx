@@ -16,7 +16,7 @@ import { AcikUcluAnalizIcerigi } from './AcikUcluAnaliz'
 import { analizExcelIndir, useSinavAnalizi } from './api'
 import { sayiYaz } from './analizYardimcilari'
 import { PuanDagilimiGrafigi, SeviyeLejanti, SoruHalkasi } from './Grafikler'
-import { CiktiBasarilari, OgrenciIncelemesi, SikDagilimiTablosu } from './RaporBolumleri'
+import { CiktiBasarilari, HarfDagilimiKarti, OgrenciIncelemesi, SikDagilimiTablosu } from './RaporBolumleri'
 import type { SinavAnalizi } from './types'
 
 /** /dersler/:dersId/:sinavTuru/analiz — Sınav Başarı Analiz Raporu (GEREKSINIMLER §9.1) ya da Açık Uçlu Sınav Analizi (§9.2). */
@@ -134,6 +134,8 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           </div>
         </Card>
       </div>
+
+      <HarfDagilimiKarti dagilim={a.harfDagilimi} sema={a.harfSemasi} />
 
       <CiktiBasarilari ciktilar={a.ciktilar} ciktiEsigi={a.kurallar.ciktiEsigi} />
 

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Sds.Application.Ortak;
 using Sds.Domain.Ayarlar;
+using Sds.Domain.Notlandirma;
 using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Optik;
 
@@ -43,6 +44,16 @@ public class SistemAyarlari(ISistemAyariDeposu depo, IBirimIs birimIs, TimeProvi
     }
 
     /// <summary>
+    /// Notlandırma yönetmeliği (harf şeması, ağırlıklar, geçme ve GANO kuralı); geçersizse varsayılan. Sınav tamamlanırken şeması
+    /// sınava, dönem değerlendirmesi açılırken tamamı dönem kaydına kopyalanır.
+    /// </summary>
+    public async Task<NotlandirmaYonetmeligi> NotlandirmaYonetmeligiAsync(CancellationToken ct = default)
+    {
+        var ayar = await OkuAsync<NotlandirmaYonetmeligi>(SistemAyari.NotlandirmaYonetmeligi, ct);
+        return ayar is not null && ayar.Dogrula().Count == 0 ? ayar : NotlandirmaYonetmeligi.Varsayilan;
+    }
+
+    /// <summary>
     /// Eksik ayarları varsayılanla ekler. Optik format ayarı hâlâ Aşama 2'nin varsayılanıysa (yönetici değiştirmemiş demektir;
     /// düzenleme sayfası henüz yok) gerçek formata göre güncellenen varsayılanla değiştirilir. Sınavların snapshot'ları etkilenmez.
     /// </summary>
@@ -52,6 +63,7 @@ public class SistemAyarlari(ISistemAyariDeposu depo, IBirimIs birimIs, TimeProvi
         eklendi |= await EksikseEkleAsync(SistemAyari.OptikFormat, OptikFormatAyari.Varsayilan, ct);
         eklendi |= await EksikseEkleAsync(SistemAyari.OptikSinavTuruKodlari, SinavTuruKodlari.Varsayilan, ct);
         eklendi |= await EksikseEkleAsync(SistemAyari.AnalizKurallari, AnalizKurallari.Varsayilan, ct);
+        eklendi |= await EksikseEkleAsync(SistemAyari.NotlandirmaYonetmeligi, NotlandirmaYonetmeligi.Varsayilan, ct);
         if (eklendi)
         {
             await birimIs.KaydetAsync(ct);

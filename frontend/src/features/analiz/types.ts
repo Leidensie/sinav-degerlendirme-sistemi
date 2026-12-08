@@ -1,5 +1,5 @@
 import type { Donem, SinavFormati, SinavTuru } from '@/features/dersler/types'
-import type { OzetIstatistik } from '@/features/not-duzenleme/types'
+import type { HarfNotuSemasi, HarfSayisi, OzetIstatistik } from '@/features/not-duzenleme/types'
 import type { Sinav } from '@/features/sinav-sihirbazi/types'
 
 export type GenelBilgi = {
@@ -56,6 +56,7 @@ export type OgrenciAnalizi = {
   cevaplar: Cevap[] | null
   /** Sınav çıktısı kimliği → öğrenci çıktı başarısı (%). */
   ciktiBasarilari: Record<string, number | null>
+  harf: string
 }
 
 export type SinavAnalizi = {
@@ -72,6 +73,10 @@ export type SinavAnalizi = {
   sorular: SoruAnalizi[]
   ciktilar: CiktiAnalizi[]
   ogrenciler: OgrenciAnalizi[]
+  /** Sınav tamamlanırken kopyalanan harf notu şeması. */
+  harfSemasi: HarfNotuSemasi
+  /** Sınava girenlerin harf dağılımı (şema sırasıyla). */
+  harfDagilimi: HarfSayisi[]
 }
 
 /** Açık uçlu soru analizi: sorudan alınan ortalama puan ve tam puana oranı. */
@@ -94,6 +99,7 @@ export type AcikOgrenciAnalizi = {
   /** Yalnız toplam puan verildiyse null. */
   soruPuanlari: number[] | null
   ciktiBasarilari: Record<string, number | null>
+  harf: string
 }
 
 /** Açık Uçlu Sınav Analizi (GEREKSINIMLER §9.2); şık dağılımı ve kitapçık yok. */
@@ -112,4 +118,6 @@ export type AcikUcluAnalizi = {
   sorular: AcikSoruAnalizi[]
   ciktilar: CiktiAnalizi[]
   ogrenciler: AcikOgrenciAnalizi[]
+  harfSemasi: HarfNotuSemasi
+  harfDagilimi: HarfSayisi[]
 }

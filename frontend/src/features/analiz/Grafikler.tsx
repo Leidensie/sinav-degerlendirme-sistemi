@@ -1,13 +1,17 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import type { HarfSayisi } from '@/features/not-duzenleme/types'
 import { aralikEtiketi, basariSeviyesi, type BasariSeviyesi } from './analizYardimcilari'
 
 /** Tek seri: sıcak, yüzeyle yeterli kontrastı olan tek ton (vurgu sarısı beyaz üstünde çubuk için çok açık). */
-const CUBUK_RENGI = '#b45309'
-const IZGARA = '#e5e7eb'
-const EKSEN = '#6b7280'
+export const CUBUK_RENGI = '#b45309'
+export const IZGARA = '#e5e7eb'
+export const EKSEN = '#6b7280'
 
-/** Puan Dağılımı Grafiği (GEREKSINIMLER §9.1): 0–10 ... 90–100 aralıklarında öğrenci sayısı. */
-export function PuanDagilimiGrafigi({ dagilim }: { dagilim: number[] }) {
+/**
+ * Puan Dağılımı Grafiği (GEREKSINIMLER §9.1): 0–10 ... 90–100 aralıklarında öğrenci sayısı. `vurgu` verilirse o aralık
+ * (dönem raporunda ortalamanın aralığı) tam renkte, diğerleri soluk çizilir.
+ */
+export function PuanDagilimiGrafigi({ dagilim, vurgu = null }: { dagilim: number[]; vurgu?: number | null }) {
   const veri = dagilim.map((sayi, i) => ({ aralik: aralikEtiketi(i), sayi }))
   return (
     <div className="h-64 w-full" role="img" aria-label={`Puan dağılımı: ${veri.map((v) => `${v.aralik}: ${v.sayi}`).join(', ')}`}>
@@ -31,7 +35,11 @@ export function PuanDagilimiGrafigi({ dagilim }: { dagilim: number[] }) {
             labelFormatter={(etiket) => `%${String(etiket)} aralığı`}
             contentStyle={{ fontSize: 12, borderRadius: 6, borderColor: IZGARA }}
           />
-          <Bar dataKey="sayi" fill={CUBUK_RENGI} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="sayi" fill={CUBUK_RENGI} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+            {veri.map((v, i) => (
+              <Cell key={v.aralik} fill={CUBUK_RENGI} fillOpacity={vurgu !== null && vurgu !== i ? 0.45 : 1} />
+            ))}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -91,6 +99,53 @@ export function SeviyeLejanti() {
           {SEVIYE[k].ad} {k === 'dusuk' ? '(< %50)' : k === 'orta' ? '(%50–70)' : '(≥ %70)'}
         </span>
       ))}
+    </div>
+  )
+}
+
+/**
+ * Harf Notu Dağılımı (GEREKSINIMLER §9.2, §9.4): şema sırasıyla harf başına öğrenci sayısı, tek seri. `onSec` verilirse çubuğa
+ * tıklamak o harfi seçer (dönem raporunda liste süzgeci); seçili harf dışındaki çubuklar soluklaşır. Altta sayılı lejant.
+ */
+export function HarfDagilimiGrafigi({
+  dagilim,
+  secili = null,
+  onSec,
+}: {
+  dagilim: HarfSayisi[]
+  secili?: string | null
+  onSec?: (harf: string) => void
+}) {
+  const ozet = dagilim.map((d) => `${d.harf}: ${d.sayi}`).join(', ')
+  return (
+    <div className="space-y-2">
+      <div className="h-56 w-full" role="img" aria-label={`Harf notu dağılımı: ${ozet}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={dagilim} margin={{ top: 8, right: 8, bottom: 4, left: -16 }} barCategoryGap={6}>
+            <CartesianGrid vertical={false} stroke={IZGARA} />
+            <XAxis dataKey="harf" tick={{ fontSize: 12, fill: EKSEN }} tickLine={false} axisLine={{ stroke: IZGARA }} interval={0} />
+            <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: EKSEN }} tickLine={false} axisLine={false} />
+            <Tooltip
+              cursor={{ fill: '#f3f4f6' }}
+              formatter={(deger) => [`${String(deger)} öğrenci`, 'Sayı']}
+              labelFormatter={(etiket) => `${String(etiket)}${onSec ? ' · tıklayınca liste süzülür' : ''}`}
+              contentStyle={{ fontSize: 12, borderRadius: 6, borderColor: IZGARA }}
+            />
+            <Bar
+              dataKey="sayi"
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={false}
+              cursor={onSec ? 'pointer' : undefined}
+              onClick={onSec ? (d: { payload?: HarfSayisi }) => d.payload && onSec(d.payload.harf) : undefined}
+            >
+              {dagilim.map((d) => (
+                <Cell key={d.harf} fill={CUBUK_RENGI} fillOpacity={secili && secili !== d.harf ? 0.3 : 1} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="text-xs text-gray-600">{ozet}</p>
     </div>
   )
 }

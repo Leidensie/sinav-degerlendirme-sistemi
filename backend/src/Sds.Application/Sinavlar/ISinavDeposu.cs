@@ -9,6 +9,9 @@ public interface ISinavDeposu
     /// <summary>Sınavı sihirbazın tüm taslak verisiyle (dosyalar, optik kayıtları, liste, anahtar, öğrenciler) getirir; ham dosya içerikleri hariç.</summary>
     Task<Sinav?> GetirAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default);
 
+    /// <summary>Dersin tüm sınavları (taslaklar dahil) tam verisiyle; dönem değerlendirmesi için.</summary>
+    Task<IReadOnlyList<Sinav>> DersinSinavlariAsync(Guid dersId, CancellationToken ct = default);
+
     Task<bool> VarMiAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default);
 
     void Ekle(Sinav sinav);

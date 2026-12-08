@@ -13,7 +13,8 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | 6. Öğrenme çıktıları + analiz raporu | ✅ Tamamlandı |
 | Ara iş: gerçek veri uyarlaması | ✅ Tamamlandı (PR #8) |
 | 7. Açık uçlu sihirbaz + analiz | 🔄 Branch push edildi, merge bekliyor |
-| 8–11 | — |
+| 8. Dönem değerlendirme | 🔄 Branch push edildi (Aşama 7 üzerine), merge bekliyor; önce Aşama 7 merge edilecek |
+| 9–11 | — |
 
 ---
 
@@ -456,3 +457,45 @@ Aşama 7 – Açık uçlu sihirbaz ve açık uçlu analiz.
 
 ### Sonraki adım
 Aşama 8 – Dönem değerlendirme (ağırlıklı ortalama, bütünleme, harf notu, Geçti/Şartlı/Kaldı, GANO).
+
+---
+
+## Aşama 8 – Dönem değerlendirme (`asama-8-donem-degerlendirme`)
+
+🔄 Branch push edildi; `asama-7-acik-uclu` üzerinden açıldı. Merge sırası: önce Aşama 7, sonra Aşama 8.
+
+### Kararlar (kullanıcıyla netleşti, GEREKSINIMLER §7.4, §9.2, §9.4, §10'a işlendi)
+- Hiçbir sınava girmeyen öğrenci FF / Kaldı ama ayrıca **"Sınavlara girmedi"** (süzülebilir); Giren sayılmaz, başarı oranına ve dağılımlara katılmaz.
+- Öğrenci yalnızca bazı ana sınav listelerinde varsa (vize ve final; final yoksa bütünleme) raporda **uyarı**, satırda rozet, "Eksik liste" süzgeci.
+- Öğrenci kümesi üç listenin birleşimi. Maks. puanı 100 olmayan sınav 100'e ölçeklenir.
+- Analizdeki `AnalizKurallari.GecmeEsigi` Aşama 10'a kadar ayrı ayar kalır. Harf notu dağılımı çoktan seçmeli analize de eklendi.
+- Snapshot: sınav tamamlanırken harf şeması sınava; dönem değerlendirmesi ilk açılınca tüm kurallar dönem kaydına. Yeni kural onaylı "Güncel kurallarla yeniden hesapla" ile.
+
+### Yapılanlar
+- **Domain** (`Notlandirma/`):
+  - `NotlandirmaYonetmeligi` (+ `HarfNotuSemasi`, `HarfAraligi`, doğrulama), `HarfNotuKurali` (100'e ölçekleme, harf, dağılım),
+    `DonemNotuKurali` (etkin sınav, ağırlıklı ortalama, durum, özet, dönem çıktı başarısı), `DonemHesabi` (sınavlar + snapshot + GANO → rapor).
+  - `DonemDegerlendirmesi` (ders başına tek kayıt: `DonemKurallari` snapshot'ı, GANO'lar) ve `OgrenciGano`.
+  - `Sinav.HarfSemasi`: `Tamamla(kurallar, harfSemasi, zaman)` ile yazılır.
+- **Application**: `SistemAyarlari.NotlandirmaYonetmeligiAsync` (varsayılan başlangıçta yazılır), `DonemDegerlendirmeServisi` (rapor, yeniden hesapla, GANO tablo/Excel),
+  not düzenleme satırında `Harf` ve `HarfSemasi`, iki analizde öğrenci harfi + `HarfDagilimi`.
+- **Infrastructure**: tablolar `donem_degerlendirmeleri` (DersId tekil, ders silinince silinir), `ogrenci_ganolari`; `sinavlar.HarfSemasi`.
+  Migration `DonemDegerlendirme`: mevcut tamamlanmış sınavlara varsayılan şemayı yazar. Not tablosu ve iki analiz Excel'ine harf sütunu / dağılımı.
+- **API** (`/api/dersler/{dersId}/donem-degerlendirme`, `DersErisimHandler`): `GET`, `POST yeniden-hesapla`, `PUT gano`, `POST gano/excel-yukle`.
+- **Frontend** (`features/donem`, ayrı parça): kartlar, kural bilgisi ve "yeniden hesapla", uyarılar, Sınav Ortalamaları Karşılaştırması, Dönem Başarı Özeti
+  (halka + sınav istatistikleri), Harf Notu Dağılımı (tıklayınca süzer), Ağırlıklı Puan Dağılımı (ortalama aralığı vurgulu), Öğrenme Çıktıları (Dönem),
+  Tüm Öğrenci Listesi (harf/durum süzgeçleri, arama, sıralama, hücrede GANO), GANO Yükle penceresi. Ders kartındaki düğme sayfayı açar.
+  Not düzenleme tablosuna Harf Notu sütunu; iki analiz sayfasına öğrenci harfi ve Harf Notu Dağılımı kartı.
+- **Testler**: birim 533 → 584 (elle hesaplanmış 8 öğrencilik dönem örneği, GANO sınırları, şema/yönetmelik doğrulaması, gerçek `Sinav` nesneleriyle dönem hesabı,
+  elle hesaplanmış dönem çıktı örneği, snapshot), entegrasyon 51 → 54 (elle hesaplanmış örnekle uçtan uca + GANO tablo/Excel, kurallar değişince eski rapor
+  değişmez / yeniden hesaplayınca yeni kural, taslak sınav uyarısı, yetki), Vitest 63 → 70. Arayüz headless tarayıcıyla denendi (masaüstü + mobil, konsol hatasız).
+
+### Bilinen eksikler / notlar
+- Dönem Excel'i (4 sayfa) Aşama 9'da; düğme pasif.
+- Notlandırma yönetmeliğini düzenleme sayfası ve birden fazla şema Aşama 10'da (şimdilik tek şema, `SistemAyari` JSON'unda). Aşama 10'da `AnalizKurallari.GecmeEsigi` ile birleştirilecek.
+- Taslak sınavın harf sütunu güncel şemayla gösterilir; sınav tamamlanınca şema donar. "Düzenlemeye Aç" + yeniden tamamlamada o anki şema yeniden kopyalanır (analiz eşikleriyle aynı davranış).
+- Dönem raporu GET'i kayıt yoksa oluşturur (snapshot ilk açılışta alınır).
+- GANO değişiklik geçmişi tutulmaz (son değer, kim, ne zaman).
+
+### Sonraki adım
+Aşama 9 – Excel raporları: TF-BM-SBA-01 (Analiz / Liste / İOK Kağıt) ve dönem Excel'i (4 sayfa).

@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
+using Sds.Application.DonemDegerlendirme;
 using Sds.Application.Sinavlar;
 using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
+using Sds.Domain.Notlandirma;
 using Sds.Domain.Sinavlar;
 using Sds.Infrastructure.Veritabani;
 
@@ -13,6 +15,9 @@ public class SinavDeposu(SdsDbContext db) : ISinavDeposu, IDersSinavSorgusu
 {
     public Task<Sinav?> GetirAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default) =>
         TamSorgu().FirstOrDefaultAsync(s => s.DersId == dersId && s.Tur == tur, ct);
+
+    public async Task<IReadOnlyList<Sinav>> DersinSinavlariAsync(Guid dersId, CancellationToken ct = default) =>
+        await TamSorgu().Where(s => s.DersId == dersId).ToListAsync(ct);
 
     public Task<bool> VarMiAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default) =>
         db.Sinavlar.AnyAsync(s => s.DersId == dersId && s.Tur == tur, ct);
@@ -50,4 +55,12 @@ public class SistemAyariDeposu(SdsDbContext db) : ISistemAyariDeposu
         db.SistemAyarlari.FirstOrDefaultAsync(a => a.Anahtar == anahtar, ct);
 
     public void Ekle(SistemAyari ayar) => db.SistemAyarlari.Add(ayar);
+}
+
+public class DonemDegerlendirmesiDeposu(SdsDbContext db) : IDonemDegerlendirmesiDeposu
+{
+    public Task<DonemDegerlendirmesi?> GetirAsync(Guid dersId, CancellationToken ct = default) =>
+        db.DonemDegerlendirmeleri.Include(d => d.Ganolar).FirstOrDefaultAsync(d => d.DersId == dersId, ct);
+
+    public void Ekle(DonemDegerlendirmesi kayit) => db.DonemDegerlendirmeleri.Add(kayit);
 }

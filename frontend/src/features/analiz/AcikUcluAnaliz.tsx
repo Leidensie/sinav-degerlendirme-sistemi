@@ -12,12 +12,12 @@ import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
 import { acikUcluAnalizExcelIndir, useAcikUcluAnalizi } from './api'
 import { sayiYaz } from './analizYardimcilari'
 import { PuanDagilimiGrafigi, SeviyeLejanti, SoruHalkasi } from './Grafikler'
-import { CiktiBasarilari } from './RaporBolumleri'
+import { CiktiBasarilari, HarfDagilimiKarti } from './RaporBolumleri'
 import type { AcikUcluAnalizi } from './types'
 
 /**
  * Açık Uçlu Sınav Analizi (GEREKSINIMLER §9.2): kartlar, öğrenci seçimi, puan dağılımı, soru bazlı ortalamalar ve
- * "Öğrenim Çıktıları ve Soru Eşleşmeleri". Şık dağılımı yoktur. Harf notu dağılımı dönem değerlendirmesine (Aşama 8) bağlıdır.
+ * "Öğrenim Çıktıları ve Soru Eşleşmeleri", harf notu dağılımı (sınava kopyalanan şemayla). Şık dağılımı yoktur.
  */
 export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   const analiz = useAcikUcluAnalizi(ders.id, tur)
@@ -115,12 +115,7 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
         </Card>
       </div>
 
-      <Card className="break-inside-avoid">
-        <h2 className="text-base font-semibold">Harf Notu Dağılımı</h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Harf notu notlandırma yönetmeliğinin harf şemasına bağlıdır; dönem değerlendirmesiyle birlikte (Aşama 8) eklenecek.
-        </p>
-      </Card>
+      <HarfDagilimiKarti dagilim={a.harfDagilimi} sema={a.harfSemasi} />
 
       <CiktiBasarilari
         ciktilar={a.ciktilar}
@@ -175,7 +170,7 @@ function Kartlar({ a }: { a: AcikUcluAnalizi }) {
   )
 }
 
-/** Öğrenci seçilince ham/düzeltilmiş puan, soru puanları ve çıktı başarıları (harf notu Aşama 8'de). */
+/** Öğrenci seçilince ham/düzeltilmiş puan, harf notu, soru puanları ve çıktı başarıları. */
 function OgrenciSecimi({ a }: { a: AcikUcluAnalizi }) {
   const [no, setNo] = useState(a.ogrenciler[0]?.ogrenciNo ?? '')
   const o = a.ogrenciler.find((x) => x.ogrenciNo === no)
@@ -201,7 +196,7 @@ function OgrenciSecimi({ a }: { a: AcikUcluAnalizi }) {
           <dt className="text-gray-500">Düzeltilmiş puan</dt>
           <dd className="font-semibold tabular-nums">{sayiYaz(o.duzeltilmisPuan)}</dd>
           <dt className="text-gray-500">Harf notu</dt>
-          <dd className="text-gray-500">Dönem değerlendirmesinde (Aşama 8)</dd>
+          <dd className="font-semibold">{o.harf}</dd>
           {o.soruPuanlari ? (
             <>
               <dt className="text-gray-500">Soru puanları</dt>

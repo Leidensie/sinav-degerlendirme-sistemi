@@ -1,5 +1,6 @@
 using Sds.Application.Sinavlar;
 using Sds.Domain.Dersler;
+using Sds.Domain.Notlandirma;
 using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Puanlama;
 using Sds.Domain.Sinavlar;
@@ -54,12 +55,15 @@ public record OgrenciAnaliziDto(
     decimal HamPuan,
     decimal DuzeltilmisPuan,
     IReadOnlyList<CevapDto>? Cevaplar,
-    IReadOnlyDictionary<Guid, decimal?> CiktiBasarilari);
+    IReadOnlyDictionary<Guid, decimal?> CiktiBasarilari,
+    string Harf);
 
 /// <param name="Kurallar">Sınav tamamlanırken kopyalanan eşikler.</param>
 /// <param name="PuanDagilimi">0–10, ..., 90–100 aralıklarındaki öğrenci sayıları.</param>
 /// <param name="SoruAnaliziOgrenciSayisi">Soru, şık ve çıktı analizine katılan (optik cevabı olan) öğrenci sayısı.</param>
 /// <param name="OptiksizGirenSayisi">Elle puan girildiği için soru analizine katılmayan öğrenci sayısı.</param>
+/// <param name="HarfSemasi">Sınav tamamlanırken kopyalanan harf notu şeması.</param>
+/// <param name="HarfDagilimi">Sınava girenlerin düzeltilmiş puanına göre harf dağılımı (şema sırasıyla).</param>
 public record SinavAnaliziDto(
     SinavDto Sinav,
     GenelBilgiDto Genel,
@@ -72,7 +76,9 @@ public record SinavAnaliziDto(
     int OptiksizGirenSayisi,
     IReadOnlyList<SoruAnaliziDto> Sorular,
     IReadOnlyList<CiktiAnaliziDto> Ciktilar,
-    IReadOnlyList<OgrenciAnaliziDto> Ogrenciler);
+    IReadOnlyList<OgrenciAnaliziDto> Ogrenciler,
+    HarfNotuSemasi HarfSemasi,
+    IReadOnlyList<HarfSayisi> HarfDagilimi);
 
 public record SinavAnalizRaporVerisi(SinavAnaliziDto Analiz);
 
@@ -89,7 +95,8 @@ public record AcikOgrenciAnaliziDto(
     decimal HamPuan,
     decimal DuzeltilmisPuan,
     IReadOnlyList<decimal>? SoruPuanlari,
-    IReadOnlyDictionary<Guid, decimal?> CiktiBasarilari);
+    IReadOnlyDictionary<Guid, decimal?> CiktiBasarilari,
+    string Harf);
 
 /// <summary>Açık Uçlu Sınav Analizi (GEREKSINIMLER §9.2). Şık dağılımı ve kitapçık yoktur.</summary>
 /// <param name="SoruBazliPuanYok">Kimsenin soru bazlı puanı yok: çıktı başarısı hesaplanamadı (%0 değil).</param>
@@ -107,6 +114,8 @@ public record AcikUcluAnaliziDto(
     bool SoruBazliPuanYok,
     IReadOnlyList<AcikSoruAnaliziDto> Sorular,
     IReadOnlyList<CiktiAnaliziDto> Ciktilar,
-    IReadOnlyList<AcikOgrenciAnaliziDto> Ogrenciler);
+    IReadOnlyList<AcikOgrenciAnaliziDto> Ogrenciler,
+    HarfNotuSemasi HarfSemasi,
+    IReadOnlyList<HarfSayisi> HarfDagilimi);
 
 public record AcikUcluAnalizRaporVerisi(AcikUcluAnaliziDto Analiz);

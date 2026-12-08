@@ -27,7 +27,7 @@ public class NotTablosuRaporu : IRaporOlusturucu<NotTablosuRaporVerisi>
 
         var basliklar = new List<string> { "Sıra", "Öğrenci No", "Ad Soyad", "Kitapçık", "Ham Puan" };
         basliklar.AddRange(t.Kalemler.Select(KalemBasligi));
-        basliklar.AddRange(["Düzeltilmiş Puan", "Durum", "Açıklama"]);
+        basliklar.AddRange(["Düzeltilmiş Puan", "Harf Notu", "Durum", "Açıklama"]);
         const int baslikSatiri = 4;
         for (var i = 0; i < basliklar.Count; i++)
         {
@@ -59,6 +59,7 @@ public class NotTablosuRaporu : IRaporOlusturucu<NotTablosuRaporVerisi>
             }
 
             PuanYaz(s.Cell(r, c++), girdi ? o.DuzeltilmisPuan : null);
+            s.Cell(r, c++).Value = o.Harf ?? Girmedi;
             s.Cell(r, c++).Value = o.Durum switch
             {
                 _ when o.ElleGirdi => "Girdi (elle)",
@@ -71,6 +72,7 @@ public class NotTablosuRaporu : IRaporOlusturucu<NotTablosuRaporVerisi>
 
         r += 2;
         OzetYaz(s, r, t.Ozet);
+        s.Cell(r + 9, 2).Value = $"Harf notu şeması: {t.HarfSemasi.Ad} (sürüm {t.HarfSemasi.Surum})";
 
         s.Columns().AdjustToContents();
         s.Column(basliklar.Count).Width = Math.Min(s.Column(basliklar.Count).Width, 60);

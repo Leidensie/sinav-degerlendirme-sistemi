@@ -41,7 +41,16 @@ export type NotSatiri = {
   duzeltilmisElle: boolean
   hamDegisti: boolean
   duzeltilmisDegisti: boolean
+  /** Düzeltilmiş puanın harf notu; sınava girmediyse null. */
+  harf: string | null
 }
+
+export type HarfAraligi = { harf: string; altSinir: number }
+
+/** Harf notu şeması (yönetmelikten; tamamlanmış sınavda sınava kopyalanan snapshot). */
+export type HarfNotuSemasi = { ad: string; surum: number; araliklar: HarfAraligi[] }
+
+export type HarfSayisi = { harf: string; sayi: number }
 
 export type OzetIstatistik = {
   toplam: number
@@ -65,6 +74,8 @@ export type NotDuzenleme = {
   ozet: OzetIstatistik
   tablodaOlmayanNumaralar: string[]
   gozArdiSayisi: number
+  /** Harf sütununun şeması: tamamlanmış sınavda snapshot, taslakta güncel şema. */
+  harfSemasi: HarfNotuSemasi
 }
 
 export type ElleDuzeltme = {

@@ -1,3 +1,4 @@
+using Sds.Domain.Notlandirma;
 using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Puanlama;
 
@@ -21,6 +22,9 @@ public partial class Sinav
 
     /// <summary>Sınav tamamlanırken kullanılan eşiklerin kopyası (snapshot).</summary>
     public AnalizKurallari? AnalizKurallari { get; private set; }
+
+    /// <summary>Sınav tamamlanırken kullanılan harf notu şemasının kopyası (snapshot); taslakta boş (güncel şema kullanılır).</summary>
+    public HarfNotuSemasi? HarfSemasi { get; private set; }
 
     public DateTimeOffset? TamamlanmaTarihi { get; private set; }
 
@@ -204,8 +208,8 @@ public partial class Sinav
         return hatalar;
     }
 
-    /// <summary>"Kaydet ve Analizi Gör": sınav tamamlanır, analiz eşikleri sınava kopyalanır.</summary>
-    public void Tamamla(AnalizKurallari kurallar, DateTimeOffset zaman)
+    /// <summary>"Kaydet ve Analizi Gör": sınav tamamlanır, analiz eşikleri ve harf notu şeması sınava kopyalanır.</summary>
+    public void Tamamla(AnalizKurallari kurallar, HarfNotuSemasi harfSemasi, DateTimeOffset zaman)
     {
         TaslakOlmali();
         var hatalar = TamamlanmaHatalari();
@@ -214,7 +218,7 @@ public partial class Sinav
             throw new IsKuraliHatasi(string.Join(" ", hatalar));
         }
 
-        var kuralHatalari = kurallar.Dogrula();
+        var kuralHatalari = kurallar.Dogrula().Concat(harfSemasi.Dogrula()).ToList();
         if (kuralHatalari.Count > 0)
         {
             throw new IsKuraliHatasi(string.Join(" ", kuralHatalari));
@@ -222,6 +226,7 @@ public partial class Sinav
 
         Durum = SinavDurumu.Tamamlandi;
         AnalizKurallari = kurallar;
+        HarfSemasi = harfSemasi;
         TamamlanmaTarihi = zaman;
         Guncellendi(zaman);
     }
