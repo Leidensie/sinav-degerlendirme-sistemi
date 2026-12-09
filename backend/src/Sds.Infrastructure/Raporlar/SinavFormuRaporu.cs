@@ -2,6 +2,7 @@ using System.Globalization;
 using ClosedXML.Excel;
 using Sds.Application.Raporlama;
 using Sds.Domain.Dersler;
+using Sds.Domain.Puanlama;
 using Sds.Domain.Raporlama;
 using Sds.Domain.Sinavlar;
 
@@ -99,7 +100,7 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
         var h = v.Hesap;
         s.Style.Font.FontName = "Calibri";
         s.Style.Font.FontSize = 10;
-        s.Column(1).Width = 26;
+        s.Column(1).Width = 30;
         for (var c = 2; c <= SonSutun; c++)
         {
             s.Column(c).Width = 6.2;
@@ -144,8 +145,8 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
         IkiliAlan(s, satir++, "Sınav Formatı", g.Format == SinavFormati.AcikUclu ? "Açık Uçlu" : "Çoktan Seçmeli", "Maksimum Puan", g.MaksPuan);
         IkiliAlan(s, satir++, "Grup Sayısı", v.GrupSayisi, "Soru Sayısı", g.SoruSayisi);
         IkiliAlan(s, satir++, "Sınava Giren Öğrenci Sayısı", h.Giren, "Girmeyen Öğrenci Sayısı", h.Girmeyen);
-        IkiliAlan(s, satir++, "Ortalama (0–15 dahil)", Deger(h.Ortalama), "Ortalama (0–15 hariç)", Deger(h.OrtalamaDusukHaric));
-        IkiliAlan(s, satir++, "Standart Sapma", Deger(h.StdSapma), "Soru Analizine Katılan", h.SoruBazliOgrenciSayisi);
+        IkiliAlan(s, satir++, "Ortalama, düz. puan (0–15 dahil)", Deger(h.Ortalama), "Ortalama, düz. puan (0–15 hariç)", Deger(h.OrtalamaDusukHaric));
+        IkiliAlan(s, satir++, "Standart Sapma, düz. puan", Deger(h.StdSapma), "Soru Analizine Katılan", h.SoruBazliOgrenciSayisi);
         Cerceve(s.Range(sinavBas, 1, satir - 1, SonSutun));
 
         // Puan aralıkları (histogram grafiğinin verisi; hücreler birleştirilmez ki grafik aralığı bitişik olsun).
@@ -284,9 +285,31 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
 
     // ---- Liste ----
 
+    /// <summary>Liste sayfasının başlığı altındaki açıklama: düzeltilmiş puana neyin katıldığı. Ek kalem ve elle düzeltme yoksa boş.</summary>
+    internal static string? PuanAciklamasi(SinavFormuVerisi v)
+    {
+        var parcalar = new List<string>();
+        if (v.EkKalemler.Count > 0)
+        {
+            var kalemler = v.EkKalemler.Select(k => k.Tur == EkNotTuru.AgirlikliNot && k.Agirlik is { } a
+                ? $"{k.Ad} %{a.ToString("0.##", Tr)}"
+                : $"{k.Ad} (ek puan)");
+            parcalar.Add($"Düzeltilmiş puan ek not kalemlerini içerir: {string.Join(", ", kalemler)}.");
+        }
+
+        if (v.ElleDuzeltilenSayisi > 0)
+        {
+            parcalar.Add($"{v.ElleDuzeltilenSayisi} öğrencinin düzeltilmiş puanı elle girildi.");
+        }
+
+        return parcalar.Count == 0 ? null : string.Join(" ", parcalar) + " S1..Sn sütunları yalnız sınav kağıdını gösterir.";
+    }
+
     private const int ListeBaslikSatiri = 3;
     private const int ListeOrtalamaSatiri = 4;
-    private const int ListeIlkSoruSutunu = 5;
+    private const int ListeHamSutunu = 4;
+    private const int ListePuanSutunu = 5;
+    private const int ListeIlkSoruSutunu = 6;
 
     private static void Liste(IXLWorksheet s, SinavFormuVerisi v, string tur)
     {
@@ -297,7 +320,15 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
         s.Cell(1, 1).Style.Font.Bold = true;
         s.Cell(1, 1).Style.Font.FontSize = 12;
 
-        string[] sabit = ["Sıra No", "Öğrenci No", "Ad Soyad", "Puan"];
+        // S1..Sn yalnız sınav kağıdıdır ve toplamı ham puandır; düzeltilmiş puan ek not kalemlerini (ve elle düzeltmeyi) de içerir.
+        var not = PuanAciklamasi(v);
+        if (not is not null)
+        {
+            s.Cell(2, 1).Value = not;
+            s.Cell(2, 1).Style.Font.Italic = true;
+        }
+
+        string[] sabit = ["Sıra No", "Öğrenci No", "Ad Soyad", "Ham Puan", "Düzeltilmiş Puan"];
         for (var i = 0; i < sabit.Length; i++)
         {
             s.Cell(ListeBaslikSatiri, i + 1).Value = sabit[i];
@@ -309,25 +340,27 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
         }
 
         var sonSutun = ListeIlkSoruSutunu + h.Sorular.Count - 1;
-        RaporYardimcisi.BaslikSatiri(s.Row(ListeBaslikSatiri), Math.Max(sonSutun, 4));
+        RaporYardimcisi.BaslikSatiri(s.Row(ListeBaslikSatiri), Math.Max(sonSutun, ListePuanSutunu));
 
         // Üstte sorulara göre ortalama puanlar (grafiğin verisi) ve soruların tam puanı.
         var ort = s.Range(ListeOrtalamaSatiri, 1, ListeOrtalamaSatiri, 3).Merge();
         ort.Value = "Sorulara göre ort. puanlar";
         ort.Style.Font.Bold = true;
-        s.Cell(ListeOrtalamaSatiri, 4).Value = Deger(h.Ortalama);
+        s.Cell(ListeOrtalamaSatiri, ListeHamSutunu).Value = Deger(h.HamOrtalama);
+        s.Cell(ListeOrtalamaSatiri, ListePuanSutunu).Value = Deger(h.Ortalama);
         var tam = s.Range(ListeOrtalamaSatiri + 1, 1, ListeOrtalamaSatiri + 1, 3).Merge();
         tam.Value = "Soru puanı (tam puan)";
         tam.Style.Font.Italic = true;
-        s.Cell(ListeOrtalamaSatiri + 1, 4).Value = g.MaksPuan;
+        s.Cell(ListeOrtalamaSatiri + 1, ListeHamSutunu).Value = g.MaksPuan;
+        s.Cell(ListeOrtalamaSatiri + 1, ListePuanSutunu).Value = g.MaksPuan;
         for (var i = 0; i < h.Sorular.Count; i++)
         {
             s.Cell(ListeOrtalamaSatiri, ListeIlkSoruSutunu + i).Value = Deger(h.Sorular[i].SinifOrtalamasi);
             s.Cell(ListeOrtalamaSatiri + 1, ListeIlkSoruSutunu + i).Value = Yuvarla(h.Sorular[i].Puan);
         }
 
-        s.Range(ListeOrtalamaSatiri, 4, ListeOrtalamaSatiri, Math.Max(sonSutun, 4)).Style.NumberFormat.Format = "0.00";
-        s.Range(ListeOrtalamaSatiri, 1, ListeOrtalamaSatiri + 1, Math.Max(sonSutun, 4)).Style.Fill.BackgroundColor = EtiketRengi;
+        s.Range(ListeOrtalamaSatiri, ListeHamSutunu, ListeOrtalamaSatiri, Math.Max(sonSutun, ListePuanSutunu)).Style.NumberFormat.Format = "0.00";
+        s.Range(ListeOrtalamaSatiri, 1, ListeOrtalamaSatiri + 1, Math.Max(sonSutun, ListePuanSutunu)).Style.Fill.BackgroundColor = EtiketRengi;
 
         var r = ListeOrtalamaSatiri + 1;
         var sira = 0;
@@ -337,7 +370,8 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
             s.Cell(r, 1).Value = ++sira;
             RaporYardimcisi.MetinYaz(s.Cell(r, 2), o.OgrenciNo);
             s.Cell(r, 3).Value = o.AdSoyad;
-            s.Cell(r, 4).Value = o.Puan is { } p ? p : "Girmedi";
+            s.Cell(r, ListeHamSutunu).Value = o.Puan is null ? "Girmedi" : o.HamPuan is { } ham ? ham : Yok;
+            s.Cell(r, ListePuanSutunu).Value = o.Puan is { } p ? p : "Girmedi";
             if (o.SoruPuanlari is { } puanlar)
             {
                 for (var i = 0; i < puanlar.Count; i++)
@@ -354,7 +388,7 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
             s.Cell(r, 1).Style.Font.Italic = true;
         }
 
-        s.Columns(1, 4).AdjustToContents();
+        s.Columns(1, ListePuanSutunu).AdjustToContents(ListeBaslikSatiri, r);
         s.Column(3).Width = Math.Min(Math.Max(s.Column(3).Width, 24), 40);
         for (var c = ListeIlkSoruSutunu; c <= sonSutun; c++)
         {

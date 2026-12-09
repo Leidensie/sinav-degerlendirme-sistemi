@@ -361,9 +361,42 @@ public class OgrenmeCiktilariTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fab
         // Soru 1'in sınıf ortalaması: optik cevabı olanların kendi kitapçığındaki puanla aldığı puanın ortalaması.
         var optikli = a.Ogrenciler.Where(o => o.Cevaplar is not null).ToList();
         var s1 = optikli.Average(o => o.Cevaplar!.Single(c => c.SoruNo == 1).Alinan);
-        kitap.Worksheet("Liste").Cell(4, 5).GetValue<decimal>().Should().Be(Math.Round(s1, 2, MidpointRounding.AwayFromZero));
+        kitap.Worksheet("Liste").Cell(4, 6).GetValue<decimal>().Should().Be(Math.Round(s1, 2, MidpointRounding.AwayFromZero));
         kitap.Worksheet("İOK Kağıt").Cell(4, 4).GetString().Should().Be($"İyi Kağıt ({optikli.Max(o => o.DuzeltilmisPuan):0} puan)");
         kitap.Worksheet("İOK Kağıt").Cell(4, 6).GetString().Should().Be($"Kötü Kağıt ({optikli.Min(o => o.DuzeltilmisPuan):0} puan)");
+    }
+
+    [Fact]
+    public async Task Resmi_form_listesi_ham_ve_duzeltilmis_puani_ayri_ek_kalemi_aciklar()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        var notlar = $"{Sinav("Vize")}/not-duzenleme";
+        var t = await PostAsync<NotDuzenlemeDto>($"{notlar}/kalemler", new { ad = "Proje", tur = "AgirlikliNot", agirlik = 30 });
+        var girenler = t.Ogrenciler.Where(o => o.Girdi).Take(2).ToList();
+        await PutAsync<NotDuzenlemeDto>($"{notlar}/kalemler/{t.Kalemler[0].Id}/degerler", new
+        {
+            degerler = girenler.Select(o => new { ogrenciNo = o.OgrenciNo, deger = (decimal?)100 }).ToArray(),
+        });
+        await PostAsync<NotDuzenlemeDto>($"{notlar}/tamamla");
+        await EsleAsync("Vize");
+        await PutAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari", new { ciktilar = new[] { Cikti(null, "Temel kavramlar", [1, 2, 3]) } });
+        await PostAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari/tamamla");
+        var tablo = (await GetAsync<NotDuzenlemeDto>(notlar)).Ogrenciler.ToDictionary(o => o.OgrenciNo);
+
+        using var kitap = new XLWorkbook(new MemoryStream(await Istemci(_token).GetByteArrayAsync($"{Sinav("Vize")}/analiz/resmi-form")));
+        var liste = kitap.Worksheet("Liste");
+
+        liste.Cell(2, 1).GetString().Should().StartWith("Düzeltilmiş puan ek not kalemlerini içerir: Proje %30.");
+        liste.Cell(3, 4).GetString().Should().Be("Ham Puan");
+        liste.Cell(3, 5).GetString().Should().Be("Düzeltilmiş Puan");
+        var satir = liste.RowsUsed().Single(r => r.Cell(2).GetString() == girenler[0].OgrenciNo);
+        var o = tablo[girenler[0].OgrenciNo];
+        satir.Cell(4).GetValue<decimal>().Should().Be(o.HamPuan);
+        satir.Cell(5).GetValue<decimal>().Should().Be(o.DuzeltilmisPuan);
+        o.DuzeltilmisPuan.Should().NotBe(o.HamPuan, "Proje notu (100) düzeltilmiş puanı değiştirir");
+        Enumerable.Range(6, Veri.SoruSayisi).Sum(c => satir.Cell(c).GetValue<decimal>()).Should().Be(o.HamPuan, "soru puanlarının toplamı ham puandır");
+        kitap.Worksheet("Analiz").CellsUsed().Should().Contain(c => c.GetString() == "Ortalama, düz. puan (0–15 dahil)");
     }
 
     [Fact]

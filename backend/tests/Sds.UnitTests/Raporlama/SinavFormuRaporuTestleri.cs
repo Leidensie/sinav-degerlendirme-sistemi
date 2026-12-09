@@ -5,6 +5,7 @@ using FluentAssertions;
 using Sds.Application.Analiz;
 using Sds.Application.Raporlama;
 using Sds.Domain.Dersler;
+using Sds.Domain.Puanlama;
 using Sds.Domain.Raporlama;
 using Sds.Domain.Sinavlar;
 using Sds.Infrastructure.Raporlar;
@@ -16,16 +17,16 @@ public class SinavFormuRaporuTestleri
 {
     private static readonly FormOgrencisi[] Ogrenciler =
     [
-        new("001", "Bir", 92, [25, 25, 22, 20]),
-        new("002", "İki", 70, [20, 20, 15, 15]),
-        new("003", "Üç", 61, [25, 16, 10, 10]),
-        new("004", "Dört", 10, [5, 5, 0, 0]),
-        new("005", "Beş", null, null),
-        new("006", "Altı", 57, [20, 17, 10, 10]),
-        new("007", "Yedi", 70, null),
+        new("001", "Bir", 92, 92, [25, 25, 22, 20]),
+        new("002", "İki", 70, 70, [20, 20, 15, 15]),
+        new("003", "Üç", 61, 61, [25, 16, 10, 10]),
+        new("004", "Dört", 10, 10, [5, 5, 0, 0]),
+        new("005", "Beş", null, null, null),
+        new("006", "Altı", 57, 57, [20, 17, 10, 10]),
+        new("007", "Yedi", 70, 70, null),
     ];
 
-    private static SinavFormuVerisi Veri(int soruSayisi = 4, DateOnly? tarih = null)
+    private static SinavFormuVerisi Veri(int soruSayisi = 4, DateOnly? tarih = null, IReadOnlyList<FormEkKalemi>? kalemler = null, int elleDuzeltilen = 0)
     {
         var puanlar = Enumerable.Repeat(100m / soruSayisi, soruSayisi).ToList();
         var ogrenciler = soruSayisi == 4
@@ -45,7 +46,9 @@ public class SinavFormuRaporuTestleri
             [
                 new CiktiAnaliziDto(Guid.NewGuid(), Guid.NewGuid(), "ÖÇ1", "Algoritma analizi yapar.", [1, 2], 50, 64m, 71.43m, 5, 3),
                 new CiktiAnaliziDto(Guid.NewGuid(), Guid.NewGuid(), "ÖÇ2", "Bağlı olmayan çıktı.", [], 0, null, null, 0, 0),
-            ]);
+            ],
+            kalemler ?? [],
+            elleDuzeltilen);
     }
 
     private static XLWorkbook Ac(byte[] icerik) => new(new MemoryStream(icerik));
@@ -96,9 +99,9 @@ public class SinavFormuRaporuTestleri
         Bul(s, "Veri Yapıları (NÖ+İÖ)");
         Bul(s, "Dr. Öğr. Üyesi Deneme Hoca");
 
-        Bul(s, "Ortalama (0–15 dahil)").CellRight().GetDouble().Should().Be(60);
-        Bul(s, "Ortalama (0–15 hariç)").CellRight(5).GetDouble().Should().Be(70);
-        Bul(s, "Standart Sapma").CellRight().GetDouble().Should().Be(27.33);
+        Bul(s, "Ortalama, düz. puan (0–15 dahil)").CellRight().GetDouble().Should().Be(60);
+        Bul(s, "Ortalama, düz. puan (0–15 hariç)").CellRight(5).GetDouble().Should().Be(70);
+        Bul(s, "Standart Sapma, düz. puan").CellRight().GetDouble().Should().Be(27.33);
         Bul(s, "Girmeyen Öğrenci Sayısı").CellRight(5).GetDouble().Should().Be(1);
 
         var aralik = Bul(s, "Puan Aralığı");
@@ -123,17 +126,62 @@ public class SinavFormuRaporuTestleri
         using var kitap = Ac(new SinavFormuRaporu().Olustur(Veri()).Icerik);
         var s = kitap.Worksheet("Liste");
 
-        s.Cell(3, 1).GetString().Should().Be("Sıra No");
-        s.Cell(3, 5).GetString().Should().Be("S1");
+        Enumerable.Range(1, 6).Select(c => s.Cell(3, c).GetString()).Should()
+            .Equal("Sıra No", "Öğrenci No", "Ad Soyad", "Ham Puan", "Düzeltilmiş Puan", "S1");
+        s.Cell(2, 1).IsEmpty().Should().BeTrue("ek not kalemi ve elle düzeltme yoksa açıklama yazılmaz");
         s.Cell(4, 1).GetString().Should().Be("Sorulara göre ort. puanlar");
         s.Cell(4, 4).GetDouble().Should().Be(60);
-        Enumerable.Range(5, 4).Select(c => s.Cell(4, c).GetDouble()).Should().Equal(19, 16.6, 11.4, 11);
+        s.Cell(4, 5).GetDouble().Should().Be(60);
+        Enumerable.Range(6, 4).Select(c => s.Cell(4, c).GetDouble()).Should().Equal(19, 16.6, 11.4, 11);
 
         s.Cell(6, 2).GetString().Should().Be("001");
         s.Cell(6, 4).GetDouble().Should().Be(92);
+        s.Cell(6, 5).GetDouble().Should().Be(92);
         s.Cell(10, 4).GetString().Should().Be("Girmedi");
+        s.Cell(10, 5).GetString().Should().Be("Girmedi");
         s.Cell(12, 2).GetString().Should().Be("007");
-        s.Cell(12, 5).IsEmpty().Should().BeTrue("elle puan girilen öğrencinin soru puanı yok");
+        s.Cell(12, 6).IsEmpty().Should().BeTrue("elle puan girilen öğrencinin soru puanı yok");
+    }
+
+    [Fact]
+    public void Liste_ham_ve_duzeltilmis_puani_ayri_gosterir_ek_kalemleri_aciklar()
+    {
+        // 001'in sınav kağıdı 92 (S1..S4 toplamı); Proje %30 ve Bonus ile düzeltilmiş puanı 95. 004: yalnız düzeltilmiş puanı elle girildi (ham yok).
+        FormOgrencisi[] ogrenciler =
+        [
+            new("001", "Bir", 92, 95, [25, 25, 22, 20]),
+            new("002", "İki", 70, 70, [20, 20, 15, 15]),
+            new("004", "Dört", null, 40, null),
+            new("005", "Beş", null, null, null),
+        ];
+        var hesap = SinavFormuKurali.Hesapla(ogrenciler, [25, 25, 25, 25], 100, [null, null, null, null]);
+        var veri = Veri(
+            kalemler: [new FormEkKalemi("Proje", EkNotTuru.AgirlikliNot, 30), new FormEkKalemi("Bonus", EkNotTuru.EkPuan, null)],
+            elleDuzeltilen: 1) with { Liste = ogrenciler, Hesap = hesap };
+
+        using var kitap = Ac(new SinavFormuRaporu().Olustur(veri).Icerik);
+        var s = kitap.Worksheet("Liste");
+
+        s.Cell(2, 1).GetString().Should().StartWith("Düzeltilmiş puan ek not kalemlerini içerir: Proje %30, Bonus (ek puan).")
+            .And.Contain("1 öğrencinin düzeltilmiş puanı elle girildi.");
+        s.Cell(6, 4).GetDouble().Should().Be(92, "ham puan soru puanlarının toplamıdır");
+        Enumerable.Range(6, 4).Sum(c => s.Cell(6, c).GetDouble()).Should().Be(92);
+        s.Cell(6, 5).GetDouble().Should().Be(95);
+        s.Cell(8, 4).GetString().Should().Be("-", "yalnız düzeltilmiş puanı elle girilen öğrencinin ham puanı yok");
+        s.Cell(8, 5).GetDouble().Should().Be(40);
+        s.Cell(4, 4).GetDouble().Should().Be(81, "ham ortalama ham puanı olanlardan: (92 + 70) / 2");
+        s.Cell(4, 5).GetDouble().Should().BeApproximately(68.33, 0.01, "düzeltilmiş ortalama: (95 + 70 + 40) / 3");
+    }
+
+    [Fact]
+    public void Analiz_sayfasi_ortalamanin_duzeltilmis_puandan_oldugunu_belirtir()
+    {
+        using var kitap = Ac(new SinavFormuRaporu().Olustur(Veri()).Icerik);
+        var s = kitap.Worksheet("Analiz");
+
+        Bul(s, "Ortalama, düz. puan (0–15 dahil)").CellRight().GetDouble().Should().Be(60);
+        Bul(s, "Ortalama, düz. puan (0–15 hariç)");
+        Bul(s, "Standart Sapma, düz. puan");
     }
 
     [Fact]
@@ -160,7 +208,7 @@ public class SinavFormuRaporuTestleri
         analiz.DrawingsPart!.ChartParts.Should().HaveCount(2);
         var formuller = analiz.DrawingsPart.ChartParts.SelectMany(c => c.ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.Formula>())
             .Select(f => f.Text).ToList();
-        formuller.Should().Contain(["'Liste'!$E$3:$H$3", "'Liste'!$E$4:$H$4", "'Analiz'!$B$21:$J$21", "'Analiz'!$B$22:$J$22"]);
+        formuller.Should().Contain(["'Liste'!$F$3:$I$3", "'Liste'!$F$4:$I$4", "'Analiz'!$B$21:$J$21", "'Analiz'!$B$22:$J$22"]);
 
         var hatalar = new OpenXmlValidator().Validate(belge).Select(h => $"{h.Part?.Uri}: {h.Description}").ToList();
         hatalar.Should().BeEmpty();
