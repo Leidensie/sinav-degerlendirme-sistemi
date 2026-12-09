@@ -28,6 +28,15 @@ public class SinavServisi(ISinavDeposu sinavlar, IBirimIs birimIs, TimeProvider 
     public async Task<SinavDto> GetirAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default) =>
         SinavEslemesi.Dto(await sinavlar.GetirVeyaHataAsync(dersId, tur, ct));
 
+    /// <summary>İsteğe bağlı sınav tarihi; tamamlanmış sınavda da değiştirilebilir (hesaplara girmez).</summary>
+    public async Task<SinavDto> TarihBelirleAsync(Guid dersId, SinavTuru tur, SinavTarihiIstegi istek, CancellationToken ct = default)
+    {
+        var sinav = await sinavlar.GetirVeyaHataAsync(dersId, tur, ct);
+        sinav.SinavTarihiBelirle(istek.SinavTarihi, saat.GetUtcNow());
+        await birimIs.KaydetAsync(ct);
+        return SinavEslemesi.Dto(sinav);
+    }
+
     /// <summary>Sınav, taslak verisi ve yüklenen dosyalarla birlikte silinir.</summary>
     public async Task SilAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default)
     {

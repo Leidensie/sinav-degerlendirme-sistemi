@@ -45,7 +45,8 @@ public class DonemExcelRaporu : IRaporOlusturucu<DonemExcelVerisi>
             ("Akademik yıl", r.Ders.AkademikYil),
             ("Dönem", r.Ders.Donem == Donem.Guz ? "Güz" : "Bahar"),
             ("Toplam sınav sayısı", r.Sinavlar.Count),
-            ("Sınavlar", string.Join(", ", r.Sinavlar.Select(x => DersSilmeKurali.SinavTuruAdi(x.Tur)))),
+            ("Sınavlar", string.Join(", ", r.Sinavlar.Select(x =>
+                RaporYardimcisi.TarihYaz(x.SinavTarihi) is { } t ? $"{DersSilmeKurali.SinavTuruAdi(x.Tur)} ({t})" : DersSilmeKurali.SinavTuruAdi(x.Tur)))),
             ("Kayıtlı öğrenci", o.Toplam),
             ("Sınavlara giren", o.Giren),
             ("Geçti", o.Gecti),
@@ -162,7 +163,7 @@ public class DonemExcelRaporu : IRaporOlusturucu<DonemExcelVerisi>
 
     private static void SinavIstatistikleri(IXLWorksheet s, DonemDegerlendirmeDto r)
     {
-        string[] basliklar = ["Sınav", "Format", "Maks. Puan", "Toplam", "Giren", "Ortalama", "Medyan", "Std. Sapma", "En Yüksek", "En Düşük", "Başarı Oranı %"];
+        string[] basliklar = ["Sınav", "Format", "Maks. Puan", "Toplam", "Giren", "Ortalama", "Medyan", "Std. Sapma", "En Yüksek", "En Düşük", "Başarı Oranı %", "Sınav Tarihi"];
         for (var i = 0; i < basliklar.Length; i++)
         {
             s.Cell(1, i + 1).Value = basliklar[i];
@@ -178,6 +179,7 @@ public class DonemExcelRaporu : IRaporOlusturucu<DonemExcelVerisi>
             s.Cell(satir, 3).Value = x.MaksPuan;
             Istatistik(s, satir, x.Ozet);
             s.Cell(satir, 11).Value = Deger(x.BasariOrani);
+            s.Cell(satir, 12).Value = RaporYardimcisi.TarihYaz(x.SinavTarihi) ?? Yok;
         }
 
         satir++;
@@ -186,6 +188,7 @@ public class DonemExcelRaporu : IRaporOlusturucu<DonemExcelVerisi>
         s.Cell(satir, 3).Value = 100;
         Istatistik(s, satir, r.Ozet.Agirlikli);
         s.Cell(satir, 11).Value = Deger(r.Ozet.BasariOrani);
+        s.Cell(satir, 12).Value = Yok;
         s.Row(satir).Style.Font.Bold = true;
 
         satir += 2;

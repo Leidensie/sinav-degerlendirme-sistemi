@@ -367,6 +367,60 @@ public class OgrenmeCiktilariTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fab
     }
 
     [Fact]
+    public async Task Sinav_tarihi_tamamlanmis_sinavda_da_girilir_ve_raporlarda_gorunur()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        (await GetAsync<SinavDto>(Sinav("Vize"))).SinavTarihi.Should().BeNull();
+        await EsleAsync("Vize");
+        await PutAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari", new { ciktilar = new[] { Cikti(null, "Temel kavramlar", [1, 2, 3]) } });
+        await PostAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari/tamamla");
+
+        // Raporlarda tarih yokken boş / "-".
+        using (var bos = new XLWorkbook(new MemoryStream(await Istemci(_token).GetByteArrayAsync($"{Sinav("Vize")}/analiz/resmi-form"))))
+        {
+            bos.Worksheet("Analiz").CellsUsed().First(c => c.GetString() == "Sınav Tarihi").CellRight(5).GetString().Should().BeEmpty();
+        }
+
+        var s = await PutAsync<SinavDto>($"{Sinav("Vize")}/tarih", new { sinavTarihi = "2026-11-14" });
+        s.SinavTarihi.Should().Be(new DateOnly(2026, 11, 14));
+        s.Durum.Should().Be(SinavDurumu.Tamamlandi, "tarih değişince sınav düzenlemeye açılmaz");
+
+        var a = await GetAsync<SinavAnaliziDto>($"{Sinav("Vize")}/analiz");
+        a.Genel.SinavTarihi.Should().Be(new DateOnly(2026, 11, 14));
+
+        using (var form = new XLWorkbook(new MemoryStream(await Istemci(_token).GetByteArrayAsync($"{Sinav("Vize")}/analiz/resmi-form"))))
+        {
+            form.Worksheet("Analiz").CellsUsed().First(c => c.GetString() == "Sınav Tarihi").CellRight(5).GetString().Should().Be("14.11.2026");
+        }
+
+        using (var excel = new XLWorkbook(new MemoryStream(await Istemci(_token).GetByteArrayAsync($"{Sinav("Vize")}/analiz/excel"))))
+        {
+            excel.Worksheet("Özet").CellsUsed().First(c => c.GetString() == "Sınav tarihi").CellRight().GetString().Should().Be("14.11.2026");
+        }
+
+        var gecersiz = await Istemci(_token).PutAsJsonAsync($"{Sinav("Vize")}/tarih", new { sinavTarihi = "1999-12-31" });
+        gecersiz.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await GetAsync<SinavDto>(Sinav("Vize"))).SinavTarihi.Should().Be(new DateOnly(2026, 11, 14));
+
+        (await PutAsync<SinavDto>($"{Sinav("Vize")}/tarih", new { sinavTarihi = (string?)null })).SinavTarihi.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Baska_hocanin_dersinde_sinav_tarihi_degistirilemez()
+    {
+        await GirisVeDersAsync();
+        await PostAsync<SinavDto>($"/api/dersler/{_dersId}/sinavlar", new { tur = "Vize", format = "CoktanSecmeli" });
+        await KullaniciEkleAsync("baska@selcuk.edu.tr", "BaskaSifre1");
+        var baska = (await GirisAsync("baska@selcuk.edu.tr", "BaskaSifre1")).Token;
+
+        var yanit = await Istemci(baska).PutAsJsonAsync($"{Sinav("Vize")}/tarih", new { sinavTarihi = "2026-11-14" });
+
+        yanit.StatusCode.Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+        (await GetAsync<SinavDto>(Sinav("Vize"))).SinavTarihi.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Baska_hocanin_dersinde_analiz_ve_ciktilar_yasak()
     {
         await GirisVeDersAsync();

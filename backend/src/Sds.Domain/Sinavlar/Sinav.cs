@@ -34,6 +34,9 @@ public partial class Sinav
     public DateTimeOffset OlusturmaTarihi { get; private set; }
     public DateTimeOffset GuncellemeTarihi { get; private set; }
 
+    /// <summary>İsteğe bağlı sınav tarihi; raporlarda (TF-BM-SBA-01, analiz, dönem Excel'i) gösterilir. Hesaplara girmez.</summary>
+    public DateOnly? SinavTarihi { get; private set; }
+
     /// <summary>Optik dosyası okunurken kullanılan form ayarının kopyası (snapshot); yönetici ayarı sonradan değişse de korunur.</summary>
     public OptikFormatAyari? OptikFormati { get; private set; }
 
@@ -102,6 +105,26 @@ public partial class Sinav
 
     /// <summary>Tamamlanan son adım (0–5); sihirbaz bir sonrakinde açılır. 5 = sınav tamamlandı.</summary>
     public int TamamlananAdim => Durum == SinavDurumu.Tamamlandi ? 5 : NotDuzenlemeTamam ? 4 : EslestirmeTamam ? 3 : AnahtarTamam ? 2 : DosyalarTamam ? 1 : 0;
+
+    // ---- Sınav tarihi ----
+
+    public static readonly DateOnly SinavTarihiEnErken = new(2000, 1, 1);
+    public static readonly DateOnly SinavTarihiEnGec = new(2099, 12, 31);
+
+    /// <summary>
+    /// Sınav tarihini girer ya da (<c>null</c>) temizler. Hesap verisi olmadığından tamamlanmış sınavda da değiştirilebilir;
+    /// sınavın durumu ve adımları etkilenmez. Yalnız yazım hatalarını yakalamak için 2000–2099 dışı reddedilir.
+    /// </summary>
+    public void SinavTarihiBelirle(DateOnly? tarih, DateTimeOffset zaman)
+    {
+        if (tarih is { } t && (t < SinavTarihiEnErken || t > SinavTarihiEnGec))
+        {
+            throw new IsKuraliHatasi("Sınav tarihi geçersiz. 2000-2099 arasında bir tarih girin.");
+        }
+
+        SinavTarihi = tarih;
+        Guncellendi(zaman);
+    }
 
     // ---- Adım 1: dosyalar ----
 

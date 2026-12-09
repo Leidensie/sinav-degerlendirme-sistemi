@@ -7,6 +7,9 @@ namespace Sds.Application.Sinavlar;
 
 public record SinavOlusturIstegi(SinavTuru Tur, SinavFormati Format);
 
+/// <param name="SinavTarihi"><c>null</c> tarihi temizler.</param>
+public record SinavTarihiIstegi(DateOnly? SinavTarihi);
+
 /// <param name="TamamlananAdim">0–4; sihirbaz bir sonraki adımda açılır.</param>
 public record SinavDto(
     Guid Id,
@@ -15,7 +18,8 @@ public record SinavDto(
     SinavDurumu Durum,
     int TamamlananAdim,
     DateTimeOffset OlusturmaTarihi,
-    DateTimeOffset GuncellemeTarihi);
+    DateTimeOffset GuncellemeTarihi,
+    DateOnly? SinavTarihi);
 
 // ---- Adım 1 ----
 
@@ -91,5 +95,5 @@ public record OptikSatiriDto(int SatirNo, string OgrenciNo, string AdSoyad, stri
 public static class SinavEslemesi
 {
     public static SinavDto Dto(Sinav s) =>
-        new(s.Id, s.Tur, s.Format, s.Durum, s.TamamlananAdim, s.OlusturmaTarihi, s.GuncellemeTarihi);
+        new(s.Id, s.Tur, s.Format, s.Durum, s.TamamlananAdim, s.OlusturmaTarihi, s.GuncellemeTarihi, s.SinavTarihi);
 }

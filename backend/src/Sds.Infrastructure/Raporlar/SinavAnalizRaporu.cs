@@ -37,6 +37,7 @@ public class SinavAnalizRaporu : IRaporOlusturucu<SinavAnalizRaporVerisi>
         (string Ad, XLCellValue Deger)[] satirlar =
         [
             ("Akademik yıl / dönem", $"{g.AkademikYil} {(g.Donem == Donem.Guz ? "Güz" : "Bahar")}"),
+            ("Sınav tarihi", RaporYardimcisi.TarihYaz(g.SinavTarihi) ?? Yok),
             ("Sınav formatı", "Çoktan seçmeli"),
             ("Soru sayısı", g.SoruSayisi),
             ("Kitapçık sayısı", g.KitapcikSayisi),

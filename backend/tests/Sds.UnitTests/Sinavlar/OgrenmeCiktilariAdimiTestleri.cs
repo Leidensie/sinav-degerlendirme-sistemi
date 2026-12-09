@@ -149,6 +149,22 @@ public class OgrenmeCiktilariAdimiTestleri
     }
 
     [Fact]
+    public void Tamamlanan_sinavin_tarihi_duzenlenebilir_ve_sinav_tamamlanmis_kalir()
+    {
+        NotDuzenlemeyeKadar();
+        Esle();
+        _s.CiktilariKaydet([Cikti(Guid.NewGuid(), "A", 1)], Zaman);
+        _s.Tamamla(AnalizKurallari.Varsayilan, HarfNotuSemasi.Varsayilan, Zaman);
+
+        _s.SinavTarihiBelirle(new DateOnly(2026, 11, 14), Zaman.AddDays(1));
+
+        _s.SinavTarihi.Should().Be(new DateOnly(2026, 11, 14));
+        _s.Durum.Should().Be(SinavDurumu.Tamamlandi);
+        _s.TamamlananAdim.Should().Be(5);
+        _s.TamamlanmaTarihi.Should().Be(Zaman, "tarih bir hesap verisi değildir; sınav yeniden tamamlanmaz");
+    }
+
+    [Fact]
     public void Tamamlanan_sinav_kilitli_duzenlemeye_acilinca_verilerle_taslaga_doner()
     {
         NotDuzenlemeyeKadar();

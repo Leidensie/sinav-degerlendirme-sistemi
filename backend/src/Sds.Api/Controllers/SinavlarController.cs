@@ -34,6 +34,10 @@ public class SinavlarController(
     [HttpGet("{tur}")]
     public Task<SinavDto> Getir(Guid dersId, SinavTuru tur, CancellationToken ct) => sinavlar.GetirAsync(dersId, tur, ct);
 
+    [HttpPut("{tur}/tarih")]
+    public Task<SinavDto> TarihBelirle(Guid dersId, SinavTuru tur, SinavTarihiIstegi istek, CancellationToken ct) =>
+        sinavlar.TarihBelirleAsync(dersId, tur, istek, ct);
+
     [HttpDelete("{tur}")]
     public async Task<NoContentResult> Sil(Guid dersId, SinavTuru tur, CancellationToken ct)
     {

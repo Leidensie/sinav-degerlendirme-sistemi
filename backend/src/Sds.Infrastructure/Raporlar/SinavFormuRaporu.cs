@@ -140,7 +140,7 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
         satir++;
         Bolum(s, satir++, "SINAV BİLGİLERİ");
         var sinavBas = satir;
-        IkiliAlan(s, satir++, "Sınav Türü", tur, "Sınav Tarihi", string.Empty);
+        IkiliAlan(s, satir++, "Sınav Türü", tur, "Sınav Tarihi", RaporYardimcisi.TarihYaz(g.SinavTarihi) ?? string.Empty);
         IkiliAlan(s, satir++, "Sınav Formatı", g.Format == SinavFormati.AcikUclu ? "Açık Uçlu" : "Çoktan Seçmeli", "Maksimum Puan", g.MaksPuan);
         IkiliAlan(s, satir++, "Grup Sayısı", v.GrupSayisi, "Soru Sayısı", g.SoruSayisi);
         IkiliAlan(s, satir++, "Sınava Giren Öğrenci Sayısı", h.Giren, "Girmeyen Öğrenci Sayısı", h.Girmeyen);

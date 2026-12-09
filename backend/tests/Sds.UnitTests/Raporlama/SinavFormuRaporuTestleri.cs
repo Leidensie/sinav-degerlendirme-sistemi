@@ -25,7 +25,7 @@ public class SinavFormuRaporuTestleri
         new("007", "Yedi", 70, null),
     ];
 
-    private static SinavFormuVerisi Veri(int soruSayisi = 4)
+    private static SinavFormuVerisi Veri(int soruSayisi = 4, DateOnly? tarih = null)
     {
         var puanlar = Enumerable.Repeat(100m / soruSayisi, soruSayisi).ToList();
         var ogrenciler = soruSayisi == 4
@@ -33,7 +33,7 @@ public class SinavFormuRaporuTestleri
             : Ogrenciler.Select(o => o with { SoruPuanlari = o.SoruPuanlari is null ? null : puanlar.Select(_ => 1m).ToList() }).ToArray();
         var hesap = SinavFormuKurali.Hesapla(ogrenciler, puanlar, 100, puanlar.Select((_, i) => (decimal?)(i * 10 % 100)).ToList());
         return new SinavFormuVerisi(
-            new GenelBilgiDto("BIL301", "Veri Yapıları", "2026-2027", Donem.Guz, SinavTuru.Final, SinavFormati.AcikUclu, soruSayisi, 100, 1, null),
+            new GenelBilgiDto("BIL301", "Veri Yapıları", "2026-2027", Donem.Guz, SinavTuru.Final, SinavFormati.AcikUclu, soruSayisi, 100, 1, null, tarih),
             OgretimTuru.NormalVeIkinciOgretim,
             3,
             ["Dr. Öğr. Üyesi Deneme Hoca"],
@@ -61,6 +61,16 @@ public class SinavFormuRaporuTestleri
         dosya.DosyaAdi.Should().Be("BIL301_FINAL_TF-BM-SBA-01.xlsx");
         using var kitap = Ac(dosya.Icerik);
         kitap.Worksheets.Select(w => w.Name).Should().Equal("Analiz", "Liste", "İOK Kağıt");
+    }
+
+    [Fact]
+    public void Sinav_tarihi_girildiyse_yazilir_girilmediyse_bos_kalir()
+    {
+        using var tarihli = Ac(new SinavFormuRaporu().Olustur(Veri(tarih: new DateOnly(2026, 11, 4))).Icerik);
+        Bul(tarihli.Worksheet("Analiz"), "Sınav Tarihi").CellRight(5).GetString().Should().Be("04.11.2026");
+
+        using var tarihsiz = Ac(new SinavFormuRaporu().Olustur(Veri()).Icerik);
+        Bul(tarihsiz.Worksheet("Analiz"), "Sınav Tarihi").CellRight(5).GetString().Should().BeEmpty();
     }
 
     [Fact]
