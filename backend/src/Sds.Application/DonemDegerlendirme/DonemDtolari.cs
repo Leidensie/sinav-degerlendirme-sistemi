@@ -1,5 +1,5 @@
-using Sds.Application.PuanListesi;
 using Sds.Application.Puanlama;
+using Sds.Application.PuanListesi;
 using Sds.Domain;
 using Sds.Domain.Dersler;
 using Sds.Domain.Notlandirma;

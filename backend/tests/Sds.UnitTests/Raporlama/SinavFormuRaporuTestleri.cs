@@ -157,7 +157,8 @@ public class SinavFormuRaporuTestleri
         var hesap = SinavFormuKurali.Hesapla(ogrenciler, [25, 25, 25, 25], 100, [null, null, null, null]);
         var veri = Veri(
             kalemler: [new FormEkKalemi("Proje", EkNotTuru.AgirlikliNot, 30), new FormEkKalemi("Bonus", EkNotTuru.EkPuan, null)],
-            elleDuzeltilen: 1) with { Liste = ogrenciler, Hesap = hesap };
+            elleDuzeltilen: 1) with
+        { Liste = ogrenciler, Hesap = hesap };
 
         using var kitap = Ac(new SinavFormuRaporu().Olustur(veri).Icerik);
         var s = kitap.Worksheet("Liste");

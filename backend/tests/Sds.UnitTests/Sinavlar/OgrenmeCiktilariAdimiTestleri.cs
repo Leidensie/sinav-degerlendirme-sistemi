@@ -1,7 +1,7 @@
 using FluentAssertions;
-using Sds.Domain.Notlandirma;
 using Sds.Domain;
 using Sds.Domain.Dersler;
+using Sds.Domain.Notlandirma;
 using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Optik;
 using Sds.Domain.Sinavlar;

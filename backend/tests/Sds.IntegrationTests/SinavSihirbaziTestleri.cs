@@ -258,7 +258,11 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
         await YukleAsync("sinif-listesi", "sinif-listesi.xlsx");
         var kayit = await OkuAsync<CevapAnahtariDto>(await Istemci(_token).PutAsJsonAsync($"{_sinav}/cevap-anahtari", new
         {
-            maksPuan = 100, soruSayisi = 25, kitapcikSayisi = 1, dinamikPuan = true, cokluDogru = false,
+            maksPuan = 100,
+            soruSayisi = 25,
+            kitapcikSayisi = 1,
+            dinamikPuan = true,
+            cokluDogru = false,
             kitapciklar = new[] { new { kitapcik = "A", kaynakSatirNo = (int?)null, cevaplar = Enumerable.Repeat("", 25).ToArray(), puanlar = Array.Empty<decimal>() } },
         }));
         kayit.Kaydedildi.Should().BeTrue();

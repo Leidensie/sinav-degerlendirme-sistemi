@@ -1,8 +1,8 @@
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.Ortak;
-using Sds.Application.PuanListesi;
 using Sds.Application.Puanlama;
+using Sds.Application.PuanListesi;
 using Sds.Application.Raporlama;
 using Sds.Application.Sinavlar;
 using Sds.Domain;

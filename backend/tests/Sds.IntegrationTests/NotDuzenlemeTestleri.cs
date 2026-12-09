@@ -280,7 +280,11 @@ public class NotDuzenlemeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
         await DosyaYukleAsync("sinif-listesi", "sinif-listesi.xlsx");
         await PutAsync<CevapAnahtariDto>($"{_sinav}/cevap-anahtari", new
         {
-            maksPuan = 100, soruSayisi = Veri.SoruSayisi, kitapcikSayisi = 2, dinamikPuan = true, cokluDogru = false,
+            maksPuan = 100,
+            soruSayisi = Veri.SoruSayisi,
+            kitapcikSayisi = 2,
+            dinamikPuan = true,
+            cokluDogru = false,
             kitapciklar = new[]
             {
                 new { kitapcik = "A", kaynakSatirNo = (int?)Veri.AnahtarSatirNo(), cevaplar = Veri.AnahtarA.Select(c => c.ToString()).ToArray(), puanlar = Array.Empty<decimal>() },
