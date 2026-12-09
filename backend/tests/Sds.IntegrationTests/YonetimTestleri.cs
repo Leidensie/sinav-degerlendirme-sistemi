@@ -226,4 +226,16 @@ public class YonetimTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
         kayit.SinavTuruKodlari[SinavTuru.Butunleme].Should().Be("B");
         (await OkuAsync<OptikFormAyarlariDto>(await _admin.GetAsync("/api/yonetim/optik-form"))).Format.AdSoyad.Bitis.Should().Be(40);
     }
+
+    [Fact]
+    public async Task Yapay_zeka_durumu_yapilandirilmadi_doner_giris_ister()
+    {
+        await KullaniciEkleAsync("hoca@selcuk.edu.tr", "HocaSifre1");
+        var hoca = Istemci((await GirisAsync("hoca@selcuk.edu.tr", "HocaSifre1")).Token);
+
+        var durum = await OkuAsync<Sds.Application.YapayZeka.YapayZekaDurumu>(await hoca.GetAsync("/api/yapay-zeka/durum"));
+
+        durum.Should().Be(new Sds.Application.YapayZeka.YapayZekaDurumu(false, "Yapay zeka servisi henüz yapılandırılmadı."));
+        (await Istemci().GetAsync("/api/yapay-zeka/durum")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }

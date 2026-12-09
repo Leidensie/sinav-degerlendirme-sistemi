@@ -571,3 +571,25 @@ Aşama 10 – Yönetim paneli (kullanıcı işlemleri, notlandırma yönetmeliğ
 
 ### Sonraki adım
 Aşama 11 – Yapay zeka yer tutucusu, Docker ile tam paketleme, README, demo.
+
+## Aşama 11 – Yapay zeka yer tutucusu, Docker paketleme, README (`asama-11-paketleme`)
+
+### Kararlar
+- `docker compose up --build` tek komutla db + api + web açar; web (nginx) 80'de, `/api`'yi içerideki api:8080'e aktarır. API dışarı açılmaz
+  (yerel `dotnet run` 5080'i ile çakışmaz). Değerler `.env`'den; `POSTGRES_PASSWORD` ve `Jwt__Anahtar` yoksa compose açık bir hatayla durur.
+- API açılışta migration + varsayılan ayarlar + (boş veritabanında, `Tohumlama__DemoHesaplar` kapalı değilse) demo hesapları. Ayrı bir migration konteyneri yok.
+- API sağlık kontrolü port açıklığıyla (aspnet imajında curl yok; Program.cs migration'ı dinlemeye başlamadan önce yapar).
+- `demo-veri-hazirla.sh --docker`: aynı demo verisini Docker'daki sisteme kurar (silmeden önce yedek alır).
+- CI'a "Docker (imajlar + duman testi)" işi eklendi: imajları derler, sistemi açar, sağlık/SPA/giriş denetler.
+- Yapay zeka: durum ucu + "Yapay Zeka Yorumu" kartı ("Yakında"), `SinavYorumuUretAsync` arayüzü (GEREKSINIMLER §12).
+
+### Yapılanlar
+- `backend/Dockerfile` (sdk → aspnet, restore katmanı önbellekli, `USER app`, TZ İstanbul), `frontend/Dockerfile` (node 22 → nginx 1.27), `frontend/nginx.conf`
+  (SPA yönlendirmesi, `/assets` uzun önbellek, 8 MB yükleme), tam `docker-compose.yml`, `.dockerignore`'lar, `.env.example` (WEB_PORT, Tohumlama).
+- `README.md`: Docker ile hızlı başlangıç, demo hesapları, demo verisi, 10 dakikalık demo senaryosu, yerel geliştirme, testler, yapılandırma.
+- Testler: birim 630 → 632 (boş yapay zeka servisi: durum, yorum, öneri), entegrasyon 63 → 64 (durum ucu + giriş zorunluluğu). Docker'da elle: giriş, optik yükleme (nginx üzerinden),
+  üç Excel indirmesi, yapay zeka kartı, sayfa yenileme (SPA) headless tarayıcıyla, konsol hatasız; `demo-veri-hazirla.sh --docker` uçtan uca.
+
+### Bilinen eksikler / notlar
+- HTTPS yok (yerel demo). Gerçek sunucuda nginx'e sertifika ya da önüne bir ters vekil eklenmeli.
+- Yapay zeka servisi okul API'si gelince `IYapayZekaServisi`'nin gerçek uygulaması yazılıp DI kaydı değiştirilecek.

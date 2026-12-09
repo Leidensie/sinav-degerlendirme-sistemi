@@ -39,3 +39,26 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  docker:
+    name: Docker (imajlar + duman testi)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: .env (CI için geçici değerler)
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-sifre/; s/^Jwt__Anahtar=.*/Jwt__Anahtar=$(openssl rand -base64 48 | tr -d '\n/+=')/" .env
+      - run: docker compose build
+      - name: Tüm sistemi aç ve dene
+        run: |
+          docker compose up -d --wait
+          curl -fsS http://localhost/api/saglik
+          curl -fsS http://localhost/ | grep -q '<div id="root">'
+          curl -fsS http://localhost/yonetim/kullanicilar | grep -q '<div id="root">'
+          curl -fsS -X POST http://localhost/api/auth/giris -H 'Content-Type: application/json' \
+            -d '{"eposta":"hoca@selcuk.edu.tr","sifre":"hoca10003*"}' | grep -q token
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

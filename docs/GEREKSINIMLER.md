@@ -368,6 +368,10 @@ Sol menü: **Şifre Sıfırlama**, **Kullanıcı İşlemleri**, **Notlandırma Y
 - Ayar: `appsettings` → `YapayZeka:ApiUrl`, `YapayZeka:ApiKey` (boş).
 - Arayüz: analiz raporunda "Yapay Zeka Yorumu" kartı, servis yoksa "Yakında" rozeti.
 
+**Kararlar (Aşama 11):** `GET /api/yapay-zeka/durum` servis durumunu verir; kart iki analiz raporunda da (çoktan seçmeli ve açık uçlu) en altta,
+yazdırmada gizli. `SinavYorumuUretAsync(SinavYorumuIstegi)` arayüzde hazır (istek öğrenci kişisel verisi içermez: ders, tür, giren sayısı, ortalama,
+başarı oranı, çıktı başarıları); boş uygulama "Yapay zeka servisi henüz yapılandırılmadı." döner. Yorum üretme düğmesi servis gelince eklenecek.
+
 ## 13. Görsel tasarım
 
 - Mevcut sistemle aynı dil: açık gri arka plan, beyaz kartlar, **sarı vurgu rengi** (Selçuk sarısı, butonlar ve aktif adım), yeşil = tamamlandı, kırmızı = hata/FF.

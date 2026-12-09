@@ -17,6 +17,7 @@ import { sayiYaz } from './analizYardimcilari'
 import { PuanDagilimiGrafigi, SeviyeLejanti, SoruHalkasi } from './Grafikler'
 import { CiktiBasarilari, HarfDagilimiKarti, OgrenciIncelemesi, SikDagilimiTablosu } from './RaporBolumleri'
 import type { SinavAnalizi } from './types'
+import { YapayZekaKarti } from '@/features/yapay-zeka/YapayZekaKarti'
 
 /** /dersler/:dersId/:sinavTuru/analiz — Sınav Başarı Analiz Raporu (GEREKSINIMLER §9.1) ya da Açık Uçlu Sınav Analizi (§9.2). */
 export function SinavAnalizSayfasi() {
@@ -148,6 +149,7 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
 
       <SikDagilimiTablosu a={a} />
       <OgrenciIncelemesi a={a} />
+      <YapayZekaKarti />
     </div>
   )
 }
