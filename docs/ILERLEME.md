@@ -14,7 +14,7 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | Ara iş: gerçek veri uyarlaması | ✅ Tamamlandı (PR #8) |
 | 7. Açık uçlu sihirbaz + analiz | ✅ Tamamlandı (PR #9) |
 | 8. Dönem değerlendirme | ✅ Tamamlandı (PR #10) |
-| 9. Excel raporları | 🔄 Branch: `asama-9-excel-raporlari` |
+| 9. Excel raporları | ✅ Tamamlandı (PR #11) |
 | 10–11 | — |
 
 ---
@@ -505,7 +505,7 @@ Aşama 9 – Excel raporları: TF-BM-SBA-01 (Analiz / Liste / İOK Kağıt) ve d
 
 ## Aşama 9 – Excel raporları (`asama-9-excel-raporlari`)
 
-🔄 Branch açıldı (güncel main'den).
+✅ PR #11 ile main'e merge edildi (CI yeşil).
 
 ### Kararlar (GEREKSINIMLER §9.1, §9.3, §9.4'e işlendi)
 - `gercek-veri/` altında TF-BM-SBA-01 şablonu yok; form §9.3'teki tarife göre üretildi (şablon gelince yalnız `SinavFormuRaporu` değişir).

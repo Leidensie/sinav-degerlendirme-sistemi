@@ -7,7 +7,7 @@
 |---|---|
 | 7. Açık uçlu | ✅ PR #9 ile merge edildi |
 | 8. Dönem değerlendirme | ✅ PR #10 ile merge edildi |
-| 9. Excel raporları | 🔄 |
+| 9. Excel raporları | ✅ PR #11 ile merge edildi |
 
 ## Kararlarım
 
