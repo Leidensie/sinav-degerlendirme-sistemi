@@ -574,6 +574,8 @@ Aşama 11 – Yapay zeka yer tutucusu, Docker ile tam paketleme, README, demo.
 
 ## Aşama 11 – Yapay zeka yer tutucusu, Docker paketleme, README (`asama-11-paketleme`)
 
+✅ PR #13 ile main'e merge edildi (CI yeşil, Docker duman testi dahil).
+
 ### Kararlar
 - `docker compose up --build` tek komutla db + api + web açar; web (nginx) 80'de, `/api`'yi içerideki api:8080'e aktarır. API dışarı açılmaz
   (yerel `dotnet run` 5080'i ile çakışmaz). Değerler `.env`'den; `POSTGRES_PASSWORD` ve `Jwt__Anahtar` yoksa compose açık bir hatayla durur.
@@ -593,3 +595,6 @@ Aşama 11 – Yapay zeka yer tutucusu, Docker ile tam paketleme, README, demo.
 ### Bilinen eksikler / notlar
 - HTTPS yok (yerel demo). Gerçek sunucuda nginx'e sertifika ya da önüne bir ters vekil eklenmeli.
 - Yapay zeka servisi okul API'si gelince `IYapayZekaServisi`'nin gerçek uygulaması yazılıp DI kaydı değiştirilecek.
+
+### Sonraki adım
+Planlanan 12 aşamanın tamamı bitti. Kalanlar `docs/ozet.md` › Bilinen eksikler'de: gerçek TF-BM-SBA-01 şablonu, yapay zeka servisi, HTTPS, elle test listesindeki gözle kontroller.
