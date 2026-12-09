@@ -537,6 +537,8 @@ Aşama 10 – Yönetim paneli (kullanıcı işlemleri, notlandırma yönetmeliğ
 
 ## Aşama 10 – Yönetim paneli (`asama-10-yonetim-paneli`)
 
+✅ PR #12 ile main'e merge edildi (CI yeşil).
+
 ### Kararlar (GEREKSINIMLER §11'e işlendi)
 - **Geçme eşiğinin tek kaynağı notlandırma yönetmeliği.** `SistemAyarlari.AnalizKurallariAsync` geçme eşiğini yönetmelikten, çıktı eşiğini
   `AnalizKurallari` ayarından okur; yönetmelik kaydedilirken `AnalizKurallari` da aynı eşikle yazılır. Veri taşıma/migration gerekmedi;
