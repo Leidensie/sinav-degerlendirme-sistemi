@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Geliştirme veritabanını (önce ../sds-yedekler/ altına yedekleyip) SİLİP demo verisiyle yeniden kurar (yalnızca API üzerinden, sihirbazın yaptığı çağrılarla):
 #   hoca@selcuk.edu.tr → 2026-2027 Güz
-#     BIL301 Veri Yapıları ve Algoritmalar: Vize tamamlanmış (A/B kitapçık, eşleştirme, Proje %30, 2 öğrenme çıktısı, analiz)
-#                                           Final açık uçlu tamamlanmış (boş puanlı liste + soru bazlı puan dosyası, 10 soru, aynı 2 çıktı)
+#     BIL301 Veri Yapıları ve Algoritmalar: Vize tamamlanmış (16.11.2026, A/B kitapçık, eşleştirme, Proje %30, 2 öğrenme çıktısı, analiz)
+#                                           Final açık uçlu tamamlanmış (11.01.2027, boş puanlı liste + soru bazlı puan dosyası, 10 soru, aynı 2 çıktı)
 #     MAT102 Ayrık Matematik: boş (canlı sınav girişi için)
 # Örnek dosyalar: tools/ornek-veri/cikti/  (her çalıştırmada yeniden üretilir)
 #
@@ -86,6 +86,7 @@ S="/dersler/$BIL/sinavlar/Vize"
 
 echo "→ BIL301 Vize: 1. adım (dosyalar)..."
 istek POST "/dersler/$BIL/sinavlar" '{"tur":"Vize","format":"CoktanSecmeli"}' >/dev/null
+istek PUT "$S/tarih" '{"sinavTarihi":"2026-11-16"}' >/dev/null
 yukle "$S/dosyalar/optik" "$VERI/optik.txt" >/dev/null
 yukle "$S/dosyalar/sinif-listesi" "$VERI/sinif-listesi.xlsx" >/dev/null
 
@@ -126,6 +127,7 @@ istek GET "$S/analiz" | jq -r '"→ Analiz: giren \(.ozet.giren)/\(.ozet.toplam)
 echo "→ BIL301 Final (açık uçlu): liste, 10 soru × 10 puan, soru bazlı puanlar, aynı 2 çıktı..."
 F="/dersler/$BIL/sinavlar/Final"
 istek POST "/dersler/$BIL/sinavlar" '{"tur":"Final","format":"AcikUclu"}' >/dev/null
+istek PUT "$F/tarih" '{"sinavTarihi":"2027-01-11"}' >/dev/null
 yukle "$F/dosyalar/sinif-listesi" "$VERI/sinif-listesi.xlsx" >/dev/null
 istek PUT "$F/acik-uclu/soru-yapisi" '{"soruSayisi":10,"maksPuan":100,"dinamikPuan":true}' >/dev/null
 yukle "$F/acik-uclu/puanlar/yukle" "$VERI/acik-uclu-puanlar.xlsx" \

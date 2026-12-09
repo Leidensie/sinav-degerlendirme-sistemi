@@ -31,7 +31,9 @@ export function SinavTarihiAlani({ dersId, tur, sinavTarihi }: Props) {
     <Card className="space-y-2">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm font-medium">
-          Sınav Tarihi <span className="font-normal text-gray-500">(isteğe bağlı)</span>
+          <span>
+            Sınav Tarihi <span className="font-normal text-gray-500">(isteğe bağlı)</span>
+          </span>
           <input
             type="date"
             min={SINAV_TARIHI_EN_ERKEN}
