@@ -9,7 +9,7 @@ Ayrıntılı ilerleme: `docs/ILERLEME.md` › Son düzenlemeler.
    tarayıcıda (`localStorage`, `sds.bilgi.<anahtar>`) saklanıyor, ilk açılışta açık geliyor. Sihirbazda her adımın ve iki sınav türünün kendi metni ve
    kendi durumu var. Yazdırırken kutu ve düğme görünmüyor.
    - **Metinlerin tek dosyası: `frontend/src/lib/bilgiMetinleri.ts`.** Düzeltmek için yalnız bu dosyayı değiştirmeniz yeterli.
-   - `bilgiMetinleri.test.ts` yazım kurallarını denetler: 2-4 cümle; ünlem, emoji, madde işareti, kalın yazı, uzun tire (— ve –) yok; "harika, kolayca,
+   - `bilgiMetinleri.test.ts` yazım kurallarını denetler: 2-4 cümle; ünlem, noktalı virgül, emoji, madde işareti, kalın yazı, uzun tire (— ve –) yok; "harika, kolayca,
      sizin için, güçlü, akıllı, sorunsuz, tek tıkla" vb. yok. Metni düzeltirken kural bozulursa `npm test` uyarır.
    - Bileşenler: `components/bilgi/BilgiKutusu.tsx` (düğme, kutu, başlık), `components/bilgi/useBilgiKutusu.ts`, `lib/bilgiDurumu.ts`.
 2. **Derse özgü örnekler kaldırıldı** (aşağıdaki liste).
@@ -17,11 +17,13 @@ Ayrıntılı ilerleme: `docs/ILERLEME.md` › Son düzenlemeler.
    sınavda da düzenlenebiliyor**: salt okunur bölümün dışında, sınav düzenlemeye açılmadan değişiyor. Alan bırakılınca (ya da Enter ile) kaydediliyor,
    "Temizle" tarihi siliyor. 2000-2099 dışı reddediliyor (yalnız yazım hatası için).
    - Görünür olduğu yerler: **TF-BM-SBA-01** Analiz sayfasındaki "Sınav Tarihi" hücresi (önceden hep boştu), **analiz raporu** ekranında başlık satırı
-     ve Genel Bilgiler, **analiz Excel'i** Özet sayfasında "Sınav tarihi" satırı (iki format), **dönem Excel'i** Kurs Özeti › Sınavlar
+     ve Genel Bilgiler, **analiz Excel'i** Özet sayfasında "Sınav tarihi" satırı (iki format), **Dönem Değerlendirme** ekranındaki sınav istatistikleri, **dönem Excel'i** Kurs Özeti › Sınavlar
      ("Vize (16.11.2026), Final (11.01.2027)") ve Sınav İstatistikleri'nin son sütunu "Sınav Tarihi". Girilmemişse formda boş, diğerlerinde "-".
    - Backend: `Sinav.SinavTarihi` (`date`), migration `SinavTarihi`, `PUT api/dersler/{id}/sinavlar/{tur}/tarih` (`{ "sinavTarihi": "2026-11-14" }` ya da `null`).
    - Demo verisinde BIL301 Vize 16.11.2026, Final 11.01.2027.
-4. Ek düzeltme istenmedi (sizden gelecek).
+4. **Sizin düzeltmeleriniz (ikinci tur)**: 11 bilgi metni verdiğiniz metinlerle aynen değişti; kalan metinlerdeki noktalı virgüller virgül ya da
+   noktayla değişti (test artık noktalı virgülü de denetliyor); Dönem Değerlendirme ekranındaki sınav istatistiklerinde sınav tarihi görünüyor
+   ("Vize · 16.11.2026 (Çoktan Seçmeli)").
 
 Testler: birim 632 → 643, entegrasyon 64 → 66, Vitest 79 → 148 (çoğu bilgi metni kuralları, her metin için ayrı). Build ve lint temiz.
 Arayüz headless tarayıcıyla (masaüstü + mobil) denendi: 21 sayfanın hepsinde doğru metin, kapatılan kutu yenilemeden sonra kapalı, tamamlanmış Vize'de
@@ -33,7 +35,7 @@ Parantez içindeki ad, `bilgiMetinleri.ts`'deki anahtardır.
 
 1. **Giriş** (`giris`)
 
-   Bu sayfadan kurumsal e-posta adresiniz ve şifrenizle sisteme giriş yaparsınız. Öğretim üyeleri ders panosuna, yöneticiler yönetim paneline yönlendirilir. Şifrenizi hatırlamıyorsanız "Şifremi unuttum" bağlantısıyla talep oluşturun; şifreniz yönetici onayından sonra sıfırlanır.
+   Kurumsal e-posta adresiniz ve şifrenizle giriş yapın. Öğretim üyeleri ders panosuna, yöneticiler yönetim paneline yönlendirilir. Şifrenizi hatırlamıyorsanız "Şifremi unuttum" bağlantısıyla talep oluşturun, şifreniz yönetici onayından sonra sıfırlanır.
 
 2. **Şifre Değiştirme** (`sifreDegistir`)
 
@@ -41,15 +43,15 @@ Parantez içindeki ad, `bilgiMetinleri.ts`'deki anahtardır.
 
 3. **Ders Panosu (Derslerim)** (`dersPanosu`)
 
-   Bu sayfada seçili akademik yılda eğitmeni olduğunuz dersler listelenir. Sınav girmek ya da raporlara ulaşmak için ilgili dersin kartını açın; yeni bir ders tanımlamak için "Yeni Ders Ekle" düğmesini kullanın. Geçmiş yılların derslerini görmek için Akademik Yıl seçimini değiştirin.
+   Seçili akademik yılda eğitmeni olduğunuz dersler burada listelenir. Sınav girişi ve raporlar için dersin kartını açın, yeni ders tanımlamak için "Yeni Ders Ekle" düğmesini kullanın. Geçmiş yılların derslerine Akademik Yıl seçiminden ulaşabilirsiniz.
 
 4. **Ders Sayfası** (`dersSayfasi`)
 
-   Bu sayfada dersin Vize, Final, Bütünleme ve Dönem Değerlendirme kartları yer alır. Yeni sınav girişi, girilmiş bir sınavı düzenleme ya da analiz için ilgili kartın menüsünü kullanın. Dönem değerlendirmesi, vize ile final ya da vize ile bütünleme sınavları tamamlanmadan açılmaz.
+   Dersin Vize, Final, Bütünleme ve Dönem Değerlendirme kartları burada yer alır. Sınav girişi, düzenleme ve analiz işlemleri kartların menüsünden yapılır. Dönem değerlendirmesi, vize ile final ya da vize ile bütünleme tamamlanmadan açılmaz.
 
 5. **Çoktan Seçmeli · 1. Dosya Yükleme** (`coktanSecmeliDosyaYukleme`)
 
-   Optik okuyucudan alınan .txt dosyasını ve OBİS sisteminden indirdiğiniz sınıf listesini yükleyin; iki şubeli derslerde iki liste yükleyebilirsiniz. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir. Dosyada okunamayan satırlar satır numarasıyla listelenir; bu kayıtları eşleştirme adımında kontrol edin.
+   Optik okuyucudan alınan .txt dosyasını ve OBİS sisteminden indirdiğiniz sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir. Dosyada okunamayan satırlar satır numarasıyla listelenir, bu kayıtları eşleştirme adımında kontrol edin.
 
 6. **Çoktan Seçmeli · 2. Cevap Anahtarı** (`coktanSecmeliCevapAnahtari`)
 
@@ -57,11 +59,11 @@ Parantez içindeki ad, `bilgiMetinleri.ts`'deki anahtardır.
 
 7. **Çoktan Seçmeli · 3. Veri Eşleştirme** (`coktanSecmeliEslestirme`)
 
-   Bu adımda optik kayıtları, sınıf listesindeki öğrencilerle öğrenci numarasına göre eşleştirilir. Numarası tutmayan kayıtlar için sistemin önerdiği eşleştirmeleri kontrol edip onaylayın ya da iki listeden seçerek elle eşleştirin. Sınıf listesinde olup optik dosyasında bulunmayan öğrenciler sınava girmemiş sayılır.
+   Optik kayıtlar sınıf listesindeki öğrencilerle öğrenci numarasına göre eşleştirilir. Numarası tutmayan kayıtlar için önerileri kontrol edip onaylayın ya da iki listeden seçerek elle eşleştirin. Sınıf listesinde olup optik dosyasında bulunmayan öğrenciler sınava girmemiş sayılır.
 
 8. **Çoktan Seçmeli · 4. Not Düzenleme** (`coktanSecmeliNotDuzenleme`)
 
-   Bu tabloda cevap anahtarına göre hesaplanan ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi ağırlıklı notları ya da ek puanları kalem olarak ekleyebilir, değerlerini tablodan veya Excel dosyasından girebilirsiniz. Elle yaptığınız her puan değişikliği açıklamasıyla birlikte kayıt altına alınır.
+   Tabloda ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.
 
 9. **Çoktan Seçmeli · 5. Öğrenme Çıktıları** (`coktanSecmeliOgrenmeCiktilari`)
 
@@ -69,19 +71,19 @@ Parantez içindeki ad, `bilgiMetinleri.ts`'deki anahtardır.
 
 10. **Açık Uçlu · 1. Sınıf Listesi** (`acikUcluSinifListesi`)
 
-   OBİS sisteminden aldığınız sınıf listesini yükleyin; iki şubeli derslerde iki liste yükleyebilirsiniz. Listede SINAVNOTU ya da S1, S2 gibi soru puanı sütunları doluysa puanlar sonraki adımlarda dosyadan alınır. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir.
+   OBİS sisteminden aldığınız sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Listede SINAVNOTU ya da S1, S2 gibi soru puanı sütunları doluysa puanlar sonraki adımlarda dosyadan alınır. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir.
 
 11. **Açık Uçlu · 2. Soru Sayısı** (`acikUcluSoruSayisi`)
 
-   Sınavdaki soru sayısını ve maksimum puanı girin. Soru puanları varsayılan olarak eşit dağıtılır; isterseniz her sorunun tam puanını ayrı ayrı belirleyebilirsiniz. Elle girilen soru puanlarının toplamı maksimum puana eşit olmalıdır.
+   Sınavdaki soru sayısını ve maksimum puanı girin. Soru puanları varsayılan olarak eşit dağıtılır, isterseniz her sorunun tam puanını ayrı ayrı belirleyebilirsiniz. Elle girilen soru puanlarının toplamı maksimum puana eşit olmalıdır.
 
 12. **Açık Uçlu · 3. Not Yükleme** (`acikUcluNotYukleme`)
 
-   Öğrenci puanlarını bu adımda girin. Doldurduğunuz şablonu ya da ayrı bir puan dosyasını yükleyebilir, puanları tabloya tek tek de yazabilirsiniz. Öğrenme çıktısı analizi için soru bazlı puan gerekir; yalnızca toplam puan girilirse çıktı başarısı hesaplanmaz.
+   Öğrenci puanlarını bu adımda girin. Doldurduğunuz şablonu ya da ayrı bir puan dosyasını yükleyebilir, puanları tabloya tek tek de yazabilirsiniz. Öğrenme çıktısı analizi için soru bazlı puan gerekir. Yalnızca toplam puan girilirse çıktı başarısı hesaplanmaz.
 
 13. **Açık Uçlu · 4. Not Düzenleme** (`acikUcluNotDuzenleme`)
 
-   Bu tabloda önceki adımda girilen ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi ağırlıklı notları ya da ek puanları kalem olarak ekleyebilir, değerlerini tablodan veya Excel dosyasından girebilirsiniz. Elle yaptığınız her puan değişikliği açıklamasıyla birlikte kayıt altına alınır.
+   Tabloda önceki adımda girilen puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.
 
 14. **Açık Uçlu · 5. Öğrenme Çıktıları** (`acikUcluOgrenmeCiktilari`)
 
@@ -89,15 +91,15 @@ Parantez içindeki ad, `bilgiMetinleri.ts`'deki anahtardır.
 
 15. **Sınav Başarı Analiz Raporu (çoktan seçmeli)** (`sinavAnalizi`)
 
-   Bu rapor, tamamlanan sınavın puan dağılımını, soru ve şık bazlı başarısını ve öğrenme çıktısı sonuçlarını gösterir. Öğrenci Performans İncelemesi bölümünden bir öğrencinin cevaplarını tek tek görebilirsiniz. Resmi form (TF-BM-SBA-01) ve sade analiz Excel dosyası sağ üstteki düğmelerle indirilir.
+   Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Bir öğrencinin cevaplarını Öğrenci Performans İncelemesi bölümünden tek tek inceleyebilirsiniz. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.
 
 16. **Açık Uçlu Sınav Analizi** (`acikUcluAnaliz`)
 
-   Bu rapor, açık uçlu sınavın puan ve harf notu dağılımını, soru bazlı başarısını ve öğrenme çıktısı sonuçlarını gösterir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve sade analiz Excel dosyası sağ üstteki düğmelerle indirilir.
+   Açık uçlu sınavın puan ve harf notu dağılımı, soru bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.
 
 17. **Dönem Değerlendirme** (`donemDegerlendirme`)
 
-   Bu sayfa, tamamlanmış sınavlardan ağırlıklı ortalamayı, harf notlarını ve Geçti, Şartlı, Kaldı durumlarını hesaplar. Şartlı durumdaki öğrencilerin sonucunun belirlenmesi için "GANO Yükle" düğmesiyle GANO dosyasını yükleyin. Yönetmelik sonradan değişirse rapor açıldığı andaki kurallarla kalır; güncel kuralları uygulamak için yeniden hesaplama yapmanız gerekir.
+   Ağırlıklı ortalama, harf notu ve Geçti, Şartlı, Kaldı durumları tamamlanmış sınavlardan hesaplanır. Şartlı öğrencilerin sonucu için GANO bilgilerini tabloya girin ya da "GANO Yükle" ile dosyadan yükleyin. Yönetmelik sonradan değişirse sonuçlar değişmez, güncel kurallar için yeniden hesaplama yapın.
 
 18. **Yönetim · Şifre Sıfırlama Talepleri** (`yonetimSifreTalepleri`)
 
@@ -105,7 +107,7 @@ Parantez içindeki ad, `bilgiMetinleri.ts`'deki anahtardır.
 
 19. **Yönetim · Kullanıcı İşlemleri** (`yonetimKullanicilar`)
 
-   Bu sayfada öğretim üyesi ekleyebilir, yönetici yetkisi verip alabilir ve derslere eğitmen atayabilirsiniz. Yeni kullanıcının ilk şifresi sayfadaki kurala göre oluşturulur ve ilk girişte değiştirilmesi zorunludur. Kullanıcılar silinmez, pasifleştirilir; böylece dersleri ve kayıtları korunur.
+   Öğretim üyesi ekleme, yönetici yetkisi verme ve derslere eğitmen atama işlemleri buradan yapılır. Yeni kullanıcının ilk şifresi sayfadaki kurala göre oluşturulur ve ilk girişte değiştirilmesi zorunludur. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.
 
 20. **Yönetim · Notlandırma Yönetmeliği** (`yonetimNotlandirma`)
 
@@ -113,7 +115,7 @@ Parantez içindeki ad, `bilgiMetinleri.ts`'deki anahtardır.
 
 21. **Yönetim · Optik Form Ayarları** (`yonetimOptikForm`)
 
-   Optik okuyucu dosyasındaki alanların satırdaki yerlerini bu sayfadan tanımlarsınız. Konumlar 0'dan başlar ve bitiş konumu alana dahildir. Kaydetmeden önce önizlemede alanların doğru okunduğunu kontrol edin; değişiklik daha önce yüklenmiş sınavları etkilemez.
+   Optik okuyucu dosyasındaki alanların satırdaki yerleri buradan tanımlanır. Konumlar 0'dan başlar ve bitiş konumu alana dahildir. Kaydetmeden önce önizlemede alanların doğru okunduğunu kontrol edin, değişiklik daha önce yüklenmiş sınavları etkilemez.
 
 ## Kaldırılan / değiştirilen örnek metinler
 
@@ -149,7 +151,7 @@ Hesaplar: `hoca@selcuk.edu.tr` / `hoca10003*`, `admin@selcuk.edu.tr` / `admin100
 9. BIL301 › Vize sihirbazı 1. adım: Sınav Tarihi 16.11.2026, alan tamamlanmış sınavda da değiştirilebilir. Değiştirin, alandan çıkın: "Kaydedildi".
    Sınav "Tamamlandı" kalmalı.
 10. Vize analizi: başlık satırında ve Genel Bilgiler'de yeni tarih. Excel İndir › Özet: "Sınav tarihi". Resmi Form › Analiz › "Sınav Tarihi" hücresi.
-11. Dönem Değerlendirme › Excel İndir: Kurs Özeti › Sınavlar ve Sınav İstatistikleri › Sınav Tarihi sütunu.
+11. Dönem Değerlendirme ekranı › sınav istatistikleri: "Vize · 16.11.2026". Excel İndir: Kurs Özeti › Sınavlar ve Sınav İstatistikleri › Sınav Tarihi sütunu.
 12. Tarihi "Temizle" ile silin: formda hücre boş, Excel'lerde "-".
 13. MAT102'de yeni bir sınav açın: 1. adımda tarih boş; girip sınavı sürdürün.
 
@@ -159,5 +161,4 @@ Hesaplar: `hoca@selcuk.edu.tr` / `hoca10003*`, `admin@selcuk.edu.tr` / `admin100
 ## Bilinen eksikler
 
 - Headless tarayıcı İngilizce dilde olduğu için tarih kutusunu ay/gün/yıl gösterdi; Türkçe tarayıcıda biçim gün.ay.yıl'dır (tarayıcının kendi denetimi).
-- Dönem Değerlendirme ekranında sınav tarihi gösterilmiyor (yalnız dönem Excel'inde istenmişti). İsterseniz eklenebilir.
 - Önceki listedeki eksikler sürüyor: gerçek TF-BM-SBA-01 şablonu, yapay zeka servisi, HTTPS.

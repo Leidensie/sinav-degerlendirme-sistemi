@@ -624,8 +624,10 @@ Branch push edildi, merge edilmedi (kullanıcı baştan elle test edecek). Özet
   dönem Excel'inde tarih), Vitest 79 → 148 (bilgi metni kuralları, kutu durumu, adım anahtarları, tarih biçimi).
   Headless tarayıcı: 21 sayfa, durum kalıcılığı, tamamlanmış sınavda tarih kaydı, mobil, konsol hatasız.
 
-### Bilinen eksikler / notlar
-- Dönem Değerlendirme ekranında sınav tarihi gösterilmiyor (yalnız dönem Excel'inde istendi).
+### İkinci tur (kullanıcı düzeltmeleri)
+- 11 bilgi metni kullanıcının verdiği metinlerle aynen değişti; kalan metinlerde noktalı virgül yok (test de denetliyor).
+- Dönem Değerlendirme ekranında sınav istatistiklerinde sınav tarihi ("Vize · 16.11.2026").
+- Testler değişmedi (birim 643, entegrasyon 66, Vitest 148); Docker yeniden derlendi, demo verisi yeniden kurulmadı.
 
 ### Sonraki adım
 Kullanıcının elle testinde bulacağı düzeltmeler aynı branch'te; sonra PR ve merge (onayla).
