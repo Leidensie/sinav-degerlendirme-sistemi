@@ -10,6 +10,7 @@ import { SayfaYukleniyor } from '@/components/ui/Spinner'
 import { Uyari } from '@/components/ui/Uyari'
 import { donemAdi, sihirbazYolu, sinavTuruAdi } from '@/features/dersler/etiketler'
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
+import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
 import { acikUcluAnalizExcelIndir, resmiFormIndir, useAcikUcluAnalizi } from './api'
 import { sayiYaz } from './analizYardimcilari'
@@ -69,6 +70,7 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
           </div>
           <p className="mt-1 text-sm text-gray-500">
             {a.genel.dersKodu} – {a.genel.dersAdi} · {sinavTuruAdi[a.genel.sinavTuru]} · {a.genel.akademikYil} {donemAdi[a.genel.donem]}
+            {sinavTarihiYaz(a.genel.sinavTarihi) && ` · Sınav tarihi: ${sinavTarihiYaz(a.genel.sinavTarihi)}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">

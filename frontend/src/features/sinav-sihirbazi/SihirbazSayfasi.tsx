@@ -27,6 +27,7 @@ import { ApiHatasi } from '@/lib/api'
 import { ACIK_UCLU_ADIMLARI, COKTAN_SECMELI_ADIMLARI, gecerliAdim, HAZIR_ADIM_SAYISI, sihirbazBilgiAnahtari } from './adimlar'
 import { useSinav } from './api'
 import { SinavSilModali } from './SinavSilModali'
+import { SinavTarihiAlani } from './SinavTarihiAlani'
 
 /** /dersler/:dersId/:sinavTuru/sihirbaz?adim=N — sihirbazın durumu sunucudaki taslaktadır, sayfa yenilense de kalınan yerden açılır. */
 export function SihirbazSayfasi() {
@@ -143,6 +144,8 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
               sec={git}
             />
           </Card>
+          {/* Sınav tarihi hesaplara girmez; tamamlanmış sınavda da düzenlenebilsin diye salt okunur alanın dışında. */}
+          {adim === 1 && <SinavTarihiAlani dersId={ders.id} tur={tur} sinavTarihi={s.sinavTarihi} />}
           {/* Tamamlanmış sınavda adımlar salt okunur: fieldset tüm düğme ve alanları devre dışı bırakır. */}
           <fieldset disabled={tamamlandi} className="min-w-0 space-y-6">
             {adim === 1 && (acikUclu ? <SinifListesiAdimi s={ref} ileri={() => git(2)} /> : <DosyaYuklemeAdimi s={ref} ileri={() => git(2)} />)}

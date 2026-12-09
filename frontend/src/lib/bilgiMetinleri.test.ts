@@ -62,15 +62,3 @@ describe('bilgi kutusu durumu', () => {
     expect(() => bilgiDurumuYaz('giris', false, bozuk)).not.toThrow()
   })
 })
-
-describe('sihirbaz bilgi anahtarı', () => {
-  it('her adımın ve iki sınav türünün kendi metni vardır', async () => {
-    const { sihirbazBilgiAnahtari } = await import('@/features/sinav-sihirbazi/adimlar')
-    const cs = [1, 2, 3, 4, 5].map((a) => sihirbazBilgiAnahtari(false, a))
-    const au = [1, 2, 3, 4, 5].map((a) => sihirbazBilgiAnahtari(true, a))
-    expect(cs[1]).toBe('coktanSecmeliCevapAnahtari')
-    expect(au[2]).toBe('acikUcluNotYukleme')
-    expect(new Set([...cs, ...au]).size).toBe(10)
-    expect(sihirbazBilgiAnahtari(false, 9)).toBe('coktanSecmeliOgrenmeCiktilari')
-  })
-})

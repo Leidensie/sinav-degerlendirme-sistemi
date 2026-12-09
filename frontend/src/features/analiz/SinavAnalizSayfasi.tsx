@@ -13,6 +13,7 @@ import { donemAdi, sihirbazYolu, sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru 
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
 import { useSinav } from '@/features/sinav-sihirbazi/api'
+import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
 import { AcikUcluAnalizIcerigi } from './AcikUcluAnaliz'
 import { analizExcelIndir, resmiFormIndir, useSinavAnalizi } from './api'
 import { sayiYaz } from './analizYardimcilari'
@@ -88,6 +89,7 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           </div>
           <p className="mt-1 text-sm text-gray-500">
             {a.genel.dersKodu} – {a.genel.dersAdi} · {sinavTuruAdi[a.genel.sinavTuru]} · {a.genel.akademikYil} {donemAdi[a.genel.donem]}
+            {sinavTarihiYaz(a.genel.sinavTarihi) && ` · Sınav tarihi: ${sinavTarihiYaz(a.genel.sinavTarihi)}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
@@ -188,6 +190,7 @@ function GenelBilgiler({ a }: { a: SinavAnalizi }) {
     ['Ders kodu', g.dersKodu],
     ['Sınav türü', sinavTuruAdi[g.sinavTuru]],
     ['Sınav formatı', sinavFormatiAdi[g.format]],
+    ['Sınav tarihi', sinavTarihiYaz(g.sinavTarihi) ?? '-'],
     ['Soru sayısı', String(g.soruSayisi)],
     ['Maks. puan', sayiYaz(g.maksPuan)],
     ['Kitapçık sayısı', String(g.kitapcikSayisi)],
