@@ -52,8 +52,6 @@ const SEVIYE: Record<BasariSeviyesi, { renk: string; ad: string }> = {
   yuksek: { renk: '#16a34a', ad: 'Yüksek' },
 }
 
-export const SEVIYE_ACIKLAMASI = 'Kırmızı < %50 ≤ Sarı < %70 ≤ Yeşil'
-
 /**
  * Soru bazlı başarı halkası (GEREKSINIMLER §9.1). Renk durum bildirir ama tek başına bırakılmaz: oran halkanın ortasında yazar,
  * seviye adı ekran okuyucu ve ipucunda verilir.

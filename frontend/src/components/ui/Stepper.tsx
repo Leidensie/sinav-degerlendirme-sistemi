@@ -5,20 +5,18 @@ type StepperProps = {
   tamamlanan: number
   /** Tıklanabilecek son adım (tamamlanmamış adımın sonrasına geçilmez). */
   izinli: number
-  /** Henüz hazır olmayan adımlar bu numaradan sonra "Yakında" görünür. */
-  hazir?: number
   sec: (adim: number) => void
 }
 
 /** Sihirbazın üstündeki adım göstergesi (GEREKSINIMLER §7): tamamlanan yeşil, aktif sarı. */
-export function Stepper({ adimlar, aktif, tamamlanan, izinli, hazir = adimlar.length, sec }: StepperProps) {
+export function Stepper({ adimlar, aktif, tamamlanan, izinli, sec }: StepperProps) {
   return (
     <nav aria-label="Sihirbaz adımları">
       <ol className="flex flex-wrap items-center gap-y-3">
         {adimlar.map((ad, i) => {
           const no = i + 1
           const durum = no === aktif ? 'aktif' : no <= tamamlanan ? 'tamam' : 'bekliyor'
-          const tiklanir = no <= izinli && no <= hazir && no !== aktif
+          const tiklanir = no <= izinli && no !== aktif
           const daire = {
             aktif: 'bg-vurgu-500 text-gray-900 ring-4 ring-vurgu-100',
             tamam: 'bg-green-600 text-white',
@@ -39,7 +37,6 @@ export function Stepper({ adimlar, aktif, tamamlanan, izinli, hazir = adimlar.le
                 </span>
                 <span className={`text-sm ${durum === 'aktif' ? 'font-semibold' : 'text-gray-600'} ${tiklanir ? 'group-hover:underline' : ''}`}>
                   {ad}
-                  {no > hazir && <span className="ml-1 rounded bg-gray-100 px-1 text-[10px] text-gray-400">Yakında</span>}
                 </span>
               </button>
             </li>

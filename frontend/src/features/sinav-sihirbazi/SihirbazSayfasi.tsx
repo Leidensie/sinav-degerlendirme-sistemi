@@ -24,7 +24,7 @@ import { useDuzenlemeyeAc } from '@/features/ogrenme-ciktilari/api'
 import { OgrenmeCiktilariAdimi } from '@/features/ogrenme-ciktilari/OgrenmeCiktilariAdimi'
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { ApiHatasi } from '@/lib/api'
-import { ACIK_UCLU_ADIMLARI, COKTAN_SECMELI_ADIMLARI, gecerliAdim, HAZIR_ADIM_SAYISI, sihirbazBilgiAnahtari } from './adimlar'
+import { ACIK_UCLU_ADIMLARI, COKTAN_SECMELI_ADIMLARI, ADIM_SAYISI, gecerliAdim, sihirbazBilgiAnahtari } from './adimlar'
 import { useSinav } from './api'
 import { SinavSilModali } from './SinavSilModali'
 import { SinavTarihiAlani } from './SinavTarihiAlani'
@@ -117,61 +117,58 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
       </div>
       <BilgiKutusu bilgi={bilgi} />
 
-      <>
-          {tamamlandi && (
-            <Uyari tur="basari">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="mr-auto">
-                  Sınav girişi tamamlandı. Adımları inceleyebilirsiniz; değiştirmek için sınavı düzenlemeye açın (analiz raporu yeniden
-                  "Kaydet ve Analizi Gör" diyene kadar kapanır).
-                </span>
-                <Link to={analizYolu(ders.id, tur)} className="font-medium underline">
-                  Analizi Gör
-                </Link>
-                <Button boyut="kucuk" varyant="ikincil" onClick={() => setAcmaOnayi(true)}>
-                  Düzenlemeye Aç
-                </Button>
-              </div>
-            </Uyari>
-          )}
-          <Card>
-            <Stepper
-              adimlar={acikUclu ? ACIK_UCLU_ADIMLARI : COKTAN_SECMELI_ADIMLARI}
-              aktif={adim}
-              tamamlanan={s.tamamlananAdim}
-              izinli={Math.min(s.tamamlananAdim + 1, HAZIR_ADIM_SAYISI)}
-              hazir={HAZIR_ADIM_SAYISI}
-              sec={git}
-            />
-          </Card>
-          {/* Sınav tarihi hesaplara girmez; tamamlanmış sınavda da düzenlenebilsin diye salt okunur alanın dışında. */}
-          {adim === 1 && <SinavTarihiAlani dersId={ders.id} tur={tur} sinavTarihi={s.sinavTarihi} />}
-          {/* Tamamlanmış sınavda adımlar salt okunur: fieldset tüm düğme ve alanları devre dışı bırakır. */}
-          <fieldset disabled={tamamlandi} className="min-w-0 space-y-6">
-            {adim === 1 && (acikUclu ? <SinifListesiAdimi s={ref} ileri={() => git(2)} /> : <DosyaYuklemeAdimi s={ref} ileri={() => git(2)} />)}
-            {adim === 2 &&
-              (acikUclu ? (
-                <SoruSayisiAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />
-              ) : (
-                <CevapAnahtariAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />
-              ))}
-            {adim === 3 &&
-              (acikUclu ? (
-                <NotYuklemeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />
-              ) : (
-                <EslestirmeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />
-              ))}
-            {adim === 4 && <NotDuzenlemeAdimi s={ref} geri={() => git(3)} ileri={() => git(5)} />}
-            {adim === 5 && (
-              <OgrenmeCiktilariAdimi
-                s={ref}
-                geri={() => git(4)}
-                analizeGit={() => navigate(analizYolu(ders.id, tur))}
-                ustBolum={(v) => !acikUclu && v.kitapcikEslemesiGerekli && <KitapcikEslestirmePaneli s={ref} v={v} />}
-              />
-            )}
-          </fieldset>
-      </>
+      {tamamlandi && (
+        <Uyari tur="basari">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="mr-auto">
+              Sınav girişi tamamlandı. Adımları inceleyebilirsiniz; değiştirmek için sınavı düzenlemeye açın (analiz raporu yeniden
+              "Kaydet ve Analizi Gör" diyene kadar kapanır).
+            </span>
+            <Link to={analizYolu(ders.id, tur)} className="font-medium underline">
+              Analizi Gör
+            </Link>
+            <Button boyut="kucuk" varyant="ikincil" onClick={() => setAcmaOnayi(true)}>
+              Düzenlemeye Aç
+            </Button>
+          </div>
+        </Uyari>
+      )}
+      <Card>
+        <Stepper
+          adimlar={acikUclu ? ACIK_UCLU_ADIMLARI : COKTAN_SECMELI_ADIMLARI}
+          aktif={adim}
+          tamamlanan={s.tamamlananAdim}
+          izinli={Math.min(s.tamamlananAdim + 1, ADIM_SAYISI)}
+          sec={git}
+        />
+      </Card>
+      {/* Sınav tarihi hesaplara girmez; tamamlanmış sınavda da düzenlenebilsin diye salt okunur alanın dışında. */}
+      {adim === 1 && <SinavTarihiAlani dersId={ders.id} tur={tur} sinavTarihi={s.sinavTarihi} />}
+      {/* Tamamlanmış sınavda adımlar salt okunur: fieldset tüm düğme ve alanları devre dışı bırakır. */}
+      <fieldset disabled={tamamlandi} className="min-w-0 space-y-6">
+        {adim === 1 && (acikUclu ? <SinifListesiAdimi s={ref} ileri={() => git(2)} /> : <DosyaYuklemeAdimi s={ref} ileri={() => git(2)} />)}
+        {adim === 2 &&
+          (acikUclu ? (
+            <SoruSayisiAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />
+          ) : (
+            <CevapAnahtariAdimi s={ref} geri={() => git(1)} ileri={() => git(3)} />
+          ))}
+        {adim === 3 &&
+          (acikUclu ? (
+            <NotYuklemeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />
+          ) : (
+            <EslestirmeAdimi s={ref} geri={() => git(2)} ileri={() => git(4)} />
+          ))}
+        {adim === 4 && <NotDuzenlemeAdimi s={ref} geri={() => git(3)} ileri={() => git(5)} />}
+        {adim === 5 && (
+          <OgrenmeCiktilariAdimi
+            s={ref}
+            geri={() => git(4)}
+            analizeGit={() => navigate(analizYolu(ders.id, tur))}
+            ustBolum={(v) => !acikUclu && v.kitapcikEslemesiGerekli && <KitapcikEslestirmePaneli s={ref} v={v} />}
+          />
+        )}
+      </fieldset>
 
       <OnayModali
         acik={acmaOnayi}
