@@ -202,6 +202,46 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
     }
 
     [Fact]
+    public async Task Donem_exceli_dort_sayfa_elle_hesaplanan_ornekle_ayni()
+    {
+        await HazirlaAsync();
+        await OrnekDonemAsync();
+
+        var yanit = await Istemci(_token).GetAsync($"{Donem}/excel");
+
+        yanit.StatusCode.Should().Be(HttpStatusCode.OK);
+        yanit.Content.Headers.ContentDisposition!.FileNameStar.Should().EndWith("_Donem_Degerlendirmesi.xlsx");
+        using var kitap = new XLWorkbook(new MemoryStream(await yanit.Content.ReadAsByteArrayAsync()));
+        kitap.Worksheets.Select(w => w.Name).Should().Equal("Kurs Özeti", "Öğrenci Puanları", "Sınav İstatistikleri", "Öğrenme Çıktıları");
+
+        var ozet = kitap.Worksheet("Kurs Özeti");
+        XLCellValue Deger(string ad) => ozet.CellsUsed().First(c => c.GetString() == ad).CellRight().Value;
+        Deger("Toplam sınav sayısı").GetNumber().Should().Be(3);
+        Deger("Kayıtlı öğrenci").GetNumber().Should().Be(6);
+        Deger("Sınavlara giren").GetNumber().Should().Be(5);
+        Deger("Başarı oranı (Geçti / Giren), %").GetNumber().Should().Be(40);
+
+        // Sütunlar: No, Ad, Vize, Vize Harf, Final, Final Harf, Bütünleme, Bütünleme Harf, Etkin, Ağırlıklı, Harf, Durum, GANO, Not.
+        var p = kitap.Worksheet("Öğrenci Puanları");
+        p.Cell(1, 7).GetString().Should().Be("Bütünleme");
+        var satirlar = p.RowsUsed().Skip(1).ToDictionary(r => r.Cell(1).GetString());
+        var iki = satirlar["240000002"];
+        new[] { 3, 5, 7, 10 }.Select(c => iki.Cell(c).GetDouble()).Should().Equal(40, 30, 75, 61);
+        new[] { 4, 6, 8, 11, 12 }.Select(c => iki.Cell(c).GetString()).Should().Equal("FF", "FF", "CB", "CC", "Geçti");
+        iki.Cell(9).GetString().Should().Be("75 (Büt)");
+        satirlar["240000003"].Cell(12).GetString().Should().Be("Şartlı");
+        satirlar["240000005"].Cell(14).GetString().Should().Be("Sınavlara girmedi");
+        satirlar["240000006"].Cell(3).GetString().Should().Be("-");
+        satirlar["240000006"].Cell(14).GetString().Should().Be("Vize listesinde yok");
+
+        var ist = kitap.Worksheet("Sınav İstatistikleri");
+        ist.Cell(5, 1).GetString().Should().Be("Dönem (ağırlıklı ortalama)");
+        ist.Cell(5, 6).GetDouble().Should().Be(Math.Round((62 + 61 + 56 + 36 + 48) / 5.0, 2));
+        kitap.Worksheet("Öğrenme Çıktıları").Cell(2, 4).GetString().Should().Be("Hesaplanamadı");
+        kitap.Worksheets.SelectMany(w => w.CellsUsed()).Should().NotContain(c => c.HasFormula);
+    }
+
+    [Fact]
     public async Task Kurallar_degisince_eski_rapor_degismez_yeniden_hesaplayinca_yeni_kural_kullanilir()
     {
         await HazirlaAsync();
@@ -256,5 +296,6 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
         await KullaniciEkleAsync("baska@selcuk.edu.tr", "BaskaSifre1");
         var baska = (await GirisAsync("baska@selcuk.edu.tr", "BaskaSifre1")).Token;
         (await Istemci(baska).GetAsync(Donem)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await Istemci(baska).GetAsync($"{Donem}/excel")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }
