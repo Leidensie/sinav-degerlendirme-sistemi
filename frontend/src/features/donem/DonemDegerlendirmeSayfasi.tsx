@@ -17,6 +17,7 @@ import { DersHatasi } from '@/features/dersler/DersSayfasi'
 import { analizYolu, donemAdi, sinavFormatiAdi, sinavTuruAdi } from '@/features/dersler/etiketler'
 import type { DersDetay } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
+import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
 import { donemExcelIndir, useDonemDegerlendirmesi, useDonemIslemi } from './api'
 import { BasariHalkasi, SinavOrtalamalariGrafigi } from './DonemGrafikleri'
 import { DURUM_RENKLERI, ortalamaAraligi } from './donemYardimcilari'
@@ -297,7 +298,9 @@ function SinavIstatistikleri({ r }: { r: DonemDegerlendirmesi }) {
           {r.sinavlar.map((s) => (
             <tr key={s.tur}>
               <td className="py-1 pr-2">
-                {sinavTuruAdi[s.tur]} <span className="text-xs text-gray-500">({sinavFormatiAdi[s.format]})</span>
+                {sinavTuruAdi[s.tur]}
+                {sinavTarihiYaz(s.sinavTarihi) && <span className="tabular-nums"> · {sinavTarihiYaz(s.sinavTarihi)}</span>}{' '}
+                <span className="text-xs text-gray-500">({sinavFormatiAdi[s.format]})</span>
               </td>
               <td className="px-2 py-1 text-right tabular-nums">
                 {s.ozet.giren} / {s.ozet.toplam}
