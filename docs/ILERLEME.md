@@ -598,3 +598,34 @@ Aşama 11 – Yapay zeka yer tutucusu, Docker ile tam paketleme, README, demo.
 
 ### Sonraki adım
 Planlanan 12 aşamanın tamamı bitti. Kalanlar `docs/ozet.md` › Bilinen eksikler'de: gerçek TF-BM-SBA-01 şablonu, yapay zeka servisi, HTTPS, elle test listesindeki gözle kontroller.
+
+## Son düzenlemeler (`son-duzenlemeler`)
+
+Branch push edildi, merge edilmedi (kullanıcı baştan elle test edecek). Özet ve tüm bilgi metinleri: `docs/ozet.md`.
+
+### Kararlar
+- **Bilgi kutusu**: başlığın yanında "Bilgi" düğmesi, kutu başlığın hemen altında. Durum `localStorage`'da sayfa bazında (`sds.bilgi.<anahtar>`),
+  ilk açılışta açık. Sihirbazın her adımının ve iki sınav türünün ayrı metni/durumu var (21 anahtar). Yazdırmada gizli.
+  Metinler `frontend/src/lib/bilgiMetinleri.ts`'de; yazım kuralları testle denetlenir.
+- **Derse özgü örnekler**: yalnız öğrenme çıktısı placeholder'ı derse özgüydü, genel ifadeyle değişti. Elle düzeltmedeki "itiraz: 7. sorunun cevabı düzeltildi"
+  kullanıcının kararıyla kaldı.
+- **Sınav tarihi**: `Sinav.SinavTarihi` (`DateOnly?`, `date`). Hesaplara girmediği için tamamlanmış sınavda da değiştirilebilir; durum ve adımlar etkilenmez.
+  Arayüzde alan salt okunur `fieldset`'in dışında. 2000–2099 dışı yazım hatası sayılır. Raporlarda `dd.MM.yyyy` metni.
+  Dönem Excel'inde Sınav İstatistikleri'ne sütun **sona** eklendi (mevcut sütunlar kaymasın diye).
+
+### Yapılanlar
+- Frontend: `components/bilgi/` (BilgiDugmesi, BilgiKutusu, BilgiliBaslik, useBilgiKutusu), `lib/bilgiDurumu.ts`, `lib/bilgiMetinleri.ts`;
+  giriş, şifre değiştirme, pano, ders, sihirbaz (10 adım), iki analiz, dönem, dört yönetim sayfasına eklendi.
+  `SinavTarihiAlani` (1. adım), `useSinavTarihiKaydet`, analiz ekranında tarih (başlık + Genel Bilgiler).
+- Backend: `SinavTarihiBelirle`, `SinavTarihiIstegi`, `PUT …/sinavlar/{tur}/tarih`, `SinavDto`/`GenelBilgiDto`/`DonemSinavOzetiDto`'ya tarih,
+  migration `SinavTarihi`; TF-BM-SBA-01, iki analiz Excel'i, dönem Excel'i.
+- `demo-veri-hazirla.sh`: Vize 16.11.2026, Final 11.01.2027.
+- Testler: birim 632 → 643 (sınav tarihi domain + formda tarih hücresi), entegrasyon 64 → 66 (tamamlanmış sınavda tarih + üç rapor + doğrulama, yetki;
+  dönem Excel'inde tarih), Vitest 79 → 148 (bilgi metni kuralları, kutu durumu, adım anahtarları, tarih biçimi).
+  Headless tarayıcı: 21 sayfa, durum kalıcılığı, tamamlanmış sınavda tarih kaydı, mobil, konsol hatasız.
+
+### Bilinen eksikler / notlar
+- Dönem Değerlendirme ekranında sınav tarihi gösterilmiyor (yalnız dönem Excel'inde istendi).
+
+### Sonraki adım
+Kullanıcının elle testinde bulacağı düzeltmeler aynı branch'te; sonra PR ve merge (onayla).

@@ -115,6 +115,9 @@ Sabit genişlikli satırlar. Gerçek düzen (hocanın verdiği örnek dosyadan, 
 - Gerçek sınıf listesi (hocanın verdiği örnek): 1. satırda `OGRENCINO`, `ADSOYAD`, `SINAVNOTU` (boş) başlıkları; numaralar sayı hücresi.
   Sayı hücresindeki numara metne `.0` ve bilimsel gösterim olmadan, haneleri korunarak çevrilir.
 
+- **Sınav Tarihi (karar verildi, son düzenlemeler)**: 1. adımda isteğe bağlı alan (iki sınav türünde de). Hesaplara girmez; bu yüzden tamamlanmış
+  sınavda da düzenlenebilir ve sınavı düzenlemeye açmaz. 2000–2099 dışı reddedilir. TF-BM-SBA-01, analiz raporu (ekran + Excel) ve dönem Excel'inde gösterilir.
+
 ### 7.2 Adım 2 – Cevap anahtarı
 - Üst satır: **Maksimum Puan** (varsayılan 100), **Kitapçık Sayısı** (1 = A, 2 = A,B, ... en fazla 4), **Puanları Dinamik Dağıt** (açık: max/soru sayısı eşit dağıtılır; kapalı: her sorunun puanı elle girilir ve toplam max'a eşit olmalı), **Birden fazla şıkkı doğru kabul et**.
 - Soru sayısı, optik cevap alanının uzunluğundan önerilir; değiştirilebilir.
@@ -288,7 +291,7 @@ Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme F
    Not: Mevcut sistemin çıktısında "Orta" ve "Kötü" başlıklarında **#DEĞER! hatası** var. Yeni sistemde bu başlıklar formülle değil, hesaplanmış değerle yazılmalı.
 - `[AÇIK]` Gerçek şablon gelince hücre yerleşimi ona birebir uydurulacak. O zamana kadar bu açıklamaya göre üretilir. Üretici `IRaporOlusturucu` arkasındadır.
 - **Kararlar (Aşama 9; `gercek-veri/` altında şablon yoktu, bu tarife göre üretildi)**:
-  - Form iki sınav formatında da üretilir. Grup sayısı = kitapçık sayısı (açık uçluda 1). Sınav tarihi sistemde tutulmadığı için hücre boş bırakılır (elle doldurulur).
+  - Form iki sınav formatında da üretilir. Grup sayısı = kitapçık sayısı (açık uçluda 1). Sınav tarihi isteğe bağlıdır (son düzenlemeler): girilmişse yazılır, girilmemişse hücre boş kalır.
     Revizyon Tarihi "-", Revizyon No "00", Sayfa No "1"; bölüm adı ve doküman bilgileri oluşturucu sınıfta sabittir.
   - Puan aralıkları 100 üzerindendir (maks. puan 100 değilse ölçeklenir); yüzde = aralıktaki öğrenci / sınava giren. Ortalama ve std. sapma (n−1) sınavın kendi ölçeğinde,
     "0–15 hariç" ortalama 100 üzerinden 0–15 aralığına düşenleri dışarıda bırakır. Değerler düzeltilmiş puandan.
@@ -380,6 +383,11 @@ başarı oranı, çıktı başarıları); boş uygulama "Yapay zeka servisi hen�
 - Giriş ekranı: solda logo ve sarı-siyah degrade panel, sağda form, altta "© Selçuk Üniversitesi. Tüm hakları saklıdır."
 - Bildirimler sağ üstte toast ("Dosya yüklendi", "Proje notları başarıyla yüklendi").
 - Tüm arayüz metinleri Türkçe. Yükleme durumlarında iskelet veya spinner ("Analiz verileri yükleniyor...").
+
+### 13.1 Bilgi kutusu (son düzenlemeler)
+Her sayfada başlığın yanında "Bilgi" düğmesi; kutu başlığın hemen altında açılır, durumu sayfa (sihirbazda adım) bazında tarayıcıda saklanır, ilk açılışta açıktır.
+Metinler tek dosyada (`frontend/src/lib/bilgiMetinleri.ts`): 2–4 kısa cümle, "siz" hitabı, düz ve resmi dil; emoji, ünlem, madde işareti, kalın yazı,
+uzun tire ve pazarlama sözcüğü yok (testle denetlenir). Arayüzde derse özgü örnek metin kullanılmaz; sayı ve biçim örnekleri kalabilir.
 
 ## 14. Veri modeli (taslak)
 
