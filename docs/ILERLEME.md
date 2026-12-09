@@ -14,7 +14,8 @@ Aşamalar için bkz. `CLAUDE.md` › Aşamalar. Her aşama bitince bu dosya gün
 | Ara iş: gerçek veri uyarlaması | ✅ Tamamlandı (PR #8) |
 | 7. Açık uçlu sihirbaz + analiz | ✅ Tamamlandı (PR #9) |
 | 8. Dönem değerlendirme | ✅ Tamamlandı (PR #10) |
-| 9–11 | — |
+| 9. Excel raporları | 🔄 Branch: `asama-9-excel-raporlari` |
+| 10–11 | — |
 
 ---
 
@@ -499,3 +500,37 @@ Aşama 8 – Dönem değerlendirme (ağırlıklı ortalama, bütünleme, harf no
 
 ### Sonraki adım
 Aşama 9 – Excel raporları: TF-BM-SBA-01 (Analiz / Liste / İOK Kağıt) ve dönem Excel'i (4 sayfa).
+
+---
+
+## Aşama 9 – Excel raporları (`asama-9-excel-raporlari`)
+
+🔄 Branch açıldı (güncel main'den).
+
+### Kararlar (GEREKSINIMLER §9.1, §9.3, §9.4'e işlendi)
+- `gercek-veri/` altında TF-BM-SBA-01 şablonu yok; form §9.3'teki tarife göre üretildi (şablon gelince yalnız `SinavFormuRaporu` değişir).
+- Form iki formatta da; sade analiz Excel'i korunur, analiz sayfasında ayrı "Resmi Form (TF-BM-SBA-01)" düğmesi.
+- Sınav tarihi sistemde yok → boş hücre. Grup sayısı = kitapçık sayısı. Aralıklar 100 üzerinden; ortalama/std sınavın kendi ölçeğinde.
+- Soru ortalaması, zorluk ve İOK yalnız soru bazlı verisi olanlardan; Orta = sınıf ortalamasına en yakın, eşitlikte küçük numara.
+- Hiçbir hücrede formül yok (İOK başlıklarında `#DEĞER!` oluşmaz); grafikler yerel Excel grafiği.
+
+### Yapılanlar
+- **Domain** `Raporlama/SinavFormuKurali`: puan aralığı tablosu (88–100 … 0–15, sayı ve yüzde), 0–15 dahil/hariç ortalama, std. sapma,
+  soru sınıf ortalaması, zorluk derecesi (`ZorlukEsikleri`: ≥80 → 1 … <20 → 5), İyi/Orta/Kötü kağıt seçimi.
+- **Application**: `SinavFormuServisi` (analiz verisinden form verisi, eğitmen adları, tüm liste), `DonemDegerlendirmeServisi.ExcelAsync` (sınav harfleri dönem snapshot şemasıyla).
+- **Infrastructure**: `SinavFormuRaporu` (Analiz / Liste / İOK Kağıt; başlık bloğu, ders ve sınav bilgileri, aralık tablosu, çıktılar + başarıları,
+  değerlendirme kutusu, 20 soruluk bloklarla matris + puan + sınıf ortalaması + zorluk, A4 sayfa ayarı), `ExcelGrafikleri` (OpenXML ile yerel sütun grafiği:
+  "Sorulara Göre Ortalama Puanlar", "Tüm Notlar için Histogram"), `DonemExcelRaporu` (4 sayfa).
+- **API**: `GET .../sinavlar/{tur}/analiz/resmi-form`, `GET .../donem-degerlendirme/excel` (ikisi de `DersErisimHandler`).
+- **Frontend**: ortak `IndirDugmesi`; iki analiz sayfasında "Resmi Form (TF-BM-SBA-01)", dönem sayfasında "Excel İndir" etkin.
+- **Testler**: birim 584 → 613 (elle hesaplanmış 7 öğrencilik form örneği, zorluk sınırları, eşitlik, ölçekleme; Excel hücreleri, formül/hata yok,
+  OpenXML şema doğrulaması, 45 soruda bloklar), entegrasyon 54 → 56 (çoktan seçmeli ve açık uçlu resmi form analizle tutarlı, dönem Excel'i elle hesaplanmış örnekle, yetki).
+  Arayüz headless tarayıcıyla: üç indirme düğmesi doğru dosya adıyla iniyor, konsol hatasız.
+
+### Bilinen eksikler / notlar
+- Grafikler ve sayfa yerleşimi Excel'de gözle kontrol edilmeli (bu ortamda Excel/LibreOffice yok; dosyalar OpenXML doğrulayıcısından geçiyor).
+- Sınav tarihi alanı yok; gerekirse sınava "tarih" alanı eklenip forma yazılabilir.
+- Gerçek şablon gelince hücre yerleşimi ona uydurulacak.
+
+### Sonraki adım
+Aşama 10 – Yönetim paneli (kullanıcı işlemleri, notlandırma yönetmeliği + `AnalizKurallari` birleştirmesi, optik form ayarları + canlı önizleme).
