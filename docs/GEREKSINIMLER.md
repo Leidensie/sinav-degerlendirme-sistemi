@@ -354,6 +354,13 @@ Sol menü: **Şifre Sıfırlama**, **Kullanıcı İşlemleri**, **Notlandırma Y
 - **Notlandırma Yönetmeliği**: şema seçimi, not ölçeği önizlemesi, harf alt sınırları; Vize/Final ağırlığı (toplam %100 kontrolü ✓), Bütünleme ağırlığı (finale bağlı, salt okunur, not: "Bütünleme, final sınavının yerini alır ve aynı ağırlığa sahiptir."), geçme eşiği.
 - **Optik Form Ayarları**: her alan için başlangıç ve bitiş indisi (0 tabanlı, bitiş dahil). Açıklama: "Örneğin bir alan 0'da başlayıp 8'de bitiyorsa Başlangıç: 0, Bitiş: 8 giriniz." Kaydetmeden önce örnek bir .txt satırı üzerinde **canlı önizleme** (alanlar renkli işaretlenir).
 
+**Kararlar (Aşama 10):**
+- Geçme eşiği yalnız yönetmelikte tutulur; sınav analizindeki başarı oranı da bu eşiği kullanır. Çıktı eşiği (%50) aynı sayfada düzenlenir.
+- Birden çok harf şeması tanımlanabilir, biri etkindir; alt sınırları değişen şema yeni sürüm alır, kullanılan şema silinemez. Şartlı harfler ve GANO eşiği de bu sayfada.
+- Yeni kullanıcının ilk şifresi şifre sıfırlamadaki kuralla aynıdır ve ilk girişte değiştirilir. Kullanıcı silinmez, pasifleştirilir.
+  Yönetici kendi yetkisini alamaz, kendini pasifleştiremez; dersin son eğitmeni çıkarılamaz.
+- Optik önizleme gerçek optik düzeninde örnek satırlarla yapılır; yönetici kendi .txt dosyasını da seçebilir (sunucuya gönderilmez). Sınav türü kodları da burada ayarlanır.
+
 ## 12. Yapay zeka modülü (yer tutucu)
 
 - Backend: `IYapayZekaServisi` arayüzü (örn. `SinavYorumuUret(sinavAnalizi)`), şimdilik `BosYapayZekaServisi` döner: "Yapay zeka servisi henüz yapılandırılmadı".

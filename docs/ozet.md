@@ -8,6 +8,7 @@
 | 7. Açık uçlu | ✅ PR #9 ile merge edildi |
 | 8. Dönem değerlendirme | ✅ PR #10 ile merge edildi |
 | 9. Excel raporları | ✅ PR #11 ile merge edildi |
+| 10. Yönetim paneli | PR açılıyor |
 
 ## Kararlarım
 
@@ -26,3 +27,12 @@
 10. Grafikler **yerel Excel grafiği** (hücrelere bağlı, düzenlenebilir), resim değil.
 11. Liste sayfasında girmeyenler dahil herkes ("Girmedi").
 12. **Dönem Excel'i**: sınav harfleri dönem kaydındaki snapshot şemasıyla; Öğrenci Puanları'nda etkin sınav, ağırlıklı, harf, durum, GANO ve not sütunları da var.
+
+### Aşama 10 – Yönetim paneli
+1. **Geçme eşiği birleştirmesi**: tek kaynak notlandırma yönetmeliği; analiz kuralları geçme eşiğini oradan okur, çıktı eşiği ayrı değer olarak aynı sayfada. Migration gerekmedi, eski snapshot'lar aynen kalır.
+2. **Çoklu harf şeması**: ayrı bir ayar listesinde; etkin olan yönetmelikte. Alt sınırı değişen şema sürüm +1 (raporlarda "Varsayılan s.2" gibi izlenebilir). Kullanılan şema silinemez.
+3. **Yeni kullanıcı** öğretim üyesi olarak eklenir (+ isteğe bağlı yönetici); ilk şifre = şifre sıfırlama kuralı, ilk girişte zorunlu değişiklik. Şifre yalnız ekleme yanıtında bir kez gösterilir.
+4. **Silme yok, pasifleştirme var** (sınav kayıtları eğitmenine bağlı kalsın diye). Pasif kullanıcı giremez, açık oturumu düşer.
+5. **Korumalar**: kendi yönetici yetkisini alma/kendini pasifleştirme yok; dersi olanın öğretim üyesi rolü alınamaz; dersin son eğitmeni çıkarılamaz; yalnız aktif öğretim üyesi atanır.
+6. **Optik canlı önizleme**: sunucudaki gerçek düzende 4 örnek satır (anahtar, normal, okunamayan haneli, boş numaralı) renkli; yönetici kendi .txt'sini tarayıcıda deneyebilir (yüklenmez). Sınav türü kodları da bu sayfada.
+7. Değişiklikler yalnız sonraki hesaplamalara uygulanır (sayfalarda uyarı kutusu); dönem sayfasındaki "kurallar değişti, yeniden hesapla" akışı Aşama 8'deki gibi.
