@@ -159,7 +159,7 @@ function CiktiBolumu({ s, v, geri, analizeGit }: { s: SinavRef; v: OgrenmeCiktil
                 setYeniMetin(e.target.value)
                 setEklemeHatasi(null)
               }}
-              placeholder="örn. Temel veri yapılarını açıklar ve uygun olanı seçer."
+              placeholder="Öğrenme çıktısının açıklamasını yazın"
               className="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
             <Button className="self-start" onClick={yeniEkle}>
