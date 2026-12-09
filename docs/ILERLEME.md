@@ -378,7 +378,7 @@ Aşama 6 – Öğrenme çıktıları + kitapçık soru eşleştirme ve Sınav An
 - `ozet.md`'deki 4 varsayım kullanıcı tarafından onaylandı (sorusuz çıktı tamamlamayı engellemez, `AnalizKurallari` ayrı ayar, kullanılmayan katalog çıktısı "Getir"de görünmez, Kopyala katalogdaki son metni kullanır).
 
 ### Sonraki aşamalara devreden işler
-- [ ] **Aşama 10:** `AnalizKurallari` (`GecmeEsigi` 60, `CiktiEsigi` %50) ayrı `SistemAyari` olmaktan çıkarılıp notlandırma yönetmeliği şemasıyla birleştirilecek; geçme eşiği yönetmelikten okunacak, sınava snapshot yine `Tamamla` anında yazılacak. Mevcut sınavlardaki snapshot'lar değişmeyecek; ayarın taşınması için migration gerekir.
+- [x] **Aşama 10:** (✅ migration gerekmedi: geçme eşiği artık yalnız yönetmelikten okunuyor, `AnalizKurallari` ayarında yalnız çıktı eşiği anlam taşıyor) `AnalizKurallari` (`GecmeEsigi` 60, `CiktiEsigi` %50) ayrı `SistemAyari` olmaktan çıkarılıp notlandırma yönetmeliği şemasıyla birleştirilecek; geçme eşiği yönetmelikten okunacak, sınava snapshot yine `Tamamla` anında yazılacak. Mevcut sınavlardaki snapshot'lar değişmeyecek; ayarın taşınması için migration gerekir.
 - [ ] **Yapay zeka gelince eklenecek:** öğrenme çıktısı eklerken dersin mevcut çıktılarından aynı/benzer olanı önerme. Sunucuda yer hazır: `Sds.Application/YapayZeka/IYapayZekaServisi.BenzerCiktilariOnerAsync` (şimdilik `BosYapayZekaServisi` boş liste döner, DI'da kayıtlı). Yapılacak: gerçek servis + `ogrenme-ciktilari/oneri` ucu; arayüzde `OgrenmeCiktilariAdimi` › `yeniEkle` içindeki işaretli yerde öneri kutusu ("Mevcut Çıktıyı Kullan" aynı kimlikle ekler, "Yeni Çıktı Olarak Ekle" yeni kimlik). Kimlik kuralı aynı kalır, otomatik birleştirme yok.
 
 ### Sonraki adım
@@ -534,3 +534,38 @@ Aşama 9 – Excel raporları: TF-BM-SBA-01 (Analiz / Liste / İOK Kağıt) ve d
 
 ### Sonraki adım
 Aşama 10 – Yönetim paneli (kullanıcı işlemleri, notlandırma yönetmeliği + `AnalizKurallari` birleştirmesi, optik form ayarları + canlı önizleme).
+
+## Aşama 10 – Yönetim paneli (`asama-10-yonetim-paneli`)
+
+### Kararlar (GEREKSINIMLER §11'e işlendi)
+- **Geçme eşiğinin tek kaynağı notlandırma yönetmeliği.** `SistemAyarlari.AnalizKurallariAsync` geçme eşiğini yönetmelikten, çıktı eşiğini
+  `AnalizKurallari` ayarından okur; yönetmelik kaydedilirken `AnalizKurallari` da aynı eşikle yazılır. Veri taşıma/migration gerekmedi;
+  tamamlanmış sınavlardaki snapshot'lar değişmez.
+- **Birden çok harf şeması** `HarfNotuSemalari` ayarında (ad + sürüm + aralıklar); etkin şema yönetmeliğin içinde kalır (snapshot biçimi değişmedi).
+  Alt sınırları değişen şema kaydedilince sürümü 1 artar; ad büyük/küçük harf duyarsız; kullanılan şema silinemez.
+- **Yeni kullanıcı** yalnız öğretim üyesi olarak eklenir (istenirse + yönetici); ilk şifre şifre sıfırlamadaki kuralla aynı (`eposta@öncesi + personelNo + *`),
+  ilk girişte değiştirilmesi zorunlu, yanıtta bir kez gösterilir. Kullanıcı silinmez, **pasifleştirilir** (dersleri/kayıtları korunur).
+- Yönetici kendi yönetici yetkisini alamaz ve kendini pasifleştiremez. Dersi olan kullanıcının öğretim üyesi rolü alınamaz.
+  Rol değişikliği güvenlik damgasını yeniler (açık oturum kapanır). Dersin son eğitmeni çıkarılamaz; yalnız aktif öğretim üyeleri atanabilir.
+- **Optik canlı önizleme** istemci tarafında: sunucu gerçek düzende 4 sahte satır verir (anahtar, iki öğrenci – biri okunamayan haneli –, numarası boş satır);
+  yönetici kendi .txt'sini de seçebilir, dosya sunucuya gönderilmez (UTF-8 değilse Windows-1254). Sınav türü kodları da bu sayfada.
+
+### Yapılanlar
+- **Domain**: `Kullanici.RolleriDegistir`, `Ders.EgitmenCikar`, `HarfSemasiKatalogu` (kaydet/sürüm/sil), `OptikOrnekSatirlari`,
+  `SinavTuruKodlari.Dogrula/Olustur`, `TurkceMetin.BuyukHarf`.
+- **Application**: `KullaniciYonetimServisi` (liste, ekle, rol, aktif/pasif, yılın dersleri, eğitmen ata/çıkar), `AyarYonetimServisi`
+  (notlandırma get/put, şema sil, optik form get/put), `SistemAyarlari` (harf şemaları, genel `YazAsync`, güncelleme tarihi).
+- **API** (`[Authorize(Policy = Yonetici)]`): `api/yonetim/kullanicilar…`, `api/yonetim/dersler…`, `api/yonetim/notlandirma…`, `api/yonetim/optik-form`.
+- **Frontend**: Kullanıcı İşlemleri (tablo, ekleme modalı + ilk şifre, yetki/pasifleştirme onayı, yıla göre ders eğitmenleri), Notlandırma Yönetmeliği
+  (şema seçimi/yeni şema, harf alt sınırları + aralıklar, not ölçeği çubuğu, Vize/Final/Bütünleme, geçme/GANO/çıktı eşiği, şartlı harfler, istemci doğrulaması),
+  Optik Form Ayarları (başlangıç/bitiş, sınav türü kodları, renkli canlı önizleme + okunan değerler tablosu, kendi .txt ile deneme).
+- **Testler**: birim 613 → 630, entegrasyon 56 → 63 (kullanıcı ekleme + ilk giriş, yetki ve oturum, pasifleştirme, eğitmen ata/çıkar, yönetmelik ve optik doğrulamaları,
+  geçme eşiğinin analize akışı, kurallar değişince eski dönem kaydının değişmemesi – artık yönetim API'si üzerinden), Vitest 70 → 79 (önizleme bölme/okuma, doğrulama, kodlama).
+  Arayüz headless tarayıcıyla: üç sayfa açılıyor, kullanıcı ekleniyor, Vize değişince Final/Bütünleme güncelleniyor, çakışan alan kaydı engelliyor, konsol hatasız.
+
+### Bilinen eksikler / notlar
+- Kullanıcı bilgisi (ad, e-posta) düzenleme yok; gerekirse sonradan eklenebilir.
+- Yönetici tarafından ders oluşturma yok (dersi eğitmen oluşturur, yönetici eğitmen atar).
+
+### Sonraki adım
+Aşama 11 – Yapay zeka yer tutucusu, Docker ile tam paketleme, README, demo.

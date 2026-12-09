@@ -5,6 +5,7 @@ using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.DonemDegerlendirme;
 using Sds.Application.Eslestirme;
+using Sds.Application.Kullanicilar;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Puanlama;
 using Sds.Application.Raporlama;
@@ -26,6 +27,8 @@ public static class DependencyInjection
         services.AddSingleton(AkademikTakvimKurali.Varsayilan);
         services.AddScoped<DersServisi>();
         services.AddScoped<SistemAyarlari>();
+        services.AddScoped<AyarYonetimServisi>();
+        services.AddScoped<KullaniciYonetimServisi>();
         services.AddScoped<SinavServisi>();
         services.AddScoped<SinavDosyaServisi>();
         services.AddScoped<CevapAnahtariServisi>();

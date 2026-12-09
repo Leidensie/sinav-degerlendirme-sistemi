@@ -14,6 +14,7 @@ using Sds.Application.Puanlama;
 using Sds.Application.Sinavlar;
 using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
+using Sds.Domain.Kullanicilar;
 using Sds.Domain.Notlandirma;
 using Sds.Infrastructure.Veritabani;
 using Sds.IntegrationTests.Altyapi;
@@ -125,22 +126,48 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
         await SinavGirAsync("Butunleme", ("240000002", 75));
     }
 
-    private async Task YonetmeligiDegistirAsync(NotlandirmaYonetmeligi y)
+    /// <summary>Yönetici, Yönetim Paneli › Notlandırma Yönetmeliği'nden kaydeder (alt sınırı değişen şema yeni sürüm alır).</summary>
+    private async Task YonetmeligiDegistirAsync(NotlandirmaYonetmeligi y, decimal ciktiEsigi = 50)
     {
-        await using var scope = Fabrika.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<SdsDbContext>();
-        var json = JsonSerializer.Serialize(y, SistemAyarlari.Json);
-        var kayit = await db.SistemAyarlari.FindAsync(SistemAyari.NotlandirmaYonetmeligi);
-        if (kayit is null)
+        if (!_adminVar)
         {
-            db.SistemAyarlari.Add(new SistemAyari(SistemAyari.NotlandirmaYonetmeligi, json, DateTimeOffset.UtcNow));
-        }
-        else
-        {
-            kayit.Guncelle(json, DateTimeOffset.UtcNow);
+            await KullaniciEkleAsync("admin@selcuk.edu.tr", "AdminSifre1", Rol.Admin);
+            _adminVar = true;
         }
 
-        await db.SaveChangesAsync();
+        var admin = Istemci((await GirisAsync("admin@selcuk.edu.tr", "AdminSifre1")).Token);
+        var yanit = await admin.PutAsJsonAsync("/api/yonetim/notlandirma", new
+        {
+            semaAdi = y.HarfSemasi.Ad,
+            araliklar = y.HarfSemasi.Araliklar,
+            y.VizeAgirligi,
+            y.FinalAgirligi,
+            y.GecmeEsigi,
+            y.SartliHarfler,
+            y.GanoEsigi,
+            ciktiEsigi,
+        }, JsonAyarlari.Api);
+        await OkuAsync<NotlandirmaAyarlariDto>(yanit);
+    }
+
+    private bool _adminVar;
+
+    [Fact]
+    public async Task Gecme_esigi_yonetmelikten_okunur_ve_sinav_tamamlanirken_analize_kopyalanir()
+    {
+        await HazirlaAsync();
+        await YonetmeligiDegistirAsync(NotlandirmaYonetmeligi.Varsayilan with { GecmeEsigi = 70 }, ciktiEsigi: 40);
+
+        await SinavGirAsync("Vize", ("240000001", 65), ("240000002", 75));
+
+        var a = await GetAsync<AcikUcluAnaliziDto>($"/api/dersler/{_dersId}/sinavlar/Vize/acik-uclu/analiz");
+        a.Kurallar.GecmeEsigi.Should().Be(70);
+        a.Kurallar.CiktiEsigi.Should().Be(40);
+        a.BasariOrani.Should().Be(50, "65 < 70 ≤ 75");
+
+        // Sonradan eşik değişse de tamamlanmış sınavın analizi değişmez.
+        await YonetmeligiDegistirAsync(NotlandirmaYonetmeligi.Varsayilan);
+        (await GetAsync<AcikUcluAnaliziDto>($"/api/dersler/{_dersId}/sinavlar/Vize/acik-uclu/analiz")).Kurallar.GecmeEsigi.Should().Be(70);
     }
 
     [Fact]
@@ -251,7 +278,6 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
         // Kabul ölçütü 6: yönetici ağırlığı ve harf şemasını değiştirir.
         var yeniSema = HarfNotuSemasi.Varsayilan with
         {
-            Surum = 2,
             Araliklar = [new("AA", 90), new("BA", 85), new("BB", 80), new("CB", 70), new("CC", 65), new("DC", 50), new("FF", 0)],
         };
         await YonetmeligiDegistirAsync(NotlandirmaYonetmeligi.Varsayilan with { VizeAgirligi = 30, FinalAgirligi = 70, HarfSemasi = yeniSema });
@@ -269,6 +295,7 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
         var yeni = await PostAsync<DonemDegerlendirmeDto>($"{Donem}/yeniden-hesapla");
         yeni.GuncelKurallarFarkli.Should().BeFalse();
         yeni.Kurallar.Yonetmelik.VizeAgirligi.Should().Be(30);
+        yeni.Kurallar.Yonetmelik.HarfSemasi.Surum.Should().Be(2, "alt sınırı değişen şema yeni sürüm alır");
         yeni.Ogrenciler[0].Agirlikli.Should().Be(64); // 15 + 49
         yeni.Ogrenciler[0].Harf.Should().Be("DC", "yeni şemada CC 65'ten başlar");
         yeni.Ogrenciler[0].Durum.Should().Be(DonemDurumu.Sartli);

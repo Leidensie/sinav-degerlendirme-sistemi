@@ -72,6 +72,23 @@ public class Kullanici
         DamgayiYenile();
     }
 
+    /// <summary>Yönetici rolleri değiştirdi; rol token'a yazıldığı için damga yenilenir (kullanıcı yeniden giriş yapar).</summary>
+    public void RolleriDegistir(Rol yeni)
+    {
+        if (yeni == Rol.Yok)
+        {
+            throw new IsKuraliHatasi("Kullanıcının en az bir rolü olmalıdır.");
+        }
+
+        if (yeni == Roller)
+        {
+            return;
+        }
+
+        Roller = yeni;
+        DamgayiYenile();
+    }
+
     public void Pasiflestir()
     {
         Aktif = false;

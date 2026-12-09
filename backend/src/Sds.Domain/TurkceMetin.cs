@@ -25,6 +25,9 @@ public static class TurkceMetin
         return sb.ToString();
     }
 
+    /// <summary>Türkçe kurallarıyla büyük harf (i → İ, ı → I).</summary>
+    public static string BuyukHarf(string metin) => metin.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+
     /// <summary>Sayının okunuşuna göre yönelme eki: 1 → "'e", 2 → "'ye", 6 → "'ya", 10 → "'a" (örn. "ÖÇ2'ye").</summary>
     public static string YonelmeEki(int sayi)
     {

@@ -15,6 +15,58 @@ public record SinavTuruKodlari(IReadOnlyDictionary<string, SinavTuru> Kodlar)
         ["3"] = SinavTuru.Butunleme,
     });
 
+    /// <summary>Kodlar boş olamaz, tekrar edemez ve (alan tanımlıysa) alan uzunluğunu aşamaz.</summary>
+    public IReadOnlyList<string> Dogrula(AlanAraligi? alan)
+    {
+        var hatalar = new List<string>();
+        foreach (var tur in Enum.GetValues<SinavTuru>().Where(t => !Kodlar.Values.Contains(t)))
+        {
+            hatalar.Add($"{TurAdi(tur)} için kod girilmedi.");
+        }
+
+        foreach (var kod in Kodlar.Keys)
+        {
+            if (string.IsNullOrWhiteSpace(kod) || kod != kod.Trim())
+            {
+                hatalar.Add("Sınav türü kodu boş olamaz ve boşluk içeremez.");
+            }
+            else if (alan is not null && kod.Length > alan.Uzunluk)
+            {
+                hatalar.Add($"'{kod}' kodu sınav türü alanından ({alan.Uzunluk} karakter) uzun.");
+            }
+        }
+
+        return hatalar;
+    }
+
+    /// <summary>Tür → kod girdisinden (yönetim paneli) kodları oluşturur; geçersizse <paramref name="kodlar"/> boş döner.</summary>
+    public static IReadOnlyList<string> Olustur(IReadOnlyDictionary<SinavTuru, string> turKodlari, AlanAraligi? alan, out SinavTuruKodlari? kodlar)
+    {
+        kodlar = null;
+        var temiz = turKodlari.ToDictionary(x => x.Key, x => x.Value?.Trim() ?? string.Empty);
+        var hatalar = temiz.GroupBy(x => x.Value).Where(g => g.Key.Length > 0 && g.Count() > 1)
+            .Select(g => $"'{g.Key}' kodu birden fazla sınav türüne verilmiş.")
+            .ToList();
+        if (hatalar.Count > 0)
+        {
+            return hatalar;
+        }
+
+        var aday = new SinavTuruKodlari(temiz.ToDictionary(x => x.Value, x => x.Key));
+        hatalar.AddRange(aday.Dogrula(alan).Distinct());
+        if (temiz.Values.Any(v => v.Length == 0) && !hatalar.Any(h => h.StartsWith("Sınav türü kodu boş")))
+        {
+            hatalar.Add("Sınav türü kodu boş olamaz ve boşluk içeremez.");
+        }
+
+        if (hatalar.Count == 0)
+        {
+            kodlar = aday;
+        }
+
+        return hatalar;
+    }
+
     /// <summary>
     /// Kayıtların sınav türü alanı girilen sınavla uyuşmuyorsa uyarılar (karar verildi: uyarı verilir, engellenmez).
     /// Alanı boş kayıtlar dikkate alınmaz.

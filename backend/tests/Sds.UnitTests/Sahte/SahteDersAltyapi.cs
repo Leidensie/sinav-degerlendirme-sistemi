@@ -38,6 +38,15 @@ public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu, IDersSinavSor
     public Task<bool> KodVarMiAsync(Guid akademikDonemId, string normalKod, CancellationToken ct = default) =>
         Task.FromResult(Dersler.Any(d => d.AkademikDonemId == akademikDonemId && d.Kod == normalKod));
 
+    public Task<IReadOnlyList<Ders>> YilinDersleriAsync(string yil, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Ders>>(Dersler.Where(d => d.AkademikDonem?.Yil == yil).ToList());
+
+    public Task<IReadOnlyList<string>> TumYillarAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<string>>(Dersler.Select(d => d.AkademikDonem?.Yil).OfType<string>().Distinct().ToList());
+
+    public Task<IReadOnlyDictionary<Guid, int>> EgitmenDersSayilariAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(Dersler.SelectMany(d => d.Egitmenler).GroupBy(e => e.KullaniciId).ToDictionary(g => g.Key, g => g.Count()));
+
     public Task<bool> EgitmenMiAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default) =>
         Task.FromResult(Dersler.Any(d => d.Id == dersId && d.EgitmenMi(kullaniciId)));
 

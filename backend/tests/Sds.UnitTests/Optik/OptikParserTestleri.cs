@@ -394,3 +394,24 @@ public class OptikParserTestleri
         sonuc.Kayitlar.Single().NumaraBos.Should().BeTrue();
     }
 }
+
+/// <summary>Optik Form Ayarları önizlemesindeki örnek satırlar gerçek düzendedir: varsayılan ayarla gerçek parser doğru okur.</summary>
+public class OptikOrnekSatirlariTestleri
+{
+    [Fact]
+    public async Task Ornek_satirlar_varsayilan_ayarla_okunur()
+    {
+        var metin = string.Join("\r\n", OptikOrnekSatirlari.Satirlar);
+
+        var sonuc = await new OptikParser().AyristirAsync(new MemoryStream(new UTF8Encoding(false).GetBytes(metin)), OptikFormatAyari.Varsayilan);
+
+        sonuc.Hatalar.Should().BeEmpty();
+        sonuc.Kayitlar.Should().HaveCount(4);
+        sonuc.Kayitlar[0].AnahtarSatiri.Should().BeTrue();
+        sonuc.Kayitlar[1].Should().Match<OptikKaydi>(k => k.OgrenciNo == "233301014" && k.AdSoyad == "ÖRNEK ÖĞRENCİ" && k.Kitapcik == "A" && k.SinavTuru == "1");
+        sonuc.Kayitlar[2].OgrenciNo.Should().Be("2333010 7", "okunamayan hane korunur");
+        sonuc.Kayitlar[3].NumaraBos.Should().BeTrue();
+        sonuc.SoruSayisi.Should().Be(25, "anahtar satırının uzunluğundan");
+        OptikOrnekSatirlari.Satirlar.Should().OnlyContain(s => s.Length == OptikOrnekSatirlari.SatirUzunlugu);
+    }
+}
