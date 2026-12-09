@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BilgiliBaslik } from '@/components/bilgi/BilgiKutusu'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
@@ -26,7 +27,7 @@ export function SifreTalepleriSayfasi() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Şifre Sıfırlama Talepleri</h1>
+      <BilgiliBaslik anahtar="yonetimSifreTalepleri">Şifre Sıfırlama Talepleri</BilgiliBaslik>
       <Card dolgusuz>
         <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-gray-200 px-4">
           {sekmeler.map((s) => (

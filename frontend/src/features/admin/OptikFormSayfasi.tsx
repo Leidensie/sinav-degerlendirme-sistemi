@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
+import { BilgiliBaslik } from '@/components/bilgi/BilgiKutusu'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
@@ -18,7 +19,7 @@ export function OptikFormSayfasi() {
   const ayarlar = useOptikFormAyarlari()
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Optik Form Ayarları</h1>
+      <BilgiliBaslik anahtar="yonetimOptikForm">Optik Form Ayarları</BilgiliBaslik>
       {ayarlar.isPending ? (
         <div className="flex justify-center py-8 text-vurgu-500">
           <Spinner />

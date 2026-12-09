@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
+import { useBilgiKutusu } from '@/components/bilgi/useBilgiKutusu'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -22,7 +24,7 @@ import { useDuzenlemeyeAc } from '@/features/ogrenme-ciktilari/api'
 import { OgrenmeCiktilariAdimi } from '@/features/ogrenme-ciktilari/OgrenmeCiktilariAdimi'
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { ApiHatasi } from '@/lib/api'
-import { ACIK_UCLU_ADIMLARI, COKTAN_SECMELI_ADIMLARI, gecerliAdim, HAZIR_ADIM_SAYISI } from './adimlar'
+import { ACIK_UCLU_ADIMLARI, COKTAN_SECMELI_ADIMLARI, gecerliAdim, HAZIR_ADIM_SAYISI, sihirbazBilgiAnahtari } from './adimlar'
 import { useSinav } from './api'
 import { SinavSilModali } from './SinavSilModali'
 
@@ -48,6 +50,10 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   const dersYolu = `/dersler/${ders.id}`
   const istenen = arama.get('adim')
   const tamamlanan = sinav.data?.tamamlananAdim
+  const istenenAdim = istenen === null ? null : Number(istenen)
+  const bilgi = useBilgiKutusu(
+    sihirbazBilgiAnahtari(sinav.data?.format === 'AcikUclu', tamamlanan === undefined ? 1 : gecerliAdim(istenenAdim, tamamlanan)),
+  )
 
   // Adım adreste yoksa kalınan yer adrese yazılır; böylece bir adım tamamlanınca sayfa kendiliğinden ilerlemez.
   useEffect(() => {
@@ -79,7 +85,7 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   }
 
   const s = sinav.data
-  const adim = gecerliAdim(istenen === null ? null : Number(istenen), s.tamamlananAdim)
+  const adim = gecerliAdim(istenenAdim, s.tamamlananAdim)
   const git = (n: number) => {
     setArama({ adim: String(n) })
     window.scrollTo({ top: 0 })
@@ -93,9 +99,12 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
       {breadcrumb}
       <div className="flex flex-wrap items-start gap-3">
         <div>
-          <h1 className="text-xl font-semibold">
-            {sinavTuruAdi[tur]} · {sinavFormatiAdi[s.format]}
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold">
+              {sinavTuruAdi[tur]} · {sinavFormatiAdi[s.format]}
+            </h1>
+            <BilgiDugmesi bilgi={bilgi} />
+          </div>
           <p className="mt-1 text-sm text-gray-500">
             {ders.kod} – {ders.ad} ·{' '}
             {tamamlandi ? 'Tamamlandı, adımlar salt okunur.' : 'Taslak, her değişiklik sunucuya kaydedilir.'}
@@ -105,6 +114,7 @@ function SihirbazIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           Sınavı Sil
         </Button>
       </div>
+      <BilgiKutusu bilgi={bilgi} />
 
       <>
           {tamamlandi && (

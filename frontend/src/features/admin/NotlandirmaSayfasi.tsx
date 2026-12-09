@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BilgiliBaslik } from '@/components/bilgi/BilgiKutusu'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { OnayModali } from '@/components/ui/OnayModali'
@@ -16,7 +17,7 @@ export function NotlandirmaSayfasi() {
   const ayarlar = useNotlandirmaAyarlari()
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Notlandırma Yönetmeliği</h1>
+      <BilgiliBaslik anahtar="yonetimNotlandirma">Notlandırma Yönetmeliği</BilgiliBaslik>
       {ayarlar.isPending ? (
         <div className="flex justify-center py-8 text-vurgu-500">
           <Spinner />

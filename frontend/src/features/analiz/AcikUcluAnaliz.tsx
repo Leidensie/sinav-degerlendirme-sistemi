@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
+import { useBilgiKutusu } from '@/components/bilgi/useBilgiKutusu'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { IndirDugmesi } from '@/components/ui/IndirDugmesi'
@@ -22,6 +24,7 @@ import { YapayZekaKarti } from '@/features/yapay-zeka/YapayZekaKarti'
  */
 export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   const analiz = useAcikUcluAnalizi(ders.id, tur)
+  const bilgi = useBilgiKutusu('acikUcluAnaliz')
   const dersYolu = `/dersler/${ders.id}`
 
   const breadcrumb = (
@@ -60,7 +63,10 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
       {breadcrumb}
       <div className="flex flex-wrap items-start gap-3">
         <div className="mr-auto">
-          <h1 className="text-xl font-semibold">Açık Uçlu Sınav Analizi</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold">Açık Uçlu Sınav Analizi</h1>
+            <BilgiDugmesi bilgi={bilgi} />
+          </div>
           <p className="mt-1 text-sm text-gray-500">
             {a.genel.dersKodu} – {a.genel.dersAdi} · {sinavTuruAdi[a.genel.sinavTuru]} · {a.genel.akademikYil} {donemAdi[a.genel.donem]}
           </p>
@@ -83,6 +89,7 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
           </IndirDugmesi>
         </div>
       </div>
+      <BilgiKutusu bilgi={bilgi} />
 
       <Kartlar a={a} />
       {!a.soruBazliPuanYok && a.soruPuansizGirenSayisi > 0 && (
