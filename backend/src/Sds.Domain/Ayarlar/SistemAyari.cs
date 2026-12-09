@@ -7,6 +7,7 @@ public class SistemAyari
     public const string OptikSinavTuruKodlari = "OptikSinavTuruKodlari";
     public const string AnalizKurallari = "AnalizKurallari";
     public const string NotlandirmaYonetmeligi = "NotlandirmaYonetmeligi";
+    public const string HarfNotuSemalari = "HarfNotuSemalari";
 
     public string Anahtar { get; private set; } = string.Empty;
     public string DegerJson { get; private set; } = string.Empty;

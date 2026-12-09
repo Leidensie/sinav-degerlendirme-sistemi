@@ -62,6 +62,19 @@ public class Ders
         }
     }
 
+    /// <summary>Yönetici eğitmeni dersten çıkarır; dersin en az bir eğitmeni kalmalıdır.</summary>
+    public void EgitmenCikar(Guid kullaniciId)
+    {
+        var egitmen = _egitmenler.FirstOrDefault(e => e.KullaniciId == kullaniciId)
+            ?? throw new IsKuraliHatasi("Kullanıcı bu dersin eğitmeni değil.");
+        if (_egitmenler.Count == 1)
+        {
+            throw new IsKuraliHatasi("Dersin en az bir eğitmeni olmalıdır; önce başka bir eğitmen atayın.");
+        }
+
+        _egitmenler.Remove(egitmen);
+    }
+
     private static string AdDogrula(string? ad)
     {
         var temizAd = ad?.Trim() ?? string.Empty;

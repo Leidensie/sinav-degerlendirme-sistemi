@@ -11,6 +11,8 @@ public interface IKullaniciDeposu
 
     Task<IReadOnlyList<Kullanici>> IdlerleGetirAsync(IReadOnlyCollection<Guid> idler, CancellationToken ct = default);
 
+    Task<IReadOnlyList<Kullanici>> TumuAsync(CancellationToken ct = default);
+
     Task<bool> HerhangiBiriVarMiAsync(CancellationToken ct = default);
 
     void Ekle(Kullanici kullanici);

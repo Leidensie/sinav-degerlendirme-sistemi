@@ -17,6 +17,15 @@ public interface IDersDeposu
     /// <summary><paramref name="normalKod"/> <see cref="DersKodu.Normallestir"/> ile normalleştirilmiş olmalıdır.</summary>
     Task<bool> KodVarMiAsync(Guid akademikDonemId, string normalKod, CancellationToken ct = default);
 
+    /// <summary>Bir akademik yıldaki (iki dönem) tüm dersler, akademik dönemleri ve eğitmenleriyle (yönetim paneli).</summary>
+    Task<IReadOnlyList<Ders>> YilinDersleriAsync(string yil, CancellationToken ct = default);
+
+    /// <summary>Dersi olan tüm akademik yıllar.</summary>
+    Task<IReadOnlyList<string>> TumYillarAsync(CancellationToken ct = default);
+
+    /// <summary>Kullanıcı kimliği → eğitmeni olduğu ders sayısı.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> EgitmenDersSayilariAsync(CancellationToken ct = default);
+
     Task<bool> EgitmenMiAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default);
 
     void Ekle(Ders ders);

@@ -26,6 +26,15 @@ public class DersDeposu(SdsDbContext db) : IDersDeposu, IAkademikDonemDeposu
     public Task<bool> KodVarMiAsync(Guid akademikDonemId, string normalKod, CancellationToken ct = default) =>
         db.Dersler.AnyAsync(d => d.AkademikDonemId == akademikDonemId && d.Kod == normalKod, ct);
 
+    public async Task<IReadOnlyList<Ders>> YilinDersleriAsync(string yil, CancellationToken ct = default) =>
+        await db.Dersler.Include(d => d.AkademikDonem).Include(d => d.Egitmenler).Where(d => d.AkademikDonem!.Yil == yil).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<string>> TumYillarAsync(CancellationToken ct = default) =>
+        await db.Dersler.Select(d => d.AkademikDonem!.Yil).Distinct().ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> EgitmenDersSayilariAsync(CancellationToken ct = default) =>
+        await db.Set<DersEgitmen>().GroupBy(e => e.KullaniciId).Select(g => new { g.Key, Sayi = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Sayi, ct);
+
     public Task<bool> EgitmenMiAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default) =>
         db.Set<DersEgitmen>().AnyAsync(e => e.DersId == dersId && e.KullaniciId == kullaniciId, ct);
 
