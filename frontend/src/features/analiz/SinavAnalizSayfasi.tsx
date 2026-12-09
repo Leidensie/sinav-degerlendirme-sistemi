@@ -1,10 +1,9 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
+import { IndirDugmesi } from '@/components/ui/IndirDugmesi'
 import { Card } from '@/components/ui/Card'
 import { SayfaYukleniyor } from '@/components/ui/Spinner'
-import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
 import { useDers } from '@/features/dersler/api'
 import { DersHatasi } from '@/features/dersler/DersSayfasi'
@@ -13,7 +12,7 @@ import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
 import { useSinav } from '@/features/sinav-sihirbazi/api'
 import { AcikUcluAnalizIcerigi } from './AcikUcluAnaliz'
-import { analizExcelIndir, useSinavAnalizi } from './api'
+import { analizExcelIndir, resmiFormIndir, useSinavAnalizi } from './api'
 import { sayiYaz } from './analizYardimcilari'
 import { PuanDagilimiGrafigi, SeviyeLejanti, SoruHalkasi } from './Grafikler'
 import { CiktiBasarilari, HarfDagilimiKarti, OgrenciIncelemesi, SikDagilimiTablosu } from './RaporBolumleri'
@@ -41,8 +40,6 @@ function BicimeGoreAnaliz({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
 
 function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   const analiz = useSinavAnalizi(ders.id, tur)
-  const toast = useToast()
-  const [indiriliyor, setIndiriliyor] = useState(false)
   const dersYolu = `/dersler/${ders.id}`
 
   const breadcrumb = (
@@ -76,17 +73,6 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   }
 
   const a = analiz.data
-  const indir = async () => {
-    setIndiriliyor(true)
-    try {
-      await analizExcelIndir(ders.id, tur)
-    } catch (h) {
-      toast(h instanceof Error ? h.message : 'Dosya indirilemedi.', 'hata')
-    } finally {
-      setIndiriliyor(false)
-    }
-  }
-
   return (
     <div className="space-y-6 print:space-y-4">
       {breadcrumb}
@@ -107,9 +93,12 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           <Button varyant="ikincil" onClick={() => window.print()}>
             Yazdır
           </Button>
-          <Button yukleniyor={indiriliyor} onClick={() => void indir()}>
+          <IndirDugmesi varyant="ikincil" indir={() => analizExcelIndir(ders.id, tur)} title="Sade analiz Excel'i (özet, sorular, öğrenme çıktıları)">
             Excel İndir
-          </Button>
+          </IndirDugmesi>
+          <IndirDugmesi indir={() => resmiFormIndir(ders.id, tur)} title="TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İOK Kağıt)">
+            Resmi Form (TF-BM-SBA-01)
+          </IndirDugmesi>
         </div>
       </div>
 
