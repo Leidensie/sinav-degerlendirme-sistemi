@@ -22,6 +22,14 @@ public class DonemDegerlendirmeController(DonemDegerlendirmeServisi donem) : Con
     [HttpGet]
     public Task<DonemDegerlendirmeDto> Getir(Guid dersId, CancellationToken ct) => donem.GetirAsync(dersId, User.KullaniciId(), ct);
 
+    /// <summary>Dönem Excel'i: Kurs Özeti, Öğrenci Puanları, Sınav İstatistikleri, Öğrenme Çıktıları.</summary>
+    [HttpGet("excel")]
+    public async Task<FileContentResult> Excel(Guid dersId, CancellationToken ct)
+    {
+        var rapor = await donem.ExcelAsync(dersId, User.KullaniciId(), ct);
+        return File(rapor.Icerik, rapor.IcerikTuru, rapor.DosyaAdi);
+    }
+
     [HttpPost("yeniden-hesapla")]
     public Task<DonemDegerlendirmeDto> YenidenHesapla(Guid dersId, CancellationToken ct) => donem.YenidenHesaplaAsync(dersId, User.KullaniciId(), ct);
 

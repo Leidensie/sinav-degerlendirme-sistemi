@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sds.Api.Kimlik;
 using Sds.Application.Analiz;
+using Sds.Application.Raporlama;
 using Sds.Domain.Dersler;
 
 namespace Sds.Api.Controllers;
@@ -10,7 +11,7 @@ namespace Sds.Api.Controllers;
 [ApiController]
 [Route("api/dersler/{dersId:guid}/sinavlar/{tur}/analiz")]
 [Authorize(Policy = Politikalar.DersErisimi)]
-public class AnalizController(SinavAnalizServisi analiz) : ControllerBase
+public class AnalizController(SinavAnalizServisi analiz, SinavFormuServisi form) : ControllerBase
 {
     [HttpGet]
     public Task<SinavAnaliziDto> Getir(Guid dersId, SinavTuru tur, CancellationToken ct) => analiz.GetirAsync(dersId, tur, ct);
@@ -19,6 +20,14 @@ public class AnalizController(SinavAnalizServisi analiz) : ControllerBase
     public async Task<FileContentResult> Excel(Guid dersId, SinavTuru tur, CancellationToken ct)
     {
         var rapor = await analiz.ExcelAsync(dersId, tur, ct);
+        return File(rapor.Icerik, rapor.IcerikTuru, rapor.DosyaAdi);
+    }
+
+    /// <summary>Resmi TF-BM-SBA-01 formu (Analiz, Liste, İOK Kağıt); çoktan seçmeli ve açık uçlu sınavda.</summary>
+    [HttpGet("resmi-form")]
+    public async Task<FileContentResult> ResmiForm(Guid dersId, SinavTuru tur, CancellationToken ct)
+    {
+        var rapor = await form.ExcelAsync(dersId, tur, ct);
         return File(rapor.Icerik, rapor.IcerikTuru, rapor.DosyaAdi);
     }
 }

@@ -14,6 +14,9 @@ export const useSinavAnalizi = (dersId: string, tur: SinavTuru, etkin = true) =>
 
 export const analizExcelIndir = (dersId: string, tur: SinavTuru) => apiIndir(`${sinavYolu(dersId, tur)}/analiz/excel`, 'Analiz.xlsx')
 
+/** Resmi TF-BM-SBA-01 formu (Analiz, Liste, İOK Kağıt); iki sınav formatında da aynı uç. */
+export const resmiFormIndir = (dersId: string, tur: SinavTuru) => apiIndir(`${sinavYolu(dersId, tur)}/analiz/resmi-form`, 'TF-BM-SBA-01.xlsx')
+
 export const useAcikUcluAnalizi = (dersId: string, tur: SinavTuru, etkin = true) =>
   useQuery({
     queryKey: [...sinavAnahtari(dersId, tur), 'acik-uclu-analiz'],

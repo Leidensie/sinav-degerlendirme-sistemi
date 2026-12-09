@@ -167,6 +167,17 @@ public class AcikUcluTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
         var cs = await Istemci(_token).GetAsync($"{_sinav}/analiz");
         cs.StatusCode.Should().Be(HttpStatusCode.BadRequest, "açık uçlu sınavda çoktan seçmeli analiz açılmaz");
         (await Istemci(_token).GetAsync($"{Acik}/analiz/excel")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Resmi form (TF-BM-SBA-01): soru ortalamaları analizle aynı, İOK başlıkları hesaplanmış puanla, formül yok.
+        var form = await Istemci(_token).GetAsync($"{_sinav}/analiz/resmi-form");
+        form.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var fk = new XLWorkbook(new MemoryStream(await form.Content.ReadAsByteArrayAsync()));
+        fk.Worksheets.Select(w => w.Name).Should().Equal("Analiz", "Liste", "İOK Kağıt");
+        fk.Worksheet("Liste").Cell(4, 5).GetValue<decimal>().Should().Be(Math.Round(a.Sorular[0].Ortalama!.Value, 2, MidpointRounding.AwayFromZero));
+        fk.Worksheet("Liste").Cell(4, 4).GetValue<decimal>().Should().Be(Math.Round(a.Ozet.Ortalama!.Value, 2, MidpointRounding.AwayFromZero));
+        var enYuksek = a.Ogrenciler.Max(o => o.DuzeltilmisPuan);
+        fk.Worksheet("İOK Kağıt").Cell(4, 4).GetString().Should().Be($"İyi Kağıt ({enYuksek:0} puan)");
+        fk.Worksheets.SelectMany(w => w.CellsUsed()).Should().NotContain(c => c.HasFormula);
     }
 
     [Fact]

@@ -267,7 +267,7 @@ Sınav sonradan "Açık Uçlu Sınavı Düzenle" sayfasından düzenlenebilir.
 - **Yazdır** (yazdırma için ayrı CSS) ve **Excel İndir**.
 - Puan dağılımı aralıkları maks. puana oranla yüzdedir; alt sınır aralığa dahildir, 100 son aralıktadır. Kartlar ve dağılım düzeltilmiş puandan hesaplanır.
 - Şık dağılımında kitapçık süzgeci (Tümü / A / B ...) vardır; doğru şık kitapçıklarda farklıysa "Tümü"de bu belirtilir.
-- **Excel İndir (karar verildi)**: şimdilik sade analiz Excel'i (Özet, Sorular, Öğrenme Çıktıları + öğrenci çıktı başarıları). Resmi TF-BM-SBA-01 formu Aşama 9'da.
+- **Excel İndir (karar verildi)**: sade analiz Excel'i (Özet, Sorular, Öğrenme Çıktıları + öğrenci çıktı başarıları). Yanında **Resmi Form (TF-BM-SBA-01)** düğmesi (§9.3, Aşama 9); iki format için de.
 - **Harf Notu Dağılımı** (Aşama 8): öğrenci incelemesinde harf notu ve şema sırasıyla harf dağılımı (sınava girenler); şema sınav tamamlanırken kopyalanan snapshot'tır. Excel'in Özet sayfasında da.
 
 ### 9.2 Açık Uçlu Sınav Analizi
@@ -287,6 +287,17 @@ Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme F
 3. **İOK Kağıt** (İyi / Orta / Kötü kağıt): en yüksek, ortalamaya en yakın ve en düşük puanlı öğrencilerin soru bazlı puanları; başlıkta puan değeri yazılır.
    Not: Mevcut sistemin çıktısında "Orta" ve "Kötü" başlıklarında **#DEĞER! hatası** var. Yeni sistemde bu başlıklar formülle değil, hesaplanmış değerle yazılmalı.
 - `[AÇIK]` Gerçek şablon gelince hücre yerleşimi ona birebir uydurulacak. O zamana kadar bu açıklamaya göre üretilir. Üretici `IRaporOlusturucu` arkasındadır.
+- **Kararlar (Aşama 9; `gercek-veri/` altında şablon yoktu, bu tarife göre üretildi)**:
+  - Form iki sınav formatında da üretilir. Grup sayısı = kitapçık sayısı (açık uçluda 1). Sınav tarihi sistemde tutulmadığı için hücre boş bırakılır (elle doldurulur).
+    Revizyon Tarihi "-", Revizyon No "00", Sayfa No "1"; bölüm adı ve doküman bilgileri oluşturucu sınıfta sabittir.
+  - Puan aralıkları 100 üzerindendir (maks. puan 100 değilse ölçeklenir); yüzde = aralıktaki öğrenci / sınava giren. Ortalama ve std. sapma (n−1) sınavın kendi ölçeğinde,
+    "0–15 hariç" ortalama 100 üzerinden 0–15 aralığına düşenleri dışarıda bırakır. Değerler düzeltilmiş puandan.
+  - Soru sınıf ortalaması, zorluk ve İOK kağıtları yalnız soru bazlı verisi olan öğrencilerden (çoktan seçmelide optik cevabı olan, açık uçluda soru puanı olan).
+    Çoktan seçmelide soru puanı öğrencinin kendi kitapçığındaki puandır (A numarasına göre). Zorluk: çoktan seçmelide doğru oranı, açık uçluda ortalama / tam puan.
+  - İyi = en yüksek, Kötü = en düşük, Orta = sınıf ortalamasına (tüm girenler) en yakın düzeltilmiş puan; eşitlikte küçük öğrenci numarası. Başlıklar hesaplanmış değerle yazılır.
+  - Analiz sayfasında soru matrisi 20 soruluk bloklara bölünür (sorular sütunlarda). Çıktı listesinde her çıktının başarısı ve ulaşan oranı da yazılır (§7.6).
+  - Liste sayfasında girmeyenler dahil tüm öğrenciler ("Girmedi"); üstte "Sorulara göre ort. puanlar" ve tam puan satırları. "Sınavın Değerlendirmesi" boş kutudur.
+  - Grafikler yerel Excel grafikleridir (hücrelere bağlı, resim değil). Hiçbir hücrede formül yoktur.
 - Zorluk derecesi eşikleri (soru doğru oranına göre): ≥ %80 → 1, %60–79 → 2, %40–59 → 3, %20–39 → 4, < %20 → 5 (ayarlanabilir sabitler).
 
 ### 9.4 Dönem Analiz Raporu
@@ -296,7 +307,10 @@ Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme F
 - **Harf Notu Dağılımı**: çubuğa tıklayınca alttaki liste o harfe filtrelenir. Lejant: "FF: 79, DC: 23, ...".
 - **Ağırlıklı Puan Dağılımı** histogramı (ortalamanın bulunduğu aralık vurgulu).
 - **Tüm Öğrenci Listesi**: Öğrenci No, Ad Soyad, Vize, Final, Büt, **Etkin Sınav** (final veya bütünleme, hangisi lehine ise), Ağırlıklı Ort., Harf, **Durum** (Geçti / Şartlı / Kaldı), GANO (girildiyse). Harf ve durum filtre düğmeleri (Tümü, AA, ..., FF; Şartlı), arama, sıralama. "GANO Yükle" düğmesi.
-- **Excel İndir** → 4 sayfa: **Kurs Özeti** (kod, ad, akademik yıl, toplam sınav sayısı, kayıtlı öğrenci), **Öğrenci Puanları** (no, ad, her sınav için puan + harf), **Sınav İstatistikleri**, **Öğrenme Çıktıları** (sınav türü, çıktı, başarı oranı %). (Aşama 9; Aşama 8'de düğme pasif.)
+- **Excel İndir** → 4 sayfa: **Kurs Özeti** (kod, ad, akademik yıl, toplam sınav sayısı, kayıtlı öğrenci), **Öğrenci Puanları** (no, ad, her sınav için puan + harf), **Sınav İstatistikleri**, **Öğrenme Çıktıları** (sınav türü, çıktı, başarı oranı %). (Aşama 9.)
+  Kararlar (Aşama 9): sınav harfleri dönem kaydındaki (snapshot) şemayla 100 üzerinden puana verilir; Öğrenci Puanları'nda etkin sınav, ağırlıklı ortalama, harf, durum,
+  GANO ve not ("Sınavlara girmedi", "Vize listesinde yok") sütunları da vardır; Kurs Özeti'nde sonuç sayıları, kurallar ve harf dağılımı; Sınav İstatistikleri'nde dönem
+  (ağırlıklı) satırı; Öğrenme Çıktıları'nda her sınav ve dönem (ağırlıklı) satırları.
 - **Kararlar (Aşama 8)**:
   - **Öğrenci kümesi**: tamamlanmış vize, final ve bütünleme not tablolarının (göz ardı edilenler hariç) numaraya göre birleşimi. Taslak sınav hesaba katılmaz, raporda uyarı verilir.
   - **Hiçbir sınava girmeyen öğrenci** listede FF / Kaldı görünür ama ayrıca **"Sınavlara girmedi"** diye işaretlenir ve süzülebilir; "Giren" sayılmaz,

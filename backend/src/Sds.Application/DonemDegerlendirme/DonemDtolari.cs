@@ -67,6 +67,10 @@ public record DonemDegerlendirmeDto(
     IReadOnlyList<DonemCiktisiDto> Ciktilar,
     IReadOnlyList<string> Uyarilar);
 
+/// <summary>Dönem Excel'i (4 sayfa) için veri; sınav harfleri dönem kaydındaki şemayla, 100 üzerinden puana göre.</summary>
+/// <param name="SinavHarfleri">Öğrenci no → sınav türü → harf (yalnız girdiği sınavlar).</param>
+public record DonemExcelVerisi(DonemDegerlendirmeDto Rapor, IReadOnlyDictionary<string, IReadOnlyDictionary<SinavTuru, string>> SinavHarfleri);
+
 public record GanoGirdisi(string OgrenciNo, decimal? Gano);
 
 /// <summary>Tablodan tek tek GANO; boş değer siler.</summary>

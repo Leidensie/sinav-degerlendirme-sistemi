@@ -335,6 +335,38 @@ public class OgrenmeCiktilariTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fab
     }
 
     [Fact]
+    public async Task Resmi_form_uc_sayfa_ve_analizle_tutarli_degerler()
+    {
+        await GirisVeDersAsync();
+        await DortAdimAsync("Vize");
+        await EsleAsync("Vize");
+        await PutAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari", new { ciktilar = new[] { Cikti(null, "Temel kavramlar", [1, 2, 3]) } });
+        await PostAsync<OgrenmeCiktilariDto>($"{Sinav("Vize")}/ogrenme-ciktilari/tamamla");
+        var a = await GetAsync<SinavAnaliziDto>($"{Sinav("Vize")}/analiz");
+
+        var yanit = await Istemci(_token).GetAsync($"{Sinav("Vize")}/analiz/resmi-form");
+
+        yanit.StatusCode.Should().Be(HttpStatusCode.OK);
+        yanit.Content.Headers.ContentDisposition!.FileNameStar.Should().Be("BIL301_VIZE_TF-BM-SBA-01.xlsx");
+        using var kitap = new XLWorkbook(new MemoryStream(await yanit.Content.ReadAsByteArrayAsync()));
+        kitap.Worksheets.Select(w => w.Name).Should().Equal("Analiz", "Liste", "İOK Kağıt");
+        kitap.Worksheets.SelectMany(w => w.CellsUsed()).Should().NotContain(c => c.HasFormula);
+
+        var analiz = kitap.Worksheet("Analiz");
+        IXLCell Hucre(string metin) => analiz.CellsUsed().First(c => c.GetString() == metin);
+        Hucre("Sınava Giren Öğrenci Sayısı").CellRight().GetValue<int>().Should().Be(a.Ozet.Giren);
+        Hucre("Grup Sayısı").CellRight().GetValue<int>().Should().Be(a.Genel.KitapcikSayisi);
+        Hucre("Soru Sayısı").CellRight(5).GetValue<int>().Should().Be(a.Genel.SoruSayisi);
+
+        // Soru 1'in sınıf ortalaması: optik cevabı olanların kendi kitapçığındaki puanla aldığı puanın ortalaması.
+        var optikli = a.Ogrenciler.Where(o => o.Cevaplar is not null).ToList();
+        var s1 = optikli.Average(o => o.Cevaplar!.Single(c => c.SoruNo == 1).Alinan);
+        kitap.Worksheet("Liste").Cell(4, 5).GetValue<decimal>().Should().Be(Math.Round(s1, 2, MidpointRounding.AwayFromZero));
+        kitap.Worksheet("İOK Kağıt").Cell(4, 4).GetString().Should().Be($"İyi Kağıt ({optikli.Max(o => o.DuzeltilmisPuan):0} puan)");
+        kitap.Worksheet("İOK Kağıt").Cell(4, 6).GetString().Should().Be($"Kötü Kağıt ({optikli.Min(o => o.DuzeltilmisPuan):0} puan)");
+    }
+
+    [Fact]
     public async Task Baska_hocanin_dersinde_analiz_ve_ciktilar_yasak()
     {
         await GirisVeDersAsync();

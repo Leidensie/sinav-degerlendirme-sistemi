@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { IndirDugmesi } from '@/components/ui/IndirDugmesi'
 import { OnayModali } from '@/components/ui/OnayModali'
 import { SayfaYukleniyor } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/toast/useToast'
@@ -14,7 +15,7 @@ import { DersHatasi } from '@/features/dersler/DersSayfasi'
 import { analizYolu, donemAdi, sinavFormatiAdi, sinavTuruAdi } from '@/features/dersler/etiketler'
 import type { DersDetay } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
-import { useDonemDegerlendirmesi, useDonemIslemi } from './api'
+import { donemExcelIndir, useDonemDegerlendirmesi, useDonemIslemi } from './api'
 import { BasariHalkasi, SinavOrtalamalariGrafigi } from './DonemGrafikleri'
 import { DURUM_RENKLERI, ortalamaAraligi } from './donemYardimcilari'
 import { GanoYuklemeModali } from './GanoYuklemeModali'
@@ -93,9 +94,9 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
           <Button varyant="ikincil" onClick={() => window.print()}>
             Yazdır
           </Button>
-          <Button varyant="ikincil" disabled title="Dönem Excel'i (4 sayfa) resmi raporlarla birlikte Aşama 9'da eklenecek.">
+          <IndirDugmesi indir={() => donemExcelIndir(ders.id)} title="Kurs Özeti, Öğrenci Puanları, Sınav İstatistikleri, Öğrenme Çıktıları">
             Excel İndir
-          </Button>
+          </IndirDugmesi>
         </div>
       </div>
 

@@ -3,6 +3,7 @@ using Sds.Application.Dersler;
 using Sds.Application.Ortak;
 using Sds.Application.PuanListesi;
 using Sds.Application.Puanlama;
+using Sds.Application.Raporlama;
 using Sds.Application.Sinavlar;
 using Sds.Domain;
 using Sds.Domain.Dersler;
@@ -24,13 +25,30 @@ public class DonemDegerlendirmeServisi(
     IPuanListesiOkuyucu puanListesiOkuyucu,
     SistemAyarlari ayarlar,
     IBirimIs birimIs,
-    TimeProvider saat)
+    TimeProvider saat,
+    IRaporOlusturucu<DonemExcelVerisi> excel)
 {
     public async Task<DonemDegerlendirmeDto> GetirAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default)
     {
         var (ders, tumSinavlar) = await AcikAsync(dersId, ct);
         var kayit = await KayitAsync(dersId, kullaniciId, ct);
         return await RaporAsync(ders, tumSinavlar, kayit, ct);
+    }
+
+    /// <summary>
+    /// Dönem Excel'i (GEREKSINIMLER §9.4): Kurs Özeti, Öğrenci Puanları, Sınav İstatistikleri, Öğrenme Çıktıları. Rapordaki değerler aynen
+    /// yazılır; her sınavın harfi dönem kaydındaki (snapshot) şemayla 100 üzerinden puana verilir.
+    /// </summary>
+    public async Task<RaporDosyasi> ExcelAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default)
+    {
+        var rapor = await GetirAsync(dersId, kullaniciId, ct);
+        var sema = rapor.Kurallar.Yonetmelik.HarfSemasi;
+        var harfler = rapor.Ogrenciler.ToDictionary(
+            o => o.OgrenciNo,
+            o => (IReadOnlyDictionary<SinavTuru, string>)new (SinavTuru Tur, decimal? Puan)[] { (SinavTuru.Vize, o.Vize), (SinavTuru.Final, o.Final), (SinavTuru.Butunleme, o.Butunleme) }
+                .Where(x => x.Puan is not null)
+                .ToDictionary(x => x.Tur, x => HarfNotuKurali.Harf(sema, x.Puan!.Value)));
+        return excel.Olustur(new DonemExcelVerisi(rapor, harfler));
     }
 
     /// <summary>Kural snapshot'ını yönetmeliğin güncel haliyle yeniler.</summary>
