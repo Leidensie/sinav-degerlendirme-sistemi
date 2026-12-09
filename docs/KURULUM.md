@@ -72,7 +72,7 @@ ver, onaylarsam commit'leyip push et. Ardından Aşama 1'e geçmeden önce bana 
 |---|---|
 | `./demo-baslat.sh` | Veritabanını (Docker), API'yi (5080) ve frontend'i (5173) arka planda başlatır, hazır olunca `http://localhost:5173` yazar. Zaten çalışan servisi yeniden başlatmaz. |
 | `./demo-durdur.sh` | API'yi ve frontend'i kapatır, veritabanı kapsayıcısını durdurur (veriler korunur). `--db-acik` ile veritabanı açık kalır. |
-| `./demo-veri-hazirla.sh` | Demo verisini API üzerinden sıfırdan kurar: `hoca@selcuk.edu.tr` hesabında BIL301 (çoktan seçmeli Vize ve açık uçlu Final tamamlanmış, analizler hazır) ve boş MAT102. |
+| `./demo-veri-hazirla.sh [--docker]` | Demo verisini API üzerinden sıfırdan kurar (`--docker`: `docker compose` ile açılan tam sisteme, http://localhost): `hoca@selcuk.edu.tr` hesabında BIL301 (çoktan seçmeli Vize ve açık uçlu Final tamamlanmış, analizler hazır) ve boş MAT102. |
 
 > ⚠️ **`demo-veri-hazirla.sh` geliştirme veritabanını (`.env`'deki `POSTGRES_DB`, varsayılan `sds`) onay sormadan SİLER** ve yeniden oluşturur.
 > Elle girdiğiniz tüm dersler, sınavlar ve kullanıcılar kaybolur. Betik silmeden önce veritabanını repo dışına yedekler:
@@ -85,3 +85,6 @@ Loglar ve PID dosyaları `${TMPDIR:-/tmp}/sds-demo/` altındadır (`api.log`, `w
 - Claude Code: PowerShell'de `irm https://claude.ai/install.ps1 | iex`. Git for Windows kurulu olsun.
 - Docker için Docker Desktop (WSL 2 tabanlı) gerekir. .NET 8 SDK ve Node 22'yi resmi sitelerden kur.
 - Repo GitHub'da olduğu için iki sistem arasında `git pull` ile geçiş yapabilirsin.
+
+## 9. Tam sistem Docker ile
+`docker compose up --build` → http://localhost (db + api + web/nginx). Ayrıntılar ve demo senaryosu: kökteki `README.md`.

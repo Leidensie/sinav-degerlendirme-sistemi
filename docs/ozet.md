@@ -9,6 +9,7 @@
 | 8. Dönem değerlendirme | ✅ PR #10 ile merge edildi |
 | 9. Excel raporları | ✅ PR #11 ile merge edildi |
 | 10. Yönetim paneli | ✅ PR #12 ile merge edildi |
+| 11. Paketleme | PR açılıyor |
 
 ## Kararlarım
 
@@ -36,3 +37,11 @@
 5. **Korumalar**: kendi yönetici yetkisini alma/kendini pasifleştirme yok; dersi olanın öğretim üyesi rolü alınamaz; dersin son eğitmeni çıkarılamaz; yalnız aktif öğretim üyesi atanır.
 6. **Optik canlı önizleme**: sunucudaki gerçek düzende 4 örnek satır (anahtar, normal, okunamayan haneli, boş numaralı) renkli; yönetici kendi .txt'sini tarayıcıda deneyebilir (yüklenmez). Sınav türü kodları da bu sayfada.
 7. Değişiklikler yalnız sonraki hesaplamalara uygulanır (sayfalarda uyarı kutusu); dönem sayfasındaki "kurallar değişti, yeniden hesapla" akışı Aşama 8'deki gibi.
+
+### Aşama 11 – Paketleme, yapay zeka yer tutucusu, README
+1. **Tek komut**: `docker compose up --build` → http://localhost. Port 80 doluysa `.env`'de `WEB_PORT`.
+2. **API dışarı açılmaz**, yalnız nginx üzerinden `/api`; böylece yerel geliştirme (5080/5173) ile Docker aynı anda çalışabilir (aynı veritabanını kullanırlar).
+3. **Migration API açılışında** (ayrı konteyner yok); demo hesapları yalnız boş veritabanında ve `Tohumlama__DemoHesaplar=true` iken.
+4. **Demo verisi Docker'a da kurulabilir**: `./demo-veri-hazirla.sh --docker` (önce yedek).
+5. **Yapay Zeka Yorumu kartı** iki analiz raporunda, "Yakında" rozetiyle; yazdırmada gizli. Arayüz `SinavYorumuUretAsync` hazır; istek öğrenci kişisel verisi içermez.
+6. **CI'da Docker duman testi**: imajlar derlenir, sistem açılır, sağlık + SPA + giriş denenir.
