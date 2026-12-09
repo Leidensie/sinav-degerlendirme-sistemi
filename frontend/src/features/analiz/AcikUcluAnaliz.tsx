@@ -14,6 +14,7 @@ import { sayiYaz } from './analizYardimcilari'
 import { PuanDagilimiGrafigi, SeviyeLejanti, SoruHalkasi } from './Grafikler'
 import { CiktiBasarilari, HarfDagilimiKarti } from './RaporBolumleri'
 import type { AcikUcluAnalizi } from './types'
+import { YapayZekaKarti } from '@/features/yapay-zeka/YapayZekaKarti'
 
 /**
  * Açık Uçlu Sınav Analizi (GEREKSINIMLER §9.2): kartlar, öğrenci seçimi, puan dağılımı, soru bazlı ortalamalar ve
@@ -138,6 +139,7 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
           </>
         )}
       </Card>
+      <YapayZekaKarti />
     </div>
   )
 }
