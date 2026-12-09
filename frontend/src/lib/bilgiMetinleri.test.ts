@@ -15,8 +15,9 @@ describe('bilgi metinleri', () => {
     expect(cumleSayisi(m)).toBeLessThanOrEqual(4)
   })
 
-  it.each(metinler)('%s: ünlem, emoji, madde işareti, kalın yazı, uzun tire yok', (_, m) => {
+  it.each(metinler)('%s: ünlem, noktalı virgül, emoji, madde işareti, kalın yazı, uzun tire yok', (_, m) => {
     expect(m).not.toMatch(/[!—–•*#]/)
+    expect(m).not.toContain(';')
     expect(m).not.toMatch(/\p{Extended_Pictographic}/u)
     expect(m).not.toMatch(/^\s*-/m)
   })

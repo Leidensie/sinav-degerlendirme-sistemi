@@ -2,62 +2,62 @@
  * Sayfaların üstündeki "Bilgi" kutusunda görünen metinler. Metinleri düzeltmek için yalnızca bu dosyayı değiştirmeniz yeterlidir.
  *
  * Yazım kuralları (bilgiMetinleri.test.ts denetler): 2-4 kısa cümle, "siz" hitabı, düz ve resmi dil.
- * Emoji, ünlem, madde işareti, kalın yazı, uzun tire ve pazarlama sözcükleri kullanılmaz.
+ * Emoji, ünlem, noktalı virgül, madde işareti, kalın yazı, uzun tire ve pazarlama sözcükleri kullanılmaz.
  */
 export const BILGI_METINLERI = {
   // Giriş ve hesap
   giris:
-    'Bu sayfadan kurumsal e-posta adresiniz ve şifrenizle sisteme giriş yaparsınız. Öğretim üyeleri ders panosuna, yöneticiler yönetim paneline yönlendirilir. Şifrenizi hatırlamıyorsanız "Şifremi unuttum" bağlantısıyla talep oluşturun; şifreniz yönetici onayından sonra sıfırlanır.',
+    'Kurumsal e-posta adresiniz ve şifrenizle giriş yapın. Öğretim üyeleri ders panosuna, yöneticiler yönetim paneline yönlendirilir. Şifrenizi hatırlamıyorsanız "Şifremi unuttum" bağlantısıyla talep oluşturun, şifreniz yönetici onayından sonra sıfırlanır.',
   sifreDegistir:
     'İlk girişinizde ya da şifreniz sıfırlandıktan sonra sisteme devam etmeden önce yeni bir şifre belirlemeniz gerekir. Mevcut şifrenizi ve iki kez yeni şifrenizi girin. Yeni şifre en az 8 karakter olmalı, en az bir harf ve bir rakam içermelidir.',
 
   // Dersler
   dersPanosu:
-    'Bu sayfada seçili akademik yılda eğitmeni olduğunuz dersler listelenir. Sınav girmek ya da raporlara ulaşmak için ilgili dersin kartını açın; yeni bir ders tanımlamak için "Yeni Ders Ekle" düğmesini kullanın. Geçmiş yılların derslerini görmek için Akademik Yıl seçimini değiştirin.',
+    'Seçili akademik yılda eğitmeni olduğunuz dersler burada listelenir. Sınav girişi ve raporlar için dersin kartını açın, yeni ders tanımlamak için "Yeni Ders Ekle" düğmesini kullanın. Geçmiş yılların derslerine Akademik Yıl seçiminden ulaşabilirsiniz.',
   dersSayfasi:
-    'Bu sayfada dersin Vize, Final, Bütünleme ve Dönem Değerlendirme kartları yer alır. Yeni sınav girişi, girilmiş bir sınavı düzenleme ya da analiz için ilgili kartın menüsünü kullanın. Dönem değerlendirmesi, vize ile final ya da vize ile bütünleme sınavları tamamlanmadan açılmaz.',
+    'Dersin Vize, Final, Bütünleme ve Dönem Değerlendirme kartları burada yer alır. Sınav girişi, düzenleme ve analiz işlemleri kartların menüsünden yapılır. Dönem değerlendirmesi, vize ile final ya da vize ile bütünleme tamamlanmadan açılmaz.',
 
   // Çoktan seçmeli sınav sihirbazı
   coktanSecmeliDosyaYukleme:
-    'Optik okuyucudan alınan .txt dosyasını ve OBİS sisteminden indirdiğiniz sınıf listesini yükleyin; iki şubeli derslerde iki liste yükleyebilirsiniz. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir. Dosyada okunamayan satırlar satır numarasıyla listelenir; bu kayıtları eşleştirme adımında kontrol edin.',
+    'Optik okuyucudan alınan .txt dosyasını ve OBİS sisteminden indirdiğiniz sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir. Dosyada okunamayan satırlar satır numarasıyla listelenir, bu kayıtları eşleştirme adımında kontrol edin.',
   coktanSecmeliCevapAnahtari:
     'Her kitapçık için doğru cevapları girin. Anahtarı optik dosyasındaki bir satırdan seçebilir, şıkları tek tek işaretleyebilir ya da ABCDE şeklinde metin olarak yapıştırabilirsiniz. Birden fazla doğru şık için köşeli parantez kullanın, örneğin AB[CD]E.',
   coktanSecmeliEslestirme:
-    'Bu adımda optik kayıtları, sınıf listesindeki öğrencilerle öğrenci numarasına göre eşleştirilir. Numarası tutmayan kayıtlar için sistemin önerdiği eşleştirmeleri kontrol edip onaylayın ya da iki listeden seçerek elle eşleştirin. Sınıf listesinde olup optik dosyasında bulunmayan öğrenciler sınava girmemiş sayılır.',
+    'Optik kayıtlar sınıf listesindeki öğrencilerle öğrenci numarasına göre eşleştirilir. Numarası tutmayan kayıtlar için önerileri kontrol edip onaylayın ya da iki listeden seçerek elle eşleştirin. Sınıf listesinde olup optik dosyasında bulunmayan öğrenciler sınava girmemiş sayılır.',
   coktanSecmeliNotDuzenleme:
-    'Bu tabloda cevap anahtarına göre hesaplanan ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi ağırlıklı notları ya da ek puanları kalem olarak ekleyebilir, değerlerini tablodan veya Excel dosyasından girebilirsiniz. Elle yaptığınız her puan değişikliği açıklamasıyla birlikte kayıt altına alınır.',
+    'Tabloda ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.',
   coktanSecmeliOgrenmeCiktilari:
     'Dersin öğrenme çıktılarını ekleyin ya da bu ders için daha önce tanımlanmış çıktıları getirin, ardından her çıktıyı ilgili sorularla eşleştirin. Birden fazla kitapçık varsa önce kitapçık soru eşleştirmesini kaydetmeniz gerekir. "Kaydet ve Analizi Gör" düğmesiyle sınav tamamlanır ve analiz raporu açılır.',
 
   // Açık uçlu sınav sihirbazı
   acikUcluSinifListesi:
-    'OBİS sisteminden aldığınız sınıf listesini yükleyin; iki şubeli derslerde iki liste yükleyebilirsiniz. Listede SINAVNOTU ya da S1, S2 gibi soru puanı sütunları doluysa puanlar sonraki adımlarda dosyadan alınır. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir.',
+    'OBİS sisteminden aldığınız sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Listede SINAVNOTU ya da S1, S2 gibi soru puanı sütunları doluysa puanlar sonraki adımlarda dosyadan alınır. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir.',
   acikUcluSoruSayisi:
-    'Sınavdaki soru sayısını ve maksimum puanı girin. Soru puanları varsayılan olarak eşit dağıtılır; isterseniz her sorunun tam puanını ayrı ayrı belirleyebilirsiniz. Elle girilen soru puanlarının toplamı maksimum puana eşit olmalıdır.',
+    'Sınavdaki soru sayısını ve maksimum puanı girin. Soru puanları varsayılan olarak eşit dağıtılır, isterseniz her sorunun tam puanını ayrı ayrı belirleyebilirsiniz. Elle girilen soru puanlarının toplamı maksimum puana eşit olmalıdır.',
   acikUcluNotYukleme:
-    'Öğrenci puanlarını bu adımda girin. Doldurduğunuz şablonu ya da ayrı bir puan dosyasını yükleyebilir, puanları tabloya tek tek de yazabilirsiniz. Öğrenme çıktısı analizi için soru bazlı puan gerekir; yalnızca toplam puan girilirse çıktı başarısı hesaplanmaz.',
+    'Öğrenci puanlarını bu adımda girin. Doldurduğunuz şablonu ya da ayrı bir puan dosyasını yükleyebilir, puanları tabloya tek tek de yazabilirsiniz. Öğrenme çıktısı analizi için soru bazlı puan gerekir. Yalnızca toplam puan girilirse çıktı başarısı hesaplanmaz.',
   acikUcluNotDuzenleme:
-    'Bu tabloda önceki adımda girilen ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi ağırlıklı notları ya da ek puanları kalem olarak ekleyebilir, değerlerini tablodan veya Excel dosyasından girebilirsiniz. Elle yaptığınız her puan değişikliği açıklamasıyla birlikte kayıt altına alınır.',
+    'Tabloda önceki adımda girilen puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.',
   acikUcluOgrenmeCiktilari:
     'Dersin öğrenme çıktılarını ekleyin ya da bu ders için daha önce tanımlanmış çıktıları getirin, ardından her çıktıyı ilgili sorularla eşleştirin. Çıktı başarısı yalnızca soru bazlı puanı girilmiş öğrencilerden hesaplanır. "Kaydet ve Analizi Gör" düğmesiyle sınav tamamlanır ve analiz raporu açılır.',
 
   // Raporlar
   sinavAnalizi:
-    'Bu rapor, tamamlanan sınavın puan dağılımını, soru ve şık bazlı başarısını ve öğrenme çıktısı sonuçlarını gösterir. Öğrenci Performans İncelemesi bölümünden bir öğrencinin cevaplarını tek tek görebilirsiniz. Resmi form (TF-BM-SBA-01) ve sade analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
+    'Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Bir öğrencinin cevaplarını Öğrenci Performans İncelemesi bölümünden tek tek inceleyebilirsiniz. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
   acikUcluAnaliz:
-    'Bu rapor, açık uçlu sınavın puan ve harf notu dağılımını, soru bazlı başarısını ve öğrenme çıktısı sonuçlarını gösterir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve sade analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
+    'Açık uçlu sınavın puan ve harf notu dağılımı, soru bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
   donemDegerlendirme:
-    'Bu sayfa, tamamlanmış sınavlardan ağırlıklı ortalamayı, harf notlarını ve Geçti, Şartlı, Kaldı durumlarını hesaplar. Şartlı durumdaki öğrencilerin sonucunun belirlenmesi için "GANO Yükle" düğmesiyle GANO dosyasını yükleyin. Yönetmelik sonradan değişirse rapor açıldığı andaki kurallarla kalır; güncel kuralları uygulamak için yeniden hesaplama yapmanız gerekir.',
+    'Ağırlıklı ortalama, harf notu ve Geçti, Şartlı, Kaldı durumları tamamlanmış sınavlardan hesaplanır. Şartlı öğrencilerin sonucu için GANO bilgilerini tabloya girin ya da "GANO Yükle" ile dosyadan yükleyin. Yönetmelik sonradan değişirse sonuçlar değişmez, güncel kurallar için yeniden hesaplama yapın.',
 
   // Yönetim paneli
   yonetimSifreTalepleri:
     'Kullanıcıların "Şifremi unuttum" bağlantısıyla oluşturduğu talepler bu sayfada listelenir. Onayladığınız talepte kullanıcının şifresi sayfanın altındaki kurala göre sıfırlanır ve ilk girişte yeni şifre belirlemesi istenir. Talebi gönderenin kimliğinden emin değilseniz onaylamadan önce kullanıcıyla iletişime geçin.',
   yonetimKullanicilar:
-    'Bu sayfada öğretim üyesi ekleyebilir, yönetici yetkisi verip alabilir ve derslere eğitmen atayabilirsiniz. Yeni kullanıcının ilk şifresi sayfadaki kurala göre oluşturulur ve ilk girişte değiştirilmesi zorunludur. Kullanıcılar silinmez, pasifleştirilir; böylece dersleri ve kayıtları korunur.',
+    'Öğretim üyesi ekleme, yönetici yetkisi verme ve derslere eğitmen atama işlemleri buradan yapılır. Yeni kullanıcının ilk şifresi sayfadaki kurala göre oluşturulur ve ilk girişte değiştirilmesi zorunludur. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.',
   yonetimNotlandirma:
     'Harf notu şemalarını, sınav ağırlıklarını, geçme eşiğini ve şartlı geçme kurallarını bu sayfadan düzenlersiniz. Vize ve final ağırlıklarının toplamı yüzde 100 olmalıdır. Değişiklikler tamamlanmış sınavları ve açılmış dönem değerlendirmelerini değiştirmez, bundan sonraki hesaplamalarda kullanılır.',
   yonetimOptikForm:
-    'Optik okuyucu dosyasındaki alanların satırdaki yerlerini bu sayfadan tanımlarsınız. Konumlar 0\'dan başlar ve bitiş konumu alana dahildir. Kaydetmeden önce önizlemede alanların doğru okunduğunu kontrol edin; değişiklik daha önce yüklenmiş sınavları etkilemez.',
+    'Optik okuyucu dosyasındaki alanların satırdaki yerleri buradan tanımlanır. Konumlar 0\'dan başlar ve bitiş konumu alana dahildir. Kaydetmeden önce önizlemede alanların doğru okunduğunu kontrol edin, değişiklik daha önce yüklenmiş sınavları etkilemez.',
 } as const
 
 export type BilgiAnahtari = keyof typeof BILGI_METINLERI
