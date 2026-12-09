@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { SifreTalepleriSayfasi } from '@/features/admin/SifreTalepleriSayfasi'
-import { YakindaSayfasi } from '@/features/admin/YakindaSayfasi'
+import { KullaniciIslemleriSayfasi } from '@/features/admin/KullaniciIslemleriSayfasi'
+import { NotlandirmaSayfasi } from '@/features/admin/NotlandirmaSayfasi'
+import { OptikFormSayfasi } from '@/features/admin/OptikFormSayfasi'
 import { YonetimLayout } from '@/features/admin/YonetimLayout'
 import { GirisSayfasi } from '@/features/auth/GirisSayfasi'
 import { SifreDegistirSayfasi } from '@/features/auth/SifreDegistirSayfasi'
@@ -59,9 +61,9 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <Navigate to="sifre-talepleri" replace /> },
                   { path: 'sifre-talepleri', element: <SifreTalepleriSayfasi /> },
-                  { path: 'kullanicilar', element: <YakindaSayfasi baslik="Kullanıcı İşlemleri" /> },
-                  { path: 'notlandirma', element: <YakindaSayfasi baslik="Notlandırma Yönetmeliği" /> },
-                  { path: 'optik-form', element: <YakindaSayfasi baslik="Optik Form Ayarları" /> },
+                  { path: 'kullanicilar', element: <KullaniciIslemleriSayfasi /> },
+                  { path: 'notlandirma', element: <NotlandirmaSayfasi /> },
+                  { path: 'optik-form', element: <OptikFormSayfasi /> },
                 ],
               },
             ],
