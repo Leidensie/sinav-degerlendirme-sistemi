@@ -5,16 +5,28 @@
 #                                           Final açık uçlu tamamlanmış (boş puanlı liste + soru bazlı puan dosyası, 10 soru, aynı 2 çıktı)
 #     MAT102 Ayrık Matematik: boş (canlı sınav girişi için)
 # Örnek dosyalar: tools/ornek-veri/cikti/  (her çalıştırmada yeniden üretilir)
+#
+#   ./demo-veri-hazirla.sh           → geliştirme sunucuları (demo-baslat.sh: API 5080, web 5173)
+#   ./demo-veri-hazirla.sh --docker  → docker compose ile açılan tam sistem (http://localhost)
 set -euo pipefail
 
 KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$KOK"
-API=http://localhost:5080/api
+DOCKER=0
+[[ "${1:-}" == "--docker" ]] && DOCKER=1
 VERI="$KOK/tools/ornek-veri/cikti"
 
 env_degeri() { sed -n "s/^$1=//p" .env | tail -n 1; }
 DB_ADI=$(env_degeri POSTGRES_DB); DB_ADI=${DB_ADI:-sds}
 DB_KUL=$(env_degeri POSTGRES_USER); DB_KUL=${DB_KUL:-sds}
+if ((DOCKER)); then
+  WEB_PORT=$(env_degeri WEB_PORT); WEB_PORT=${WEB_PORT:-80}
+  ADRES="http://localhost$([[ $WEB_PORT == 80 ]] || echo ":$WEB_PORT")"
+  API="$ADRES/api"
+else
+  ADRES=http://localhost:5173
+  API=http://localhost:5080/api
+fi
 
 # Üretici deterministiktir; her seferinde yeniden üretilir ki dosyalar güncel biçimde olsun (eski çıktı kalmasın).
 echo "→ Örnek veri üretiliyor..."
@@ -22,6 +34,7 @@ echo "→ Örnek veri üretiliyor..."
 
 echo "→ API durduruluyor, veritabanı sıfırlanıyor..."
 ./demo-durdur.sh --db-acik >/dev/null
+((DOCKER)) && docker compose stop api web >/dev/null 2>&1
 docker compose up -d --wait db >/dev/null 2>&1
 
 # Silmeden önce yedek: repo dışında (varsayılan: reponun yanındaki sds-yedekler/, SDS_YEDEK_KLASORU ile değiştirilebilir).
@@ -37,7 +50,12 @@ docker compose exec -T db psql -q -U "$DB_KUL" -d postgres \
   -c "DROP DATABASE IF EXISTS \"$DB_ADI\" WITH (FORCE);" -c "CREATE DATABASE \"$DB_ADI\";"
 
 # API açılışta migration'ları uygular, demo hesaplarını ve sistem ayarlarını yazar.
-./demo-baslat.sh
+if ((DOCKER)); then
+  echo "→ Docker: api ve web başlatılıyor..."
+  docker compose up -d --wait api web >/dev/null
+else
+  ./demo-baslat.sh
+fi
 
 istek() { # istek <METOT> <yol> [json]  → yanıt gövdesi; hata olursa çıkar
   local yanit kod
@@ -122,4 +140,4 @@ istek POST "$F/ogrenme-ciktilari/tamamla" >/dev/null
 istek GET "$F/acik-uclu/analiz" | jq -r '"→ Açık uçlu analiz: giren \(.ozet.giren)/\(.ozet.toplam), ortalama \(.ozet.ortalama * 10 | round / 10); "
   + ([.ciktilar[] | "\(.kod) ort. %\(.ortalama | floor)"] | join(", "))'
 
-echo "Demo verisi hazır: http://localhost:5173 (hoca@selcuk.edu.tr / hoca10003*)"
+echo "Demo verisi hazır: $ADRES (hoca@selcuk.edu.tr / hoca10003*)"

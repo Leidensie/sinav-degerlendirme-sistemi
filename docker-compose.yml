@@ -1,4 +1,6 @@
-# Aşama 0: yalnızca veritabanı. API ve web (nginx) servisleri Aşama 11'de eklenecek.
+# Tüm sistem: docker compose up --build  →  http://localhost
+# Yalnızca veritabanı (yerel geliştirme): docker compose up -d db
+# Değerler .env dosyasından okunur (cp .env.example .env).
 services:
   db:
     image: postgres:16-alpine
@@ -16,6 +18,42 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Varsayilan: Host=db;Port=5432;Database=${POSTGRES_DB:-sds};Username=${POSTGRES_USER:-sds};Password=${POSTGRES_PASSWORD}
+      Jwt__Anahtar: ${Jwt__Anahtar:?.env dosyasinda Jwt__Anahtar tanimli olmali (openssl rand -base64 48)}
+      Jwt__Yayinci: ${Jwt__Yayinci:-sds-api}
+      Jwt__Hedef: ${Jwt__Hedef:-sds-web}
+      Jwt__SureDakika: ${Jwt__SureDakika:-480}
+      YapayZeka__ApiUrl: ${YapayZeka__ApiUrl:-}
+      YapayZeka__ApiKey: ${YapayZeka__ApiKey:-}
+      # Boş veritabanında demo hesaplarını ekler (admin / yonetici.hoca / hoca). Gerçek kurulumda false yapın.
+      Tohumlama__DemoHesaplar: ${Tohumlama__DemoHesaplar:-true}
+    # API dış dünyaya açılmaz; web (nginx) /api isteklerini aktarır. Yerel 'dotnet run' 5080'i kullandığı için çakışma olmaz.
+    expose:
+      - "8080"
+    healthcheck:
+      # aspnet imajında curl yok: port açıldıysa migration + tohumlama bitmiştir (Program.cs bunları dinlemeden önce yapar).
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-80}:80"
 
 volumes:
   sds-db:
