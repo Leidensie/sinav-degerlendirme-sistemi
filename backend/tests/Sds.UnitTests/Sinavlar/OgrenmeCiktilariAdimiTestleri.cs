@@ -1,7 +1,7 @@
 using FluentAssertions;
-using Sds.Domain.Notlandirma;
 using Sds.Domain;
 using Sds.Domain.Dersler;
+using Sds.Domain.Notlandirma;
 using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Optik;
 using Sds.Domain.Sinavlar;
@@ -146,6 +146,22 @@ public class OgrenmeCiktilariAdimiTestleri
         _s.TamamlananAdim.Should().Be(5);
         _s.AnalizKurallari.Should().Be(new AnalizKurallari(65, 55));
         _s.TamamlanmaTarihi.Should().Be(Zaman.AddHours(1));
+    }
+
+    [Fact]
+    public void Tamamlanan_sinavin_tarihi_duzenlenebilir_ve_sinav_tamamlanmis_kalir()
+    {
+        NotDuzenlemeyeKadar();
+        Esle();
+        _s.CiktilariKaydet([Cikti(Guid.NewGuid(), "A", 1)], Zaman);
+        _s.Tamamla(AnalizKurallari.Varsayilan, HarfNotuSemasi.Varsayilan, Zaman);
+
+        _s.SinavTarihiBelirle(new DateOnly(2026, 11, 14), Zaman.AddDays(1));
+
+        _s.SinavTarihi.Should().Be(new DateOnly(2026, 11, 14));
+        _s.Durum.Should().Be(SinavDurumu.Tamamlandi);
+        _s.TamamlananAdim.Should().Be(5);
+        _s.TamamlanmaTarihi.Should().Be(Zaman, "tarih bir hesap verisi değildir; sınav yeniden tamamlanmaz");
     }
 
     [Fact]

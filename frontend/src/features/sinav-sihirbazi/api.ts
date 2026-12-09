@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { SinavFormati, SinavTuru } from '@/features/dersler/types'
-import { apiDelete, apiGet, apiPost } from '@/lib/api'
+import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api'
 import type { Sinav } from './types'
 
 export const sinavYolu = (dersId: string, tur: SinavTuru) => `/dersler/${dersId}/sinavlar/${tur}`
@@ -31,6 +31,16 @@ export function useSinavOlustur(dersId: string) {
   return useMutation({
     mutationFn: (istek: { tur: SinavTuru; format: SinavFormati }) => apiPost<Sinav>(`/dersler/${dersId}/sinavlar`, istek),
     onSuccess: (sinav) => sinavDegisti(queryClient, dersId, sinav.tur, sinav),
+  })
+}
+
+/** Sınav tarihi (isteğe bağlı); tamamlanmış sınavda da değiştirilebilir. Analiz ve dönem sorguları tazelenir. */
+export function useSinavTarihiKaydet(dersId: string, tur: SinavTuru) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (sinavTarihi: string | null) => apiPut<Sinav>(`${sinavYolu(dersId, tur)}/tarih`, { sinavTarihi }),
+    // Ders detayıyla birlikte dönem değerlendirmesi de (aynı önek) tazelenir.
+    onSuccess: (sinav) => sinavDegisti(queryClient, dersId, tur, sinav),
   })
 }
 

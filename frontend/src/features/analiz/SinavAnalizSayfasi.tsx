@@ -1,4 +1,6 @@
 import { Link, useParams } from 'react-router'
+import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
+import { useBilgiKutusu } from '@/components/bilgi/useBilgiKutusu'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { IndirDugmesi } from '@/components/ui/IndirDugmesi'
@@ -11,6 +13,7 @@ import { donemAdi, sihirbazYolu, sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru 
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
 import { useSinav } from '@/features/sinav-sihirbazi/api'
+import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
 import { AcikUcluAnalizIcerigi } from './AcikUcluAnaliz'
 import { analizExcelIndir, resmiFormIndir, useSinavAnalizi } from './api'
 import { sayiYaz } from './analizYardimcilari'
@@ -41,6 +44,7 @@ function BicimeGoreAnaliz({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
 
 function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   const analiz = useSinavAnalizi(ders.id, tur)
+  const bilgi = useBilgiKutusu('sinavAnalizi')
   const dersYolu = `/dersler/${ders.id}`
 
   const breadcrumb = (
@@ -79,9 +83,13 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
       {breadcrumb}
       <div className="flex flex-wrap items-start gap-3">
         <div className="mr-auto">
-          <h1 className="text-xl font-semibold">Sınav Başarı Analiz Raporu</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold">Sınav Başarı Analiz Raporu</h1>
+            <BilgiDugmesi bilgi={bilgi} />
+          </div>
           <p className="mt-1 text-sm text-gray-500">
             {a.genel.dersKodu} – {a.genel.dersAdi} · {sinavTuruAdi[a.genel.sinavTuru]} · {a.genel.akademikYil} {donemAdi[a.genel.donem]}
+            {sinavTarihiYaz(a.genel.sinavTarihi) && ` · Sınav tarihi: ${sinavTarihiYaz(a.genel.sinavTarihi)}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
@@ -102,6 +110,7 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           </IndirDugmesi>
         </div>
       </div>
+      <BilgiKutusu bilgi={bilgi} />
 
       <Kartlar a={a} />
       {a.optiksizGirenSayisi > 0 && (
@@ -181,6 +190,7 @@ function GenelBilgiler({ a }: { a: SinavAnalizi }) {
     ['Ders kodu', g.dersKodu],
     ['Sınav türü', sinavTuruAdi[g.sinavTuru]],
     ['Sınav formatı', sinavFormatiAdi[g.format]],
+    ['Sınav tarihi', sinavTarihiYaz(g.sinavTarihi) ?? '-'],
     ['Soru sayısı', String(g.soruSayisi)],
     ['Maks. puan', sayiYaz(g.maksPuan)],
     ['Kitapçık sayısı', String(g.kitapcikSayisi)],

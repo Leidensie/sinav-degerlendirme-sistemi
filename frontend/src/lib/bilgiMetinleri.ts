@@ -1,0 +1,88 @@
+/**
+ * Sayfaların üstündeki "Bilgi" kutusunda görünen metinler. Metinleri düzeltmek için yalnızca bu dosyayı değiştirmeniz yeterlidir.
+ *
+ * Yazım kuralları (bilgiMetinleri.test.ts denetler): 2-4 kısa cümle, "siz" hitabı, düz ve resmi dil.
+ * Emoji, ünlem, noktalı virgül, madde işareti, kalın yazı, uzun tire ve pazarlama sözcükleri kullanılmaz.
+ */
+export const BILGI_METINLERI = {
+  // Giriş ve hesap
+  giris:
+    'Kurumsal e-posta adresiniz ve şifrenizle giriş yapın. Öğretim üyeleri ders panosuna, yöneticiler yönetim paneline yönlendirilir. Şifrenizi hatırlamıyorsanız "Şifremi unuttum" bağlantısıyla talep oluşturun, şifreniz yönetici onayından sonra sıfırlanır.',
+  sifreDegistir:
+    'İlk girişinizde ya da şifreniz sıfırlandıktan sonra sisteme devam etmeden önce yeni bir şifre belirlemeniz gerekir. Mevcut şifrenizi ve iki kez yeni şifrenizi girin. Yeni şifre en az 8 karakter olmalı, en az bir harf ve bir rakam içermelidir.',
+
+  // Dersler
+  dersPanosu:
+    'Seçili akademik yılda eğitmeni olduğunuz dersler burada listelenir. Sınav girişi ve raporlar için dersin kartını açın, yeni ders tanımlamak için "Yeni Ders Ekle" düğmesini kullanın. Geçmiş yılların derslerine Akademik Yıl seçiminden ulaşabilirsiniz.',
+  dersSayfasi:
+    'Dersin Vize, Final, Bütünleme ve Dönem Değerlendirme kartları burada yer alır. Sınav girişi, düzenleme ve analiz işlemleri kartların menüsünden yapılır. Dönem değerlendirmesi, vize ile final ya da vize ile bütünleme tamamlanmadan açılmaz.',
+
+  // Çoktan seçmeli sınav sihirbazı
+  coktanSecmeliDosyaYukleme:
+    'Optik okuyucudan alınan .txt dosyasını ve OBİS sisteminden indirdiğiniz sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir. Dosyada okunamayan satırlar satır numarasıyla listelenir, bu kayıtları eşleştirme adımında kontrol edin.',
+  coktanSecmeliCevapAnahtari:
+    'Her kitapçık için doğru cevapları girin. Anahtarı optik dosyasındaki bir satırdan seçebilir, şıkları tek tek işaretleyebilir ya da ABCDE şeklinde metin olarak yapıştırabilirsiniz. Birden fazla doğru şık için köşeli parantez kullanın, örneğin AB[CD]E.',
+  coktanSecmeliEslestirme:
+    'Optik kayıtlar sınıf listesindeki öğrencilerle öğrenci numarasına göre eşleştirilir. Numarası tutmayan kayıtlar için önerileri kontrol edip onaylayın ya da iki listeden seçerek elle eşleştirin. Sınıf listesinde olup optik dosyasında bulunmayan öğrenciler sınava girmemiş sayılır.',
+  coktanSecmeliNotDuzenleme:
+    'Tabloda ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.',
+  coktanSecmeliOgrenmeCiktilari:
+    'Dersin öğrenme çıktılarını ekleyin ya da bu ders için daha önce tanımlanmış çıktıları getirin, ardından her çıktıyı ilgili sorularla eşleştirin. Birden fazla kitapçık varsa önce kitapçık soru eşleştirmesini kaydetmeniz gerekir. "Kaydet ve Analizi Gör" düğmesiyle sınav tamamlanır ve analiz raporu açılır.',
+
+  // Açık uçlu sınav sihirbazı
+  acikUcluSinifListesi:
+    'OBİS sisteminden aldığınız sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Listede SINAVNOTU ya da S1, S2 gibi soru puanı sütunları doluysa puanlar sonraki adımlarda dosyadan alınır. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir.',
+  acikUcluSoruSayisi:
+    'Sınavdaki soru sayısını ve maksimum puanı girin. Soru puanları varsayılan olarak eşit dağıtılır, isterseniz her sorunun tam puanını ayrı ayrı belirleyebilirsiniz. Elle girilen soru puanlarının toplamı maksimum puana eşit olmalıdır.',
+  acikUcluNotYukleme:
+    'Öğrenci puanlarını bu adımda girin. Doldurduğunuz şablonu ya da ayrı bir puan dosyasını yükleyebilir, puanları tabloya tek tek de yazabilirsiniz. Öğrenme çıktısı analizi için soru bazlı puan gerekir. Yalnızca toplam puan girilirse çıktı başarısı hesaplanmaz.',
+  acikUcluNotDuzenleme:
+    'Tabloda önceki adımda girilen puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.',
+  acikUcluOgrenmeCiktilari:
+    'Dersin öğrenme çıktılarını ekleyin ya da bu ders için daha önce tanımlanmış çıktıları getirin, ardından her çıktıyı ilgili sorularla eşleştirin. Çıktı başarısı yalnızca soru bazlı puanı girilmiş öğrencilerden hesaplanır. "Kaydet ve Analizi Gör" düğmesiyle sınav tamamlanır ve analiz raporu açılır.',
+
+  // Raporlar
+  sinavAnalizi:
+    'Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Bir öğrencinin cevaplarını Öğrenci Performans İncelemesi bölümünden tek tek inceleyebilirsiniz. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
+  acikUcluAnaliz:
+    'Açık uçlu sınavın puan ve harf notu dağılımı, soru bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
+  donemDegerlendirme:
+    'Ağırlıklı ortalama, harf notu ve Geçti, Şartlı, Kaldı durumları tamamlanmış sınavlardan hesaplanır. Şartlı öğrencilerin sonucu için GANO bilgilerini tabloya girin ya da "GANO Yükle" ile dosyadan yükleyin. Yönetmelik sonradan değişirse sonuçlar değişmez, güncel kurallar için yeniden hesaplama yapın.',
+
+  // Yönetim paneli
+  yonetimSifreTalepleri:
+    'Kullanıcıların "Şifremi unuttum" bağlantısıyla oluşturduğu talepler bu sayfada listelenir. Onayladığınız talepte kullanıcının şifresi sayfanın altındaki kurala göre sıfırlanır ve ilk girişte yeni şifre belirlemesi istenir. Talebi gönderenin kimliğinden emin değilseniz onaylamadan önce kullanıcıyla iletişime geçin.',
+  yonetimKullanicilar:
+    'Öğretim üyesi ekleme, yönetici yetkisi verme ve derslere eğitmen atama işlemleri buradan yapılır. Yeni kullanıcının ilk şifresi sayfadaki kurala göre oluşturulur ve ilk girişte değiştirilmesi zorunludur. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.',
+  yonetimNotlandirma:
+    'Harf notu şemalarını, sınav ağırlıklarını, geçme eşiğini ve şartlı geçme kurallarını bu sayfadan düzenlersiniz. Vize ve final ağırlıklarının toplamı yüzde 100 olmalıdır. Değişiklikler tamamlanmış sınavları ve açılmış dönem değerlendirmelerini değiştirmez, bundan sonraki hesaplamalarda kullanılır.',
+  yonetimOptikForm:
+    'Optik okuyucu dosyasındaki alanların satırdaki yerleri buradan tanımlanır. Konumlar 0\'dan başlar ve bitiş konumu alana dahildir. Kaydetmeden önce önizlemede alanların doğru okunduğunu kontrol edin, değişiklik daha önce yüklenmiş sınavları etkilemez.',
+} as const
+
+export type BilgiAnahtari = keyof typeof BILGI_METINLERI
+
+/** docs/ozet.md ve testler için: anahtarın hangi sayfaya ait olduğu. */
+export const BILGI_SAYFA_ADLARI: Record<BilgiAnahtari, string> = {
+  giris: 'Giriş',
+  sifreDegistir: 'Şifre Değiştirme',
+  dersPanosu: 'Ders Panosu (Derslerim)',
+  dersSayfasi: 'Ders Sayfası',
+  coktanSecmeliDosyaYukleme: 'Çoktan Seçmeli · 1. Dosya Yükleme',
+  coktanSecmeliCevapAnahtari: 'Çoktan Seçmeli · 2. Cevap Anahtarı',
+  coktanSecmeliEslestirme: 'Çoktan Seçmeli · 3. Veri Eşleştirme',
+  coktanSecmeliNotDuzenleme: 'Çoktan Seçmeli · 4. Not Düzenleme',
+  coktanSecmeliOgrenmeCiktilari: 'Çoktan Seçmeli · 5. Öğrenme Çıktıları',
+  acikUcluSinifListesi: 'Açık Uçlu · 1. Sınıf Listesi',
+  acikUcluSoruSayisi: 'Açık Uçlu · 2. Soru Sayısı',
+  acikUcluNotYukleme: 'Açık Uçlu · 3. Not Yükleme',
+  acikUcluNotDuzenleme: 'Açık Uçlu · 4. Not Düzenleme',
+  acikUcluOgrenmeCiktilari: 'Açık Uçlu · 5. Öğrenme Çıktıları',
+  sinavAnalizi: 'Sınav Başarı Analiz Raporu (çoktan seçmeli)',
+  acikUcluAnaliz: 'Açık Uçlu Sınav Analizi',
+  donemDegerlendirme: 'Dönem Değerlendirme',
+  yonetimSifreTalepleri: 'Yönetim · Şifre Sıfırlama Talepleri',
+  yonetimKullanicilar: 'Yönetim · Kullanıcı İşlemleri',
+  yonetimNotlandirma: 'Yönetim · Notlandırma Yönetmeliği',
+  yonetimOptikForm: 'Yönetim · Optik Form Ayarları',
+}

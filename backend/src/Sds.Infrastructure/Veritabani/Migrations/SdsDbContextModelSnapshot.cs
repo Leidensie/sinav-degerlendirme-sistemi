@@ -549,6 +549,9 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Property<string>("OptikFormati")
                         .HasColumnType("jsonb");
 
+                    b.Property<DateOnly?>("SinavTarihi")
+                        .HasColumnType("date");
+
                     b.Property<int?>("SoruSayisi")
                         .HasColumnType("integer");
 

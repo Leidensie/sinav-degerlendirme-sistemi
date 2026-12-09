@@ -37,6 +37,7 @@ public class AcikUcluAnalizRaporu : IRaporOlusturucu<AcikUcluAnalizRaporVerisi>
         (string Ad, XLCellValue Deger)[] satirlar =
         [
             ("Akademik yıl / dönem", $"{g.AkademikYil} {(g.Donem == Donem.Guz ? "Güz" : "Bahar")}"),
+            ("Sınav tarihi", RaporYardimcisi.TarihYaz(g.SinavTarihi) ?? Yok),
             ("Sınav formatı", "Açık uçlu"),
             ("Soru sayısı", g.SoruSayisi),
             ("Maksimum puan", g.MaksPuan),

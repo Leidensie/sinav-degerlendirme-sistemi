@@ -6,7 +6,16 @@ Selçuk Üniversitesi için optik okuyucu çıktısından not, harf notu, öğre
 - **Frontend**: React 18 + TypeScript + Vite, Tailwind CSS, TanStack Query
 - **Altyapı**: Docker Compose (db, api, web/nginx), GitHub Actions
 
-Gereksinimler: [`docs/GEREKSINIMLER.md`](docs/GEREKSINIMLER.md) · İlerleme: [`docs/ILERLEME.md`](docs/ILERLEME.md) · Kararlar ve elle test listesi: [`docs/ozet.md`](docs/ozet.md)
+## Belgeler
+
+| Dosya | İçerik |
+|---|---|
+| [`docs/GEREKSINIMLER.md`](docs/GEREKSINIMLER.md) | Sistemin ne yapması gerektiği: ekranlar, kurallar, hesap tanımları, raporlar |
+| [`docs/NASIL-CALISIR.md`](docs/NASIL-CALISIR.md) | Kuralların kodda nasıl uygulandığı: optik okuma, eşleştirme, puan ve yuvarlama, istatistik, dönem hesabı, güvenlik, istek akışı |
+| [`docs/VERITABANI.md`](docs/VERITABANI.md) | Tablolar, sütunlar, ilişkiler (mermaid şeması), psql ve DBeaver ile bağlanma, yedek |
+| [`docs/KURULUM.md`](docs/KURULUM.md) | Geliştirme makinesinin kurulumu (CachyOS / Arch) |
+| [`docs/ILERLEME.md`](docs/ILERLEME.md) | Aşama aşama yapılanlar, bilinen eksikler |
+| [`docs/ozet.md`](docs/ozet.md) | Son düzenlemelerin özeti: değişiklikler, bilgi metinleri, temizlik listesi, elle test listesi |
 
 ## Hızlı başlangıç (Docker ile tek komut)
 
@@ -102,7 +111,7 @@ CI (GitHub Actions) her PR'da aynı adımları ve Docker imajlarının derlenmes
 backend/   Sds.Domain (saf iş kuralları) · Sds.Application (servisler) · Sds.Infrastructure (EF Core, Excel) · Sds.Api · tests/
 frontend/  src/features/<özellik> · src/components/ui · src/lib
 tools/ornek-veri/   sahte test verisi üretici
-docs/      gereksinimler, ilerleme, kurulum, özet
+docs/      gereksinimler, nasıl çalışır, veritabanı, kurulum, ilerleme, özet
 ```
 
 ## Yapılandırma

@@ -4,9 +4,10 @@ using Sds.Domain.Puanlama;
 namespace Sds.Domain.Raporlama;
 
 /// <summary>Formdaki bir öğrenci.</summary>
-/// <param name="Puan">Düzeltilmiş puan; sınava girmediyse boş.</param>
+/// <param name="HamPuan">Ham puan (soru puanlarının toplamı ya da elle girilen ham puan); sınava girmediyse boş.</param>
+/// <param name="Puan">Düzeltilmiş puan (ek not kalemleri ve elle düzeltme dahil); sınava girmediyse boş. Formun istatistikleri bundan hesaplanır.</param>
 /// <param name="SoruPuanlari">A kitapçığı soru sırasıyla alınan puanlar; soru bazlı verisi yoksa (elle puan, yalnız toplam) boş.</param>
-public record FormOgrencisi(string OgrenciNo, string AdSoyad, decimal? Puan, IReadOnlyList<decimal>? SoruPuanlari);
+public record FormOgrencisi(string OgrenciNo, string AdSoyad, decimal? HamPuan, decimal? Puan, IReadOnlyList<decimal>? SoruPuanlari);
 
 /// <param name="Yuzde">Sınava girenlere oranı; kimse girmediyse boş.</param>
 public record FormAraligi(string Etiket, int Alt, int Ust, int Sayi, decimal? Yuzde);
@@ -19,6 +20,8 @@ public record FormSorusu(int SoruNo, decimal Puan, decimal? SinifOrtalamasi, dec
 /// <summary>İyi / Orta / Kötü kağıt: seçilen öğrenci ve soru bazlı puanları.</summary>
 public record FormKagidi(string OgrenciNo, string AdSoyad, decimal Puan, IReadOnlyList<decimal> SoruPuanlari);
 
+/// <param name="Ortalama">Düzeltilmiş puan ortalaması (girenler).</param>
+/// <param name="HamOrtalama">Ham puanı olan girenlerin ham puan ortalaması; Liste sayfasında gösterilir.</param>
 /// <param name="OrtalamaDusukHaric">100 üzerinden 0–15 aralığındaki öğrenciler hariç ortalama.</param>
 /// <param name="SoruBazliOgrenciSayisi">Soru ortalamalarına ve İOK seçimine katılan öğrenci sayısı.</param>
 public record SinavFormuHesabi(
@@ -26,6 +29,7 @@ public record SinavFormuHesabi(
     int Giren,
     int Girmeyen,
     decimal? Ortalama,
+    decimal? HamOrtalama,
     decimal? OrtalamaDusukHaric,
     decimal? StdSapma,
     IReadOnlyList<FormAraligi> Araliklar,
@@ -45,6 +49,7 @@ public record ZorlukEsikleri(decimal CokKolay, decimal Kolay, decimal Orta, deci
 /// "TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu" hesapları (GEREKSINIMLER §9.3), saf fonksiyonlar.
 /// <list type="bullet">
 /// <item>Puan aralıkları 100 üzerindendir (maks. puan 100 değilse <see cref="HarfNotuKurali.YuzlukPuan"/> ile ölçeklenir); yüzde = sayı / giren.</item>
+/// <item>Ortalama, standart sapma ve aralıklar düzeltilmiş puandandır (ek not kalemleri dahil); ham puan ortalaması ayrıca verilir.</item>
 /// <item>Ortalama ve standart sapma (n−1) sınavın kendi ölçeğindedir; "0–15 hariç" ortalama 100 üzerinden son aralığa (0–15) düşenleri dışarıda bırakır.</item>
 /// <item>Soru sınıf ortalaması ve İyi/Orta/Kötü kağıt yalnız soru bazlı verisi olan öğrencilerden. İyi = en yüksek, Kötü = en düşük,
 /// Orta = sınıf ortalamasına en yakın puan; eşitlikte küçük öğrenci numarası seçilir.</item>
@@ -71,6 +76,7 @@ public static class SinavFormuKurali
         esikler ??= ZorlukEsikleri.Varsayilan;
         var girenler = ogrenciler.Where(o => o.Puan is not null).ToList();
         var puanlar = girenler.Select(o => o.Puan!.Value).ToList();
+        var hamlar = girenler.Where(o => o.HamPuan is not null).Select(o => o.HamPuan!.Value).ToList();
         var ozet = OzetIstatistik.Hesapla(ogrenciler.Count, puanlar);
         var yuzlukler = puanlar.Select(p => HarfNotuKurali.YuzlukPuan(p, maksPuan)).ToList();
 
@@ -101,6 +107,7 @@ public static class SinavFormuKurali
             girenler.Count,
             ogrenciler.Count - girenler.Count,
             ozet.Ortalama,
+            hamlar.Count == 0 ? null : hamlar.Average(),
             haric.Count == 0 ? null : haric.Average(),
             ozet.StdSapma,
             araliklar,

@@ -31,7 +31,14 @@ export type DonemOzeti = {
   agirlikli: OzetIstatistik
 }
 
-export type DonemSinavOzeti = { tur: SinavTuru; format: SinavFormati; maksPuan: number; ozet: OzetIstatistik; basariOrani: number | null }
+export type DonemSinavOzeti = {
+  tur: SinavTuru
+  format: SinavFormati
+  maksPuan: number
+  ozet: OzetIstatistik
+  basariOrani: number | null
+  sinavTarihi: string | null
+}
 
 export type DonemOgrencisi = {
   ogrenciNo: string

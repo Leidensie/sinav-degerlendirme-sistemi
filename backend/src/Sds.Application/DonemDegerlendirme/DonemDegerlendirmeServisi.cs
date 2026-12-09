@@ -1,8 +1,8 @@
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.Ortak;
-using Sds.Application.PuanListesi;
 using Sds.Application.Puanlama;
+using Sds.Application.PuanListesi;
 using Sds.Application.Raporlama;
 using Sds.Application.Sinavlar;
 using Sds.Domain;
@@ -184,7 +184,8 @@ public class DonemDegerlendirmeServisi(
             r.Ozet,
             r.HarfDagilimi,
             r.AgirlikliDagilim,
-            r.Sinavlar.Select(s => new DonemSinavOzetiDto(s.Tur, s.Format, s.MaksPuan, s.Ozet, s.BasariOrani)).ToList(),
+            r.Sinavlar.Select(s => new DonemSinavOzetiDto(
+                s.Tur, s.Format, s.MaksPuan, s.Ozet, s.BasariOrani, tumSinavlar.FirstOrDefault(x => x.Tur == s.Tur)?.SinavTarihi)).ToList(),
             r.Ogrenciler.Select(o => new DonemOgrencisiDto(
                 o.OgrenciNo,
                 o.AdSoyad,

@@ -28,17 +28,34 @@ public class SinavFormuElleHesapTestleri
 
     private static readonly FormOgrencisi[] Ogrenciler =
     [
-        new("001", "Bir", 92, [25, 25, 22, 20]),
-        new("002", "İki", 70, [20, 20, 15, 15]),
-        new("003", "Üç", 61, [25, 16, 10, 10]),
-        new("004", "Dört", 10, [5, 5, 0, 0]),
-        new("005", "Beş", null, null),
-        new("006", "Altı", 57, [20, 17, 10, 10]),
-        new("007", "Yedi", 70, null),
+        new("001", "Bir", 92, 92, [25, 25, 22, 20]),
+        new("002", "İki", 70, 70, [20, 20, 15, 15]),
+        new("003", "Üç", 61, 61, [25, 16, 10, 10]),
+        new("004", "Dört", 10, 10, [5, 5, 0, 0]),
+        new("005", "Beş", null, null, null),
+        new("006", "Altı", 57, 57, [20, 17, 10, 10]),
+        new("007", "Yedi", 70, 70, null),
     ];
 
     private static SinavFormuHesabi Hesap() =>
         SinavFormuKurali.Hesapla(Ogrenciler, SoruPuanlari, maksPuan: 100, soruBasarilari: [76m, 66.4m, 45.6m, 44m]);
+
+    [Fact]
+    public void Istatistikler_duzeltilmis_puandan_ham_ortalama_ham_puani_olanlardan()
+    {
+        FormOgrencisi[] ogrenciler =
+        [
+            new("1", "A", 60, 72, [60]), // Proje ile yükseldi
+            new("2", "B", 80, 86, [80]),
+            new("3", "C", null, 50, null), // yalnız düzeltilmiş puanı elle girildi
+        ];
+
+        var h = SinavFormuKurali.Hesapla(ogrenciler, [100], 100, [null]);
+
+        h.Ortalama.Should().Be((72m + 86 + 50) / 3);
+        h.HamOrtalama.Should().Be(70);
+        h.Iyi!.Puan.Should().Be(86, "İOK kağıtları düzeltilmiş puana göre seçilir");
+    }
 
     [Fact]
     public void Sayilar_ve_ortalamalar_elle_hesapla_ayni()
@@ -49,6 +66,7 @@ public class SinavFormuElleHesapTestleri
         h.Giren.Should().Be(6);
         h.Girmeyen.Should().Be(1);
         h.Ortalama.Should().Be(60);
+        h.HamOrtalama.Should().Be(60, "örnekte ek not kalemi yok, ham = düzeltilmiş");
         h.OrtalamaDusukHaric.Should().Be(70);
         h.StdSapma!.Value.Should().BeApproximately(27.33m, 0.005m);
     }
@@ -119,10 +137,10 @@ public class SinavFormuElleHesapTestleri
         // Ortalama (50+50+70+30)/4 = 50; iyi: 70; kötü: 30; ortaya iki aday (50) → küçük numara.
         FormOgrencisi[] ogrenciler =
         [
-            new("009", "A", 50, [50]),
-            new("002", "B", 50, [50]),
-            new("005", "C", 70, [70]),
-            new("007", "D", 30, [30]),
+            new("009", "A", 50, 50, [50]),
+            new("002", "B", 50, 50, [50]),
+            new("005", "C", 70, 70, [70]),
+            new("007", "D", 30, 30, [30]),
         ];
 
         var h = SinavFormuKurali.Hesapla(ogrenciler, [100], 100, [50m]);
@@ -136,7 +154,7 @@ public class SinavFormuElleHesapTestleri
     public void Maks_puani_100_olmayan_sinav_araliklarda_100e_olceklenir()
     {
         // Maks 50: 44 → 88 (88–100), 40 → 80 (80–87), 7 → 14 (0–15, hariç ortalamaya girmez).
-        FormOgrencisi[] ogrenciler = [new("1", "A", 44, null), new("2", "B", 40, null), new("3", "C", 7, null)];
+        FormOgrencisi[] ogrenciler = [new("1", "A", 44, 44, null), new("2", "B", 40, 40, null), new("3", "C", 7, 7, null)];
 
         var h = SinavFormuKurali.Hesapla(ogrenciler, [50], 50, [null]);
 
@@ -151,10 +169,11 @@ public class SinavFormuElleHesapTestleri
     [Fact]
     public void Kimse_girmediyse_degerler_bos()
     {
-        var h = SinavFormuKurali.Hesapla([new FormOgrencisi("1", "A", null, null)], [100], 100, [null]);
+        var h = SinavFormuKurali.Hesapla([new FormOgrencisi("1", "A", null, null, null)], [100], 100, [null]);
 
         h.Giren.Should().Be(0);
         h.Ortalama.Should().BeNull();
+        h.HamOrtalama.Should().BeNull();
         h.OrtalamaDusukHaric.Should().BeNull();
         h.StdSapma.Should().BeNull();
         h.Araliklar.Should().OnlyContain(a => a.Sayi == 0 && a.Yuzde == null);

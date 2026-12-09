@@ -23,7 +23,6 @@ const sinavTuruYollari: Record<SinavTuru, string> = { Vize: 'vize', Final: 'fina
 const sinavFormatiYollari: Record<SinavFormati, string> = { CoktanSecmeli: 'coktan-secmeli', AcikUclu: 'acik-uclu' }
 
 export const sinavTuruYolu = (tur: SinavTuru) => sinavTuruYollari[tur]
-export const sinavFormatiYolu = (format: SinavFormati) => sinavFormatiYollari[format]
 
 /** Sınav sihirbazı: /dersler/:id/vize/sihirbaz (adım verilmezse kalınan yerden açılır). */
 export const sihirbazYolu = (dersId: string, tur: SinavTuru) => `/dersler/${dersId}/${sinavTuruYolu(tur)}/sihirbaz`

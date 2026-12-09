@@ -1,10 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using Sds.Application.Analiz;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
@@ -12,11 +10,9 @@ using Sds.Application.DonemDegerlendirme;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Puanlama;
 using Sds.Application.Sinavlar;
-using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
 using Sds.Domain.Notlandirma;
-using Sds.Infrastructure.Veritabani;
 using Sds.IntegrationTests.Altyapi;
 
 namespace Sds.IntegrationTests;
@@ -233,6 +229,8 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
     {
         await HazirlaAsync();
         await OrnekDonemAsync();
+        (await Istemci(_token).PutAsJsonAsync($"/api/dersler/{_dersId}/sinavlar/Vize/tarih", new { sinavTarihi = "2026-11-14" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
 
         var yanit = await Istemci(_token).GetAsync($"{Donem}/excel");
 
@@ -263,6 +261,11 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
 
         var ist = kitap.Worksheet("Sınav İstatistikleri");
         ist.Cell(5, 1).GetString().Should().Be("Dönem (ağırlıklı ortalama)");
+        ist.Cell(1, 12).GetString().Should().Be("Sınav Tarihi");
+        ist.Cell(2, 1).GetString().Should().Be("Vize");
+        ist.Cell(2, 12).GetString().Should().Be("14.11.2026");
+        ist.Cell(3, 12).GetString().Should().Be("-", "finalin tarihi girilmedi");
+        Deger("Sınavlar").GetText().Should().Be("Vize (14.11.2026), Final, Bütünleme");
         ist.Cell(5, 6).GetDouble().Should().Be(Math.Round((62 + 61 + 56 + 36 + 48) / 5.0, 2));
         kitap.Worksheet("Öğrenme Çıktıları").Cell(2, 4).GetString().Should().Be("Hesaplanamadı");
         kitap.Worksheets.SelectMany(w => w.CellsUsed()).Should().NotContain(c => c.HasFormula);

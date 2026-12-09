@@ -11,6 +11,8 @@ export type Sinav = {
   tamamlananAdim: number
   olusturmaTarihi: string
   guncellemeTarihi: string
+  /** İsteğe bağlı sınav tarihi, "YYYY-MM-DD". */
+  sinavTarihi: string | null
 }
 
 /** Dosyadaki 1 tabanlı satır; dosyanın geneliyle ilgiliyse boş. */

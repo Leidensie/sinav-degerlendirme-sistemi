@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
+import { useBilgiKutusu } from '@/components/bilgi/useBilgiKutusu'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { SayfaYukleniyor, Spinner } from '@/components/ui/Spinner'
@@ -14,6 +16,7 @@ export function DersPanosuSayfasi() {
   const yillar = useAkademikYillar()
   const [arama, setArama] = useSearchParams()
   const [modalAcik, setModalAcik] = useState(false)
+  const bilgi = useBilgiKutusu('dersPanosu')
 
   const seciliYil = arama.get('yil') ?? yillar.data?.guncelYil
   const dersler = useDersler(seciliYil)
@@ -28,7 +31,10 @@ export function DersPanosuSayfasi() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <div className="mr-auto">
-          <h1 className="text-xl font-semibold">Derslerim</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold">Derslerim</h1>
+            <BilgiDugmesi bilgi={bilgi} />
+          </div>
           <p className="text-sm text-gray-500">Eğitmeni olduğunuz dersler</p>
         </div>
         <label className="flex items-center gap-2 text-sm text-gray-600">
@@ -48,6 +54,7 @@ export function DersPanosuSayfasi() {
         </label>
         <Button onClick={() => setModalAcik(true)}>+ Yeni Ders Ekle</Button>
       </div>
+      <BilgiKutusu bilgi={bilgi} />
 
       {yil !== guncelYil && (
         <Uyari tur="bilgi">

@@ -13,6 +13,8 @@ export type GenelBilgi = {
   maksPuan: number
   kitapcikSayisi: number
   tamamlanmaTarihi: string | null
+  /** İsteğe bağlı sınav tarihi, "YYYY-MM-DD". */
+  sinavTarihi: string | null
 }
 
 /** sayilar: "A".."E" ve "-" (boş) → öğrenci sayısı. */

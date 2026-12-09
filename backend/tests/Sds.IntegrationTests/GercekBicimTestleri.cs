@@ -40,7 +40,12 @@ public class GercekBicimTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
         s.Girmeyenler.Should().Equal("233301010");
         s.HamPuanlar.Should().BeEquivalentTo(new Dictionary<string, decimal>
         {
-            ["233301001"] = 100, ["233301002"] = 80, ["203301005"] = 40, ["233301047"] = 36, ["233301008"] = 0, ["233301009"] = 60,
+            ["233301001"] = 100,
+            ["233301002"] = 80,
+            ["203301005"] = 40,
+            ["233301047"] = 36,
+            ["233301008"] = 0,
+            ["233301009"] = 60,
         });
         s.Ortalama.Should().BeApproximately(52.67m, 0.005m);
     }

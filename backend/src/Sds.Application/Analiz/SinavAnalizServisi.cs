@@ -138,7 +138,8 @@ public class SinavAnalizServisi(
         sinav.SoruSayisi ?? 0,
         sinav.MaksPuan,
         sinav.KitapcikSayisi,
-        sinav.TamamlanmaTarihi);
+        sinav.TamamlanmaTarihi,
+        sinav.SinavTarihi);
 
     private static CiktiAnaliziDto CiktiDto(CiktiAnalizi c) => new(
         c.Cikti.Id,

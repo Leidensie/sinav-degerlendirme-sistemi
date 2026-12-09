@@ -27,6 +27,10 @@ internal static partial class RaporYardimcisi
         hucre.Value = metin;
     }
 
+    /// <summary>Sınav tarihi raporlarda gün.ay.yıl metni olarak yazılır; girilmemişse <c>null</c>.</summary>
+    public static string? TarihYaz(DateOnly? tarih) =>
+        tarih?.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
     public static void BaslikSatiri(IXLRow satir, int sutunSayisi)
     {
         var aralik = satir.Cells(1, sutunSayisi);

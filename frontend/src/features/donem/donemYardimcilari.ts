@@ -1,11 +1,10 @@
 import { aramayaUyar } from '@/features/coktan-secmeli/eslestirmeYardimcilari'
-import type { DonemDurumu, DonemOgrencisi, EtkinSinav } from './types'
+import type { DonemDurumu, DonemOgrencisi } from './types'
 
 /** Durum renkleri (yeşil = geçti, sarı = şartlı, kırmızı = kaldı); her zaman adla birlikte gösterilir. */
 export const DURUM_RENKLERI: Record<DonemDurumu, string> = { Gecti: '#16a34a', Sartli: '#d49b00', Kaldi: '#dc2626' }
 
 export const durumAdi: Record<DonemDurumu, string> = { Gecti: 'Geçti', Sartli: 'Şartlı', Kaldi: 'Kaldı' }
-export const etkinSinavAdi: Record<EtkinSinav, string> = { Yok: 'Yok', Final: 'Final', Butunleme: 'Bütünleme' }
 
 /** Durum süzgeci: üç durum + hiçbir sınava girmeyenler + yalnızca bazı listelerde olanlar. */
 export type DurumSuzgeci = 'tumu' | DonemDurumu | 'girmedi' | 'eksik'

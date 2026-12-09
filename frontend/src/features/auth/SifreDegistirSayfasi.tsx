@@ -39,6 +39,7 @@ export function SifreDegistirSayfasi() {
 
   return (
     <GirisCercevesi
+      bilgi="sifreDegistir"
       baslik="Şifre Değiştir"
       aciklama={
         zorunlu

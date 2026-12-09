@@ -1,232 +1,234 @@
-# SDS – Sonuç özeti (Aşama 0–11)
+# SDS – Son düzenlemeler özeti (`son-duzenlemeler` branch'i)
 
-Planın ikinci yarısı (Aşama 8–11) onay beklemeden sırayla yapıldı. Her aşama kendi branch'inde geliştirildi, PR'la CI'dan geçti ve main'e merge edildi.
-Ayrıntılı ilerleme: `docs/ILERLEME.md`. Kararlar GEREKSINIMLER'in ilgili bölümlerine de işlendi.
-Önceki özetler git geçmişinde: Aşama 8 için `git show b253fe5:docs/ozet.md`, daha öncesi için `git show 5e15eda:docs/ozet.md`.
+Branch main'den açıldı. Üçüncü turun sonunda PR ile main'e merge edildi ve `v1.0` etiketi kondu. Aşama 0–11'in özeti: `git show 3021447:docs/ozet.md`.
+Ayrıntılı ilerleme: `docs/ILERLEME.md` › Son düzenlemeler.
 
-## Durum
-| Aşama | PR | Durum |
+## Yapılanlar
+
+1. **Her sayfada bilgi kutusu.** Başlığın yanında "Bilgi" düğmesi var; kutu başlığın hemen altında açılıyor. Açık/kapalı durumu sayfa bazında
+   tarayıcıda (`localStorage`, `sds.bilgi.<anahtar>`) saklanıyor, ilk açılışta açık geliyor. Sihirbazda her adımın ve iki sınav türünün kendi metni ve
+   kendi durumu var. Yazdırırken kutu ve düğme görünmüyor.
+   - **Metinlerin tek dosyası: `frontend/src/lib/bilgiMetinleri.ts`.** Düzeltmek için yalnız bu dosyayı değiştirmeniz yeterli.
+   - `bilgiMetinleri.test.ts` yazım kurallarını denetler: 2-4 cümle; ünlem, noktalı virgül, emoji, madde işareti, kalın yazı, uzun tire (— ve –) yok; "harika, kolayca,
+     sizin için, güçlü, akıllı, sorunsuz, tek tıkla" vb. yok. Metni düzeltirken kural bozulursa `npm test` uyarır.
+   - Bileşenler: `components/bilgi/BilgiKutusu.tsx` (düğme, kutu, başlık), `components/bilgi/useBilgiKutusu.ts`, `lib/bilgiDurumu.ts`.
+2. **Derse özgü örnekler kaldırıldı** (aşağıdaki liste).
+3. **Sınav Tarihi** (isteğe bağlı). Sihirbazın 1. adımında (iki sınav türünde de) ayrı bir kartta duruyor. Hesaplara girmediği için **tamamlanmış
+   sınavda da düzenlenebiliyor**: salt okunur bölümün dışında, sınav düzenlemeye açılmadan değişiyor. Alan bırakılınca (ya da Enter ile) kaydediliyor,
+   "Temizle" tarihi siliyor. 2000-2099 dışı reddediliyor (yalnız yazım hatası için).
+   - Görünür olduğu yerler: **TF-BM-SBA-01** Analiz sayfasındaki "Sınav Tarihi" hücresi (önceden hep boştu), **analiz raporu** ekranında başlık satırı
+     ve Genel Bilgiler, **analiz Excel'i** Özet sayfasında "Sınav tarihi" satırı (iki format), **Dönem Değerlendirme** ekranındaki sınav istatistikleri, **dönem Excel'i** Kurs Özeti › Sınavlar
+     ("Vize (16.11.2026), Final (11.01.2027)") ve Sınav İstatistikleri'nin son sütunu "Sınav Tarihi". Girilmemişse formda boş, diğerlerinde "-".
+   - Backend: `Sinav.SinavTarihi` (`date`), migration `SinavTarihi`, `PUT api/dersler/{id}/sinavlar/{tur}/tarih` (`{ "sinavTarihi": "2026-11-14" }` ya da `null`).
+   - Demo verisinde BIL301 Vize 16.11.2026, Final 11.01.2027.
+4. **Sizin düzeltmeleriniz (ikinci tur)**: 11 bilgi metni verdiğiniz metinlerle aynen değişti; kalan metinlerdeki noktalı virgüller virgül ya da
+   noktayla değişti (test artık noktalı virgülü de denetliyor); Dönem Değerlendirme ekranındaki sınav istatistiklerinde sınav tarihi görünüyor
+   ("Vize · 16.11.2026 (Çoktan Seçmeli)").
+
+Testler: birim 632 → 643, entegrasyon 64 → 66, Vitest 79 → 148 (çoğu bilgi metni kuralları, her metin için ayrı). Build ve lint temiz. Üçüncü turun sonunda: birim 646, entegrasyon 67, Vitest 148.
+Arayüz headless tarayıcıyla (masaüstü + mobil) denendi: 21 sayfanın hepsinde doğru metin, kapatılan kutu yenilemeden sonra kapalı, tamamlanmış Vize'de
+tarih değişip kaydediliyor, konsol hatasız. Docker'daki sistemden indirilen resmi form ve dönem Excel'inde tarihler doğru hücrede.
+
+## Üçüncü tur: Excel düzeltmesi, temizlik, belgeler
+
+### 1. TF-BM-SBA-01 Liste sayfası (commit `d2e3c41`)
+
+Sorun: "Puan" sütunu ek not kalemleri (ör. Proje %30) dahil düzeltilmiş puanı, S1..Sn ise yalnız sınav kağıdını gösteriyordu. Soru puanlarının toplamı "Puan"ı tutmuyordu.
+
+- Liste sayfasında artık iki sütun var: **Ham Puan** (soru puanlarının toplamı) ve **Düzeltilmiş Puan**. Soru sütunları bir sağa kaydı (S1 = F sütunu).
+- Başlığın altına kısa not düşülüyor. Ek not kalemi varsa: "Düzeltilmiş puan ek not kalemlerini içerir: Proje %30, Bonus (ek puan)."
+  Elle düzeltilmiş puan varsa: "N öğrencinin düzeltilmiş puanı elle girildi." Bu notlardan biri varsa sonuna "S1..Sn sütunları yalnız sınav kağıdını gösterir." eklenir.
+  Ek kalem ve elle düzeltme yoksa not yazılmaz.
+- "Sorulara göre ort. puanlar" satırında iki puan sütununun ortalaması ayrı ayrı yazılıyor. Ham ortalama yalnız ham puanı olanlardan hesaplanıyor.
+  Sınava girmemiş ama elle düzeltilmiş puanı olan öğrencinin ham puanı "-" görünüyor.
+- Analiz sayfasındaki etiketler: "Ortalama, düz. puan (0–15 dahil)", "Ortalama, düz. puan (0–15 hariç)", "Standart Sapma, düz. puan".
+- Değişen dosyalar: `Sds.Domain/Raporlama/SinavFormuKurali.cs` (`FormOgrencisi.HamPuan`, `SinavFormuHesabi.HamOrtalama`),
+  `Sds.Application/Raporlama/SinavFormuServisi.cs` (ek kalemler ve elle düzeltme sayısı forma taşınıyor), `Sds.Infrastructure/Raporlar/SinavFormuRaporu.cs`.
+- Yeni testler: `Liste_ham_ve_duzeltilmis_puani_ayri_gosterir_ek_kalemleri_aciklar`, `Analiz_sayfasi_ortalamanin_duzeltilmis_puandan_oldugunu_belirtir`
+  (birim), `Resmi_form_listesi_ham_ve_duzeltilmis_puani_ayri_ek_kalemi_aciklar` (entegrasyon) ve elle hesap testinde ham ortalama.
+  Sütunları kayan eski testler güncellendi. GEREKSINIMLER §9.3 buna göre düzeltildi.
+
+### 2. Temizlik (davranış değişmedi)
+
+Üç ayrı commit: `7b971ad` (frontend), `fe4e763` (backend kullanılmayan kod), `a4e4198` (backend biçim).
+
+**Silinenler ve değiştirilenler**
+
+| Ne | Neden |
+|---|---|
+| `frontend/src/features/admin/YakindaSayfasi.tsx` (dosya) | Aşama 1'de yönetim sayfaları için konmuş "bu bölüm eklenecek" yer tutucusu. Aşama 10'da gerçek sayfalar geldi, hiçbir yerden import edilmiyordu. |
+| `SEVIYE_ACIKLAMASI` (`features/analiz/Grafikler.tsx`) | Tanımlı ama hiçbir yerde kullanılmıyordu. |
+| `sinavFormatiYolu` (`features/dersler/etiketler.ts`) | Tanımlı ama kullanılmıyordu. Ters yönü (`yoldanSinavFormati`) kullanıldığı için kaldı. |
+| `etkinSinavAdi` (`features/donem/donemYardimcilari.ts`) ve artık gereksiz `EtkinSinav` import'u | Tanımlı ama kullanılmıyordu. |
+| `Stepper` bileşenindeki `hazir` prop'u ve "Yakında" rozeti | Sihirbazın tüm adımları hazır olduğundan rozet hiç görünmüyordu. `HAZIR_ADIM_SAYISI` adı `ADIM_SAYISI` oldu, `gecerliAdim`'in kullanılmayan üçüncü parametresi kalktı. |
+| `SihirbazSayfasi.tsx` içindeki boş `<>...</>` sarmalayıcısı | Eski bir koşuldan kalmış, işlevsizdi. İçeriğin girintisi düzeldi. |
+| `AkademikYil.Sonraki()` (`Sds.Domain/Dersler/AkademikYil.cs`) | Ne kodda ne testte kullanılıyordu. |
+| 10 gereksiz `using` (`SinavFormuServisi.cs` ve 5 test dosyası) | Derleyici analizörü IDE0005 geçici olarak açılarak bulundu. |
+| `dotnet format` (backend, migration'lar hariç) | Yalnız biçim: using sırası, dosya sonu satırı, çok satırlı başlatıcılar (18 dosya). |
+| `eslint --fix` (frontend) | Değişiklik çıkmadı, biçim zaten tekdüzeydi. |
+
+**Taranan ama temiz çıkanlar:** TODO, FIXME ve HACK yok (test verisindeki "XXX" numaraları gerçek veri). Yorum satırına alınmış eski kod,
+`console.log` ve `debugger` yok. Şablondan kalan dosya (vite.svg, react.svg) yok, boş klasör yok, geçici veya debug dosyası yok.
+Kullanılmayan özel üye (IDE0051/IDE0052) ve kullanılmayan parametre (IDE0060) yok.
+
+**Dokunulmayanlar:** EF Core migration'ları, tablo ve sütun adları, API adresleri, `gercek-veri/`, demo betikleri (`demo-*.sh`), `.env`.
+`tools/ornek-veri/` içinde `dotnet format` çalıştırılmadı. Elle hizalanmış ad listelerini (`Isimler.cs`) satır satır açıp `switch` bloklarını yeniden girintiliyordu,
+okunurluğu bozacağı için geri alındı.
+
+**Emin değilim, silinmedi:** Aşağıdaki Domain üyeleri uygulama kodunda çağrılmıyor, yalnız birim testlerinde kullanılıyor.
+Kuralın parçası oldukları ve testlerle belgelendikleri için yerinde bıraktım. İsterseniz testleriyle birlikte kaldırılabilir.
+
+| Üye | Dosya |
+|---|---|
+| `SinavFormuKurali.ZorlukAdi` | `Sds.Domain/Raporlama/SinavFormuKurali.cs` |
+| `PuanYuvarlama.Gosterim` | `Sds.Domain/Sinavlar/PuanYuvarlama.cs` |
+| `AnahtarMetni.OptiktenAl`, `AnahtarMetni.UzunlukUyarisi` | `Sds.Domain/Sinavlar/AnahtarMetni.cs` |
+| `BenzerNumaraKurali.BenzerMi` | `Sds.Domain/Eslestirme/BenzerNumaraKurali.cs` |
+| `AkademikYil.Onceki` | `Sds.Domain/Dersler/AkademikYil.cs` |
+| `OgrenciNoKurali.GeciciMi` | `Sds.Domain/Ogrenciler/OgrenciNoKurali.cs` |
+
+Frontend'de yalnız kendi dosyasında kullanılan ama `export` edilen tipler (ör. `MenuOgesi`, `GenelBilgi`) bileşen arayüzünün parçası olduğu için olduğu gibi kaldı.
+
+### 3. Belgeler
+
+- `docs/VERITABANI.md` (yeni): 24 tablonun sütunları, anahtarları, ilişkileri ve sayı kodları, mermaid `erDiagram`, psql ve DBeaver ile bağlanma, yedek alma.
+  Bilgiler çalışan veritabanından (`information_schema`) okundu.
+- `docs/NASIL-CALISIR.md` (yeni): optik okuma ve kodlama algılama, cevap anahtarı ayrıştırıcı, eşleştirme önerileri (Hamming uzaklığı 1, joker hane,
+  8 karakterden uzun adlarda Levenshtein uzaklığı 1), puan ve yuvarlama, standart sapma (n−1), öğrenme çıktısı başarısı, dönem hesabı, kural snapshot'ı,
+  JWT ve güvenlik damgası, giriş kilidi (5 deneme, 5 dakika) ve bir isteğin nginx'ten veritabanına yolu. Her başlıkta dosya ve fonksiyon adları var.
+- `README.md`: `docs/` altındaki belgelerin listesi eklendi. Kurulum, demo hesapları ve senaryo zaten günceldi.
+- `docs/GEREKSINIMLER.md` §9.3: Liste sayfası tanımı ham ve düzeltilmiş puana göre güncellendi.
+
+## Bilgi metinleri (sayfa sayfa)
+
+Parantez içindeki ad, `bilgiMetinleri.ts`'deki anahtardır.
+
+1. **Giriş** (`giris`)
+
+   Kurumsal e-posta adresiniz ve şifrenizle giriş yapın. Öğretim üyeleri ders panosuna, yöneticiler yönetim paneline yönlendirilir. Şifrenizi hatırlamıyorsanız "Şifremi unuttum" bağlantısıyla talep oluşturun, şifreniz yönetici onayından sonra sıfırlanır.
+
+2. **Şifre Değiştirme** (`sifreDegistir`)
+
+   İlk girişinizde ya da şifreniz sıfırlandıktan sonra sisteme devam etmeden önce yeni bir şifre belirlemeniz gerekir. Mevcut şifrenizi ve iki kez yeni şifrenizi girin. Yeni şifre en az 8 karakter olmalı, en az bir harf ve bir rakam içermelidir.
+
+3. **Ders Panosu (Derslerim)** (`dersPanosu`)
+
+   Seçili akademik yılda eğitmeni olduğunuz dersler burada listelenir. Sınav girişi ve raporlar için dersin kartını açın, yeni ders tanımlamak için "Yeni Ders Ekle" düğmesini kullanın. Geçmiş yılların derslerine Akademik Yıl seçiminden ulaşabilirsiniz.
+
+4. **Ders Sayfası** (`dersSayfasi`)
+
+   Dersin Vize, Final, Bütünleme ve Dönem Değerlendirme kartları burada yer alır. Sınav girişi, düzenleme ve analiz işlemleri kartların menüsünden yapılır. Dönem değerlendirmesi, vize ile final ya da vize ile bütünleme tamamlanmadan açılmaz.
+
+5. **Çoktan Seçmeli · 1. Dosya Yükleme** (`coktanSecmeliDosyaYukleme`)
+
+   Optik okuyucudan alınan .txt dosyasını ve OBİS sisteminden indirdiğiniz sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir. Dosyada okunamayan satırlar satır numarasıyla listelenir, bu kayıtları eşleştirme adımında kontrol edin.
+
+6. **Çoktan Seçmeli · 2. Cevap Anahtarı** (`coktanSecmeliCevapAnahtari`)
+
+   Her kitapçık için doğru cevapları girin. Anahtarı optik dosyasındaki bir satırdan seçebilir, şıkları tek tek işaretleyebilir ya da ABCDE şeklinde metin olarak yapıştırabilirsiniz. Birden fazla doğru şık için köşeli parantez kullanın, örneğin AB[CD]E.
+
+7. **Çoktan Seçmeli · 3. Veri Eşleştirme** (`coktanSecmeliEslestirme`)
+
+   Optik kayıtlar sınıf listesindeki öğrencilerle öğrenci numarasına göre eşleştirilir. Numarası tutmayan kayıtlar için önerileri kontrol edip onaylayın ya da iki listeden seçerek elle eşleştirin. Sınıf listesinde olup optik dosyasında bulunmayan öğrenciler sınava girmemiş sayılır.
+
+8. **Çoktan Seçmeli · 4. Not Düzenleme** (`coktanSecmeliNotDuzenleme`)
+
+   Tabloda ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.
+
+9. **Çoktan Seçmeli · 5. Öğrenme Çıktıları** (`coktanSecmeliOgrenmeCiktilari`)
+
+   Dersin öğrenme çıktılarını ekleyin ya da bu ders için daha önce tanımlanmış çıktıları getirin, ardından her çıktıyı ilgili sorularla eşleştirin. Birden fazla kitapçık varsa önce kitapçık soru eşleştirmesini kaydetmeniz gerekir. "Kaydet ve Analizi Gör" düğmesiyle sınav tamamlanır ve analiz raporu açılır.
+
+10. **Açık Uçlu · 1. Sınıf Listesi** (`acikUcluSinifListesi`)
+
+   OBİS sisteminden aldığınız sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Listede SINAVNOTU ya da S1, S2 gibi soru puanı sütunları doluysa puanlar sonraki adımlarda dosyadan alınır. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir.
+
+11. **Açık Uçlu · 2. Soru Sayısı** (`acikUcluSoruSayisi`)
+
+   Sınavdaki soru sayısını ve maksimum puanı girin. Soru puanları varsayılan olarak eşit dağıtılır, isterseniz her sorunun tam puanını ayrı ayrı belirleyebilirsiniz. Elle girilen soru puanlarının toplamı maksimum puana eşit olmalıdır.
+
+12. **Açık Uçlu · 3. Not Yükleme** (`acikUcluNotYukleme`)
+
+   Öğrenci puanlarını bu adımda girin. Doldurduğunuz şablonu ya da ayrı bir puan dosyasını yükleyebilir, puanları tabloya tek tek de yazabilirsiniz. Öğrenme çıktısı analizi için soru bazlı puan gerekir. Yalnızca toplam puan girilirse çıktı başarısı hesaplanmaz.
+
+13. **Açık Uçlu · 4. Not Düzenleme** (`acikUcluNotDuzenleme`)
+
+   Tabloda önceki adımda girilen puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.
+
+14. **Açık Uçlu · 5. Öğrenme Çıktıları** (`acikUcluOgrenmeCiktilari`)
+
+   Dersin öğrenme çıktılarını ekleyin ya da bu ders için daha önce tanımlanmış çıktıları getirin, ardından her çıktıyı ilgili sorularla eşleştirin. Çıktı başarısı yalnızca soru bazlı puanı girilmiş öğrencilerden hesaplanır. "Kaydet ve Analizi Gör" düğmesiyle sınav tamamlanır ve analiz raporu açılır.
+
+15. **Sınav Başarı Analiz Raporu (çoktan seçmeli)** (`sinavAnalizi`)
+
+   Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Bir öğrencinin cevaplarını Öğrenci Performans İncelemesi bölümünden tek tek inceleyebilirsiniz. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.
+
+16. **Açık Uçlu Sınav Analizi** (`acikUcluAnaliz`)
+
+   Açık uçlu sınavın puan ve harf notu dağılımı, soru bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.
+
+17. **Dönem Değerlendirme** (`donemDegerlendirme`)
+
+   Ağırlıklı ortalama, harf notu ve Geçti, Şartlı, Kaldı durumları tamamlanmış sınavlardan hesaplanır. Şartlı öğrencilerin sonucu için GANO bilgilerini tabloya girin ya da "GANO Yükle" ile dosyadan yükleyin. Yönetmelik sonradan değişirse sonuçlar değişmez, güncel kurallar için yeniden hesaplama yapın.
+
+18. **Yönetim · Şifre Sıfırlama Talepleri** (`yonetimSifreTalepleri`)
+
+   Kullanıcıların "Şifremi unuttum" bağlantısıyla oluşturduğu talepler bu sayfada listelenir. Onayladığınız talepte kullanıcının şifresi sayfanın altındaki kurala göre sıfırlanır ve ilk girişte yeni şifre belirlemesi istenir. Talebi gönderenin kimliğinden emin değilseniz onaylamadan önce kullanıcıyla iletişime geçin.
+
+19. **Yönetim · Kullanıcı İşlemleri** (`yonetimKullanicilar`)
+
+   Öğretim üyesi ekleme, yönetici yetkisi verme ve derslere eğitmen atama işlemleri buradan yapılır. Yeni kullanıcının ilk şifresi sayfadaki kurala göre oluşturulur ve ilk girişte değiştirilmesi zorunludur. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.
+
+20. **Yönetim · Notlandırma Yönetmeliği** (`yonetimNotlandirma`)
+
+   Harf notu şemalarını, sınav ağırlıklarını, geçme eşiğini ve şartlı geçme kurallarını bu sayfadan düzenlersiniz. Vize ve final ağırlıklarının toplamı yüzde 100 olmalıdır. Değişiklikler tamamlanmış sınavları ve açılmış dönem değerlendirmelerini değiştirmez, bundan sonraki hesaplamalarda kullanılır.
+
+21. **Yönetim · Optik Form Ayarları** (`yonetimOptikForm`)
+
+   Optik okuyucu dosyasındaki alanların satırdaki yerleri buradan tanımlanır. Konumlar 0'dan başlar ve bitiş konumu alana dahildir. Kaydetmeden önce önizlemede alanların doğru okunduğunu kontrol edin, değişiklik daha önce yüklenmiş sınavları etkilemez.
+
+## Kaldırılan / değiştirilen örnek metinler
+
+Tüm frontend tarandı (placeholder'lar, yardım metinleri, boş durum mesajları, örnek tablolar; backend'den gelen hata mesajları da).
+
+| Yer | Önce | Sonra |
 |---|---|---|
-| 0. Kurulum ve iskelet | #1 | ✅ |
-| 1. Kimlik ve roller | #2 | ✅ |
-| 2. Örnek veri + dosya okuyucular | #3 | ✅ |
-| 3. Dersler | #4 | ✅ |
-| 4. Çoktan seçmeli sihirbaz 1–3 | #5 | ✅ |
-| 5. Puanlama + not düzenleme | #6 | ✅ |
-| 6. Öğrenme çıktıları + analiz raporu | #7 | ✅ |
-| Ara iş: gerçek veri uyarlaması | #8 | ✅ |
-| 7. Açık uçlu sihirbaz ve analiz | #9 | ✅ |
-| 8. Dönem değerlendirme | #10 | ✅ |
-| 9. Excel raporları (TF-BM-SBA-01, dönem Excel'i) | #11 | ✅ |
-| 10. Yönetim paneli | #12 | ✅ |
-| 11. Yapay zeka yer tutucusu, Docker, README | #13 | ✅ |
+| Öğrenme Çıktıları adımı › "Yeni öğrenme çıktısı" alanı | `örn. Temel veri yapılarını açıklar ve uygun olanı seçer.` | `Öğrenme çıktısının açıklamasını yazın` |
 
-## Son kontrol sonuçları
-| Kontrol | Sonuç |
-|---|---|
-| `dotnet build` | ✅ 0 uyarı (uyarılar hata sayılıyor), 0 hata |
-| Birim testleri | ✅ 632/632 |
-| Entegrasyon testleri (Testcontainers + PostgreSQL) | ✅ 64/64 |
-| `npm run lint` / Vitest / `npm run build` | ✅ temiz / 79/79 / ✅ |
-| GitHub Actions (backend, frontend, Docker duman testi) | ✅ her PR'da yeşil |
-| `docker compose up --build` | ✅ db + api + web, http://localhost |
-| Arayüz (headless tarayıcı) | ✅ analiz, resmi form ve dönem Excel'i indirme, yönetim sayfaları, yapay zeka kartı; konsol hatasız |
+Derse özgü olmadığı için **bırakılanlar**: kalem adı "Proje, Sunum, Ödev, Bonus...", "Proje", ağırlık "30"; elle düzeltme açıklaması
+"Örn. itiraz: 7. sorunun cevabı düzeltildi" ve "Örn. optik kağıdı okunamadı" (sizin kararınız); kitapçık eşleştirme "örn. 6, 25, 22, 8 ...";
+anahtar metni "ABCDEEDCDE..."; şema adı "örn. 2027 Yönetmeliği"; e-posta "ad.soyad@selcuk.edu.tr" ve şifre kuralı örneği (ali@selcuk.edu.tr, 12345);
+sayı biçimi örnekleri (12,5 ve 2,60); Excel yükleme pencerelerindeki örnek tablolar (öğrenci no, ad, not; ders adı yok); optik form önizlemesindeki
+"ÖRNEK ÖĞRENCİ" satırları. Demo verisindeki ders adları (BIL301 vb.) veri olduğu için dokunulmadı.
 
-## Aşamaların özeti
-- **0 – İskelet**: .NET 8 katmanlı çözüm (Domain / Application / Infrastructure / Api + testler), Vite + React + TS strict, Postgres compose, CI.
-- **1 – Kimlik**: JWT giriş, roller (Admin, Öğretim Üyesi, ikisi birlikte), ilk girişte şifre değiştirme, şifremi unuttum → yönetici onayı,
-  giriş kilidi, güvenlik damgası, demo hesapları.
-- **2 – Dosyalar**: optik parser (konumlar ayardan, UTF-8/Windows-1254, boş ve okunamayan numara), sınıf listesi ve puan listesi okuyucuları, sahte veri üretici.
-- **3 – Dersler**: akademik yıl/dönem, ders panosu, yeni ders, ders sayfası (4 kart), eğitmen yetkisi (`DersErisimHandler`).
-- **4 – Çoktan seçmeli 1–3**: dosya yükleme, cevap anahtarı (elle / optikten / yapıştır; çoklu kitapçık, dinamik puan, çoklu doğru), eşleştirme
-  (otomatik, benzer numara, okunamayan hane, ad benzerliği önerileri).
-- **5 – Not düzenleme**: ham puan, adlı ek not kalemleri (ek puan / ağırlıklı not, Excel'den), elle düzeltme (geçmişli), özet istatistik, Excel.
-- **6 – Öğrenme çıktıları + analiz**: kalıcı kimlikli çıktı kataloğu, kitapçık soru eşleştirme, çıktı başarısı, analiz raporu (grafikler, şık dağılımı, öğrenci incelemesi, yazdır).
-- **Ara iş – Gerçek veri**: optik varsayılanı gerçek düzene çekildi, anahtar satırı tanıma, okunamayan hane önerisi, gerçek biçimde örnek veri, demo betikleri.
-- **7 – Açık uçlu**: sınıf listesi → soru yapısı → puan yükleme/elle giriş → ortak not düzenleme ve çıktı adımları; açık uçlu analiz.
-- **8 – Dönem değerlendirme**: ağırlıklı ortalama, bütünleme kuralı, harf notu, Geçti/Şartlı/Kaldı + GANO, süzgeçli liste, kural snapshot'ı ve "yeniden hesapla".
-- **9 – Excel raporları**: TF-BM-SBA-01 (Analiz / Liste / İOK Kağıt; yerel Excel grafikleri, formülsüz), dönem Excel'i (4 sayfa).
-- **10 – Yönetim paneli**: kullanıcı işlemleri, ders eğitmenleri, notlandırma yönetmeliği (çoklu şema, sürüm, geçme eşiği birleştirmesi), optik form ayarları (renkli canlı önizleme).
-- **11 – Paketleme**: `docker compose up --build` ile tam sistem, "Yapay Zeka Yorumu" (Yakında) kartı, README, CI'da Docker duman testi.
+## Kısa test listesi
 
-## Kararlarım
-Aşama 0–7'nin kararları kullanıcıyla netleşti ve `ILERLEME.md` ile GEREKSINIMLER'de duruyor. Aşağıdakiler bu oturumda (Aşama 8–11) GEREKSINIMLER'deki
-varsayılanlarla benim verdiğim kararlar; itiraz ettiğiniz olursa değiştiririm.
+Sistem: http://localhost (Docker, yeniden derlendi). Önceki veritabanının yedeği: `../sds-yedekler/sds-20261209-141950.sql`.
+Hesaplar: `hoca@selcuk.edu.tr` / `hoca10003*`, `admin@selcuk.edu.tr` / `admin10001*`.
 
-### Aşama 8 – Dönem değerlendirme
-1. Harf süzgeci (grafikteki çubuk ya da düğme), grafikle tutarlı olsun diye yalnız sınavlara girenleri gösterir.
-2. Taslak (tamamlanmamış) sınav dönem hesabına katılmaz; raporda "… sınavı tamamlanmadığı için katılmadı" uyarısı çıkar.
-3. Not düzenleme tablosunun Harf sütunu: taslak sınavda güncel şema, tamamlanınca şema donar; yeniden tamamlanan sınava o anki şema kopyalanır.
-4. Dönem çıktı başarısı: her öğrencide vize ve etkin sınavın çıktı başarısı 40/60 ağırlıkla birleşir; çıktının olmadığı sınavın ağırlığı diğerine geçer;
-   sınıf değeri öğrenci değerlerinin ortalaması.
-5. Maks. puanı 100 olmayan sınav dönem hesabında 100'e ölçeklenir.
+**Bilgi kutusu**
+1. Giriş sayfası: başlığın yanında "Bilgi", kutu açık. Kapatın, sayfayı yenileyin: kapalı kalmalı. Yeniden açın.
+2. Hoca ile girin. Ders panosu, BIL301 ders sayfası: kutular açık, metinler sayfaya uygun.
+3. BIL301 › Vize › Sınavı Düzenle: adımlar arasında gezin; her adımda farklı metin. 3. adımda kutuyu kapatın, 2. adıma dönün: 2. adımın kutusu açık
+   kalmalı (durum adım bazında).
+4. Final (açık uçlu) sihirbazı: beş adımın metinleri çoktan seçmeliden farklı.
+5. Vize ve Final analiz sayfaları, Dönem Değerlendirme: kutular açık; Yazdır önizlemesinde kutu ve düğme görünmemeli.
+6. Admin ile girin: dört yönetim sayfasında kutu var.
+7. Şifre değiştirme sayfası (kullanıcı menüsü › Şifre Değiştir): kutu var.
+8. Mobil genişlikte (tarayıcıyı daraltın) düğme ve kutu taşmamalı.
 
-### Aşama 9 – Excel raporları
-1. `gercek-veri/` altında TF-BM-SBA-01 şablonu **yok**; form GEREKSINIMLER §9.3'teki tarife göre üretildi. Şablon gelince yalnız `SinavFormuRaporu` değişir.
-2. Resmi form **iki sınav formatında da** üretilir. Analiz sayfasında sade "Excel İndir" kalır, yanına "Resmi Form (TF-BM-SBA-01)" eklendi.
-3. **Sınav tarihi** sistemde tutulmuyor → hücre boş (elle doldurulur). Revizyon Tarihi "-", Revizyon No "00", Sayfa No "1".
-4. **Grup sayısı** = kitapçık sayısı (açık uçluda 1).
-5. **Puan aralıkları** 100 üzerinden (maks. puan farklıysa ölçeklenir); yüzde = aralıktaki öğrenci / sınava giren. Ortalama ve std. sapma sınavın kendi ölçeğinde.
-   "0–15 hariç" ortalama, 100 üzerinden 0–15 aralığına düşenleri dışarıda bırakır.
-6. **Soru ortalaması, zorluk ve İyi/Orta/Kötü kağıt** yalnız soru bazlı verisi olan öğrencilerden (elle puan girilen ya da yalnız toplamı olan katılmaz; formda not düşülür).
-   Zorluk: çoktan seçmelide doğru oranı, açık uçluda ortalama / tam puan.
-7. **Orta kağıt** = sınıf ortalamasına en yakın puan; her üç seçimde eşitlikte küçük öğrenci numarası.
-8. **`#DEĞER!` hatası**: hiçbir hücrede formül yok; İOK başlıkları "İyi Kağıt (92 puan)" gibi hesaplanmış metin. Testle doğrulanıyor.
-9. Soru–çıktı matrisi 20 soruluk bloklara bölünür (25+ soruda da A4'e sığsın). Çıktı listesinde her çıktının başarısı ve ulaşan oranı da yazılır.
-10. Grafikler **yerel Excel grafiği** (hücrelere bağlı, düzenlenebilir), resim değil.
-11. Liste sayfasında girmeyenler dahil herkes ("Girmedi").
-12. **Dönem Excel'i**: sınav harfleri dönem kaydındaki snapshot şemasıyla; Öğrenci Puanları'nda etkin sınav, ağırlıklı, harf, durum, GANO ve not sütunları da var.
+**Sınav tarihi**
+9. BIL301 › Vize sihirbazı 1. adım: Sınav Tarihi 16.11.2026, alan tamamlanmış sınavda da değiştirilebilir. Değiştirin, alandan çıkın: "Kaydedildi".
+   Sınav "Tamamlandı" kalmalı.
+10. Vize analizi: başlık satırında ve Genel Bilgiler'de yeni tarih. Excel İndir › Özet: "Sınav tarihi". Resmi Form › Analiz › "Sınav Tarihi" hücresi.
+11. Dönem Değerlendirme ekranı › sınav istatistikleri: "Vize · 16.11.2026". Excel İndir: Kurs Özeti › Sınavlar ve Sınav İstatistikleri › Sınav Tarihi sütunu.
+12. Tarihi "Temizle" ile silin: formda hücre boş, Excel'lerde "-".
+13. MAT102'de yeni bir sınav açın: 1. adımda tarih boş; girip sınavı sürdürün.
 
-### Aşama 10 – Yönetim paneli
-1. **Geçme eşiği birleştirmesi**: tek kaynak notlandırma yönetmeliği; analiz kuralları geçme eşiğini oradan okur, çıktı eşiği ayrı değer olarak aynı sayfada.
-   Migration gerekmedi, eski snapshot'lar aynen kalır.
-2. **Çoklu harf şeması**: ayrı bir ayar listesinde; etkin olan yönetmelikte. Alt sınırı değişen şema sürüm +1. Kullanılan şema silinemez.
-3. **Yeni kullanıcı** öğretim üyesi olarak eklenir (+ isteğe bağlı yönetici); ilk şifre = şifre sıfırlama kuralı, ilk girişte zorunlu değişiklik.
-   Şifre yalnız ekleme yanıtında bir kez gösterilir.
-4. **Silme yok, pasifleştirme var** (sınav kayıtları eğitmenine bağlı kalsın diye). Pasif kullanıcı giremez, açık oturumu düşer.
-5. **Korumalar**: kendi yönetici yetkisini alma ve kendini pasifleştirme yok; dersi olanın öğretim üyesi rolü alınamaz; dersin son eğitmeni çıkarılamaz;
-   yalnız aktif öğretim üyesi atanır.
-6. **Optik canlı önizleme**: sunucudaki gerçek düzende 4 örnek satır (anahtar, normal, okunamayan haneli, boş numaralı) renkli; yönetici kendi .txt'sini
-   tarayıcıda deneyebilir (yüklenmez). Sınav türü kodları da bu sayfada.
-7. Değişiklikler yalnız sonraki hesaplamalara uygulanır (sayfalarda uyarı kutusu); dönem sayfasındaki "kurallar değişti, yeniden hesapla" akışı Aşama 8'deki gibi.
-
-### Aşama 11 – Paketleme, yapay zeka yer tutucusu, README
-1. **Tek komut**: `docker compose up --build` → http://localhost. Port 80 doluysa `.env`'de `WEB_PORT`.
-2. **API dışarı açılmaz**, yalnız nginx üzerinden `/api`; böylece yerel geliştirme (5080/5173) ile Docker aynı anda çalışabilir (aynı veritabanını kullanırlar).
-3. **Migration API açılışında** (ayrı konteyner yok); demo hesapları yalnız boş veritabanında ve `Tohumlama__DemoHesaplar=true` iken.
-4. **Demo verisi Docker'a da kurulabilir**: `./demo-veri-hazirla.sh --docker` (önce yedek).
-5. **Yapay Zeka Yorumu kartı** iki analiz raporunda, "Yakında" rozetiyle; yazdırmada gizli. `SinavYorumuUretAsync` arayüzde hazır; istek öğrenci kişisel verisi içermez.
-6. **CI'da Docker duman testi**: imajlar derlenir, sistem açılır, sağlık + SPA + giriş denenir.
-
-## Demo ortamı
-Demo verisi `./demo-veri-hazirla.sh --docker` ile yeniden kuruldu (önceki veritabanı `~/Stuff/sds-yedekler/` altına yedeklendi).
-İki adres de aynı veritabanını kullanır:
-
-| Adres | Ne |
-|---|---|
-| **http://localhost** | Docker: db + api + web (nginx). Durdurmak: `docker compose down` (veriler kalır) |
-| http://localhost:5173 | Yerel geliştirme sunucuları (`./demo-baslat.sh`). Durdurmak: `./demo-durdur.sh --db-acik` |
-
-| Hesap | Şifre |
-|---|---|
-| `hoca@selcuk.edu.tr` (Öğretim Üyesi) | `hoca10003*` |
-| `admin@selcuk.edu.tr` (Yönetici) | `admin10001*` |
-| `yonetici.hoca@selcuk.edu.tr` (Yönetici + Öğretim Üyesi) | `yonetici.hoca10002*` |
-
-Örnek dosyalar: `tools/ornek-veri/cikti/`.
-
-## Birleşik elle test listesi
-Aşağıdaki adımlar http://localhost'ta (ya da 5173'te) sırayla yapılabilir. Beklenen değerler demo verisine göredir.
-Veriyi bozan adımlardan sonra baştan başlamak için `./demo-veri-hazirla.sh --docker` yeterli; betik önce yedek alır.
-
-### A. Kurulum ve giriş
-1. **Tek komut**: temiz bir kopyada `cp .env.example .env`, `POSTGRES_PASSWORD` ve `Jwt__Anahtar`'ı doldurup `docker compose up --build`. http://localhost açılmalı.
-   `Jwt__Anahtar` boşsa compose "Jwt__Anahtar tanimli olmali" mesajıyla durmalı.
-2. **Giriş ve roller**:
-   - `hoca` ders panosuna düşmeli.
-   - `admin` yalnız yönetim paneline düşmeli.
-   - `yonetici.hoca` ders panosuna düşmeli; üstte "Admin Yönetimi" düğmesi olmalı.
-   - Yanlış şifre birkaç kez denenince geçici kilit mesajı çıkmalı.
-3. **Şifremi unuttum**:
-   - Giriş ekranında `hoca@selcuk.edu.tr` için talep oluşturun.
-   - `admin` › Şifre Sıfırlama › Bekleyenler'de görünmeli. Altta şifre kuralını anlatan bilgi kutusu olmalı.
-   - Onaylayınca hoca `hoca10003*` ile girmeli ve yeni şifre belirlemeye zorlanmalı.
-
-### B. Ders panosu ve hazır analizler (hoca)
-4. **Pano**: 2026-2027 Güz'de BIL301 (Vize ve Final tamamlanmış) ve boş MAT102 olmalı.
-5. **Vize analizi** (BIL301 › Vize › Analiz Raporu):
-   - Kartlar: giren 108/110, ortalama ≈ 59,9, başarılı 56. ÖÇ1 ≈ %52, ÖÇ2 ≈ %59.
-   - Bölümler: puan ve harf dağılımı, öğrenme çıktıları, soru halkaları, şık dağılımı (kitapçık süzgeci), öğrenci incelemesi.
-   - En altta "Yapay Zeka Yorumu" kartı, "Yakında" rozetiyle.
-   - Yazdır önizlemesinde düğmeler ve yapay zeka kartı gizlenmeli.
-6. **Final analizi** (açık uçlu): giren 108/110, ortalama ≈ 54,5, soru bazlı başarı halkaları; şık dağılımı olmamalı; yapay zeka kartı olmalı.
-7. **Excel İndir** (iki analizde de): sade analiz Excel'i, harf sütunu ve harf dağılımıyla.
-8. **Resmi Form (TF-BM-SBA-01)**, iki analizde de. Excel'de açıp **gözle** kontrol edin (bu ortamda Excel yoktu):
-   - Üç sayfa olmalı: Analiz, Liste, İOK Kağıt.
-   - Başlık bloğunda doküman no, ders ve sınav bilgileri olmalı. Puan aralığı tablosu 88–100 … 0–15 olmalı; ortalama, 0–15 hariç ortalama ve std. sapma doğru görünmeli.
-   - Soru–çıktı matrisi 20 soruluk bloklarda olmalı; altında sınıf ortalaması ve zorluk derecesi bulunmalı.
-   - **İki yerel grafik** olmalı: "Sorulara Göre Ortalama Puanlar" ve "Tüm Notlar için Histogram".
-   - İOK Kağıt başlıklarında `#DEĞER!` olmamalı; "İyi Kağıt (… puan)" gibi metin görünmeli.
-   - A4'e sığmalı; Sınav Tarihi hücresi boş olmalı.
-
-### C. Canlı sınav girişi (hoca, MAT102)
-9. **Çoktan seçmeli Vize sihirbazı**:
-   1. Dosyalar: `optik.txt` ve `sinif-listesi.xlsx`. Özet "N öğrenci + 2 cevap anahtarı satırı" demeli. `optik-hatali-satir.txt` ile hatalı satır listesi görünmeli.
-   2. Cevap anahtarı: 25 soru, 100 puan, 2 kitapçık. A ve B anahtar satırlarından ön seçili gelmeli ("Optikten Seç" ile değiştirilebilir).
-   3. Eşleştirme: öneriler (benzer numara, okunamayan hane `?` vurgulu, ad benzerliği) görünmeli. Hepsini onaylayınca girmedi 2 kalmalı.
-   4. Not düzenleme:
-      - `proje-notlari.xlsx` ile yeni kalem "Proje" (ağırlıklı not %30) ekleyin.
-      - Bir öğrenciye elle düzeltme yapın; "elle" rozeti çıkmalı.
-      - Harf Notu sütunu olmalı. Özet istatistik ve Excel çalışmalı.
-   5. Öğrenme çıktıları:
-      - B kitapçığını `cevap-anahtari.txt`'teki eşlemeyle eşleştirin.
-      - İki çıktı yazıp soruları matriste sürükleyerek işaretleyin.
-      - Tamamla → analiz açılmalı.
-10. **Açık uçlu Final** (MAT102 › Final):
-    - Sınıf listesi yükleyin. Soru yapısı: 10 soru × 10 puan.
-    - Not yükleme: şablonu indirin, `acik-uclu-puanlar.xlsx`'i yükleyin; satır uyarıları görünmeli. Tabloda bir öğrencinin soru puanını elle değiştirin.
-    - Not düzenleme ve öğrenme çıktıları adımlarını tamamlayın; açık uçlu analiz açılmalı.
-11. **Düzenlemeye Aç**:
-    - Tamamlanmış bir sınavda "Düzenlemeye Aç" deyin: analiz kapanmalı, veriler korunmalı.
-    - Yeniden tamamlayınca analiz geri gelmeli.
-
-### D. Dönem değerlendirme (hoca, BIL301)
-12. **Açılış**: Dönem Değerlendirmesini Aç ekranında şunlar görünmeli:
-    - 110 öğrenci, 108 giren, "2 sınavlara girmedi".
-    - Başarı %47,2 (Başarılı 51 · Şartlı 18 · Başarısız 39), ağırlıklı ortalama 56,65.
-13. **Hesap kontrolü**: bir öğrenciyi elle hesaplayın: vize × 0,4 + etkin × 0,6, sonra yuvarlayın.
-14. **Süzgeçler**:
-    - Harf Notu Dağılımı'nda DC çubuğuna tıklayın: 18 öğrenci listelenmeli.
-    - "Sınavlara girmedi (2)" seçilince yalnız o iki öğrenci görünmeli; "Kaldı" süzgecinde görünmemeli.
-    - "Eksik liste" süzgecini deneyin.
-15. **GANO**:
-    - Bir DC'linin hücresine `2,60` yazın: "Geçti (GANO)" olmalı. `2,40` → "Kaldı (GANO)", boş → "Şartlı", `4,5` → hata mesajı.
-    - "GANO Yükle" → `gano.xlsx`: Şartlı sayısı 0'a düşmeli.
-16. **Bütünleme**:
-    - BIL301'e bütünleme girin (açık uçlu, az öğrenci yeter). Finalden yüksek alanın etkin sınavı "(Büt)" olmalı.
-    - Taslak bırakılırsa "… tamamlanmadığı için katılmadı" uyarısı çıkmalı.
-17. **Dönem Excel'i**: "Excel İndir" ile 4 sayfa gelmeli; harfler, durum ve GANO sayfadakiyle aynı olmalı. Excel'de gözle bakın.
-18. **Mobil ve yazdır**: dar ekranda yatay taşma olmamalı; yazdırırken süzgeçler gizlenmeli.
-
-### E. Yönetim paneli (admin)
-19. **Kullanıcı İşlemleri**:
-    - "Öğretim Üyesi Ekle" ile yeni kullanıcı ekleyin: ilk şifre (`<e-posta@öncesi><personelNo>*`) bir kez gösterilmeli. Yeni hesapla girişte şifre değiştirme zorunlu olmalı.
-    - "Yönetici Yap": kullanıcının açık oturumu kapanmalı, yeniden girişte yönetim paneli görünmeli.
-    - Kendi satırınızda "Yetkiyi Al" ve "Pasifleştir" pasif olmalı.
-    - Pasifleştirilen kullanıcı giremez, aktifleştirince girer.
-20. **Ders eğitmenleri** (aynı sayfanın altı):
-    - Yıl seçin, BIL301'e yeni kullanıcıyı eğitmen atayın: o kullanıcı dersi panosunda görmeli.
-    - Çıkarınca görmemeli. Tek eğitmenin "×" düğmesi pasif olmalı.
-    - Dersi olan kullanıcıdan öğretim üyesi rolü alınamamalı (API mesajı).
-21. **Notlandırma Yönetmeliği**:
-    - Not ölçeği çubuğu ve harf aralıkları (AA 90–100 … FF 0–49) görünmeli.
-    - Vize'yi 30 yapınca Final ve Bütünleme 70 olmalı; toplam %100 dışında Kaydet pasif kalmalı.
-    - Geçme eşiğini 70, çıktı eşiğini 40 yapıp kaydedin.
-    - BIL301 dönem sayfasına dönün: sonuçlar **değişmemeli**, "kurallar değişti" uyarısı çıkmalı. "Güncel kurallarla yeniden hesapla" sonrası ağırlık kartı "Vize %30 · Final %70" olmalı.
-    - Tamamlanmış sınavların analizindeki başarı oranı **değişmemeli** (snapshot).
-    - Yeni bir sınav tamamlarsanız onun analizi 70 eşiğini kullanmalı.
-    - Ayarları 40/60, 60, 50'ye geri alın.
-22. **Harf şeması**:
-    - "+ Yeni şema…" ile 4 harfli bir şema (A 85, B 70, C 55, F 0) deneyin.
-    - Şartlı harf DC şemada yoksa hata listesi çıkmalı; C'yi şartlı seçince kaydedilmeli.
-    - Varsayılan'a dönüp Dörtlü'yü silin. Kullanılan şemanın Sil düğmesi olmamalı.
-    - Varsayılan'ın bir alt sınırını değiştirince "sürüm 2 olur" notu çıkmalı.
-23. **Optik Form Ayarları**:
-    - Canlı önizlemede 4 örnek satır renkli görünmeli (no mavi, tür mor, kitapçık sarı, ad yeşil, cevaplar kırmızı). Okunamayan haneli "2333010·7" olmalı; boş numara "boş" yazmalı.
-    - Kitapçık başlangıç/bitişini 8 yapın: "çakışıyor" hatası çıkmalı ve Kaydet pasif olmalı. "Değişiklikleri Geri Al" ile düzeltin.
-    - "Kendi .txt dosyanla dene" ile `tools/ornek-veri/cikti/optik.txt` ve `gercek-veri/ornek_optik_cikti.txt` deneyin: alanlar doğru renklenmeli.
-    - Sınav türü kodunu Final için "1" yapınca "birden fazla" hatası çıkmalı.
-    - Kaydedip yeni bir sınava optik yükleyin: yeni konumlar kullanılmalı. Sonra varsayılana geri alın (0–8, 18, 20, 21–41, 42–boş).
-
-### F. Güvenlik ve dayanıklılık
-24. `hoca` ile `/yonetim/kullanicilar` adresine gidin: sayfa açılmamalı (yönetim API'si 403 döner).
-25. Başka eğitmenin dersinin adresini elle yazın: 403 / "erişim yok" görünmeli.
-26. `docker compose down` → `docker compose up -d`: veriler korunmalı. Herhangi bir sayfada F5: sayfa (SPA yönlendirmesi) açılmalı.
+**Örnek metinler**
+14. Herhangi bir sınavın 5. adımında "Yeni öğrenme çıktısı" alanının placeholder'ı: "Öğrenme çıktısının açıklamasını yazın".
 
 ## Bilinen eksikler
-- TF-BM-SBA-01 gerçek şablonu yok; gelince hücre yerleşimi ona uydurulacak (`SinavFormuRaporu`).
-- Excel çıktıları bu ortamda yalnız OpenXML doğrulayıcısıyla denetlendi; grafik ve sayfa yerleşimi Excel'de gözle bakılmalı (test 8 ve 17).
-- Sınav tarihi alanı yok (formda boş). Kullanıcı bilgisi düzenleme ve yöneticinin ders oluşturması yok.
-- HTTPS yok (yerel demo); gerçek sunucuda nginx'e sertifika gerekir.
-- Yapay zeka servisi okul API'si gelince `IYapayZekaServisi`'nin gerçek uygulamasıyla bağlanacak (yorum üretme ve benzer çıktı önerisi).
-- Sınav türü kodları (`1/2/3`) hâlâ `[AÇIK]`; gerçek dosyada yalnız `1` görüldü. Yönetim panelinden değiştirilebilir.
+
+- Headless tarayıcı İngilizce dilde olduğu için tarih kutusunu ay/gün/yıl gösterdi; Türkçe tarayıcıda biçim gün.ay.yıl'dır (tarayıcının kendi denetimi).
+- Önceki listedeki eksikler sürüyor: gerçek TF-BM-SBA-01 şablonu, yapay zeka servisi, HTTPS.

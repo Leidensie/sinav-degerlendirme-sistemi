@@ -22,7 +22,7 @@ export function GirisSayfasi() {
   const gonder = handleSubmit((d) => giris.mutate(d, { onSuccess: oturumAc }))
 
   return (
-    <GirisCercevesi baslik="Giriş Yap" aciklama="Kurumsal e-posta adresiniz ve şifrenizle giriş yapın.">
+    <GirisCercevesi bilgi="giris" baslik="Giriş Yap" aciklama="Kurumsal e-posta adresiniz ve şifrenizle giriş yapın.">
       <form onSubmit={gonder} noValidate className="space-y-4">
         {giris.isError && <Uyari tur="hata">{giris.error.message}</Uyari>}
         <FormAlani

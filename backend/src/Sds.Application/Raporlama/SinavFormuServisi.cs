@@ -4,7 +4,7 @@ using Sds.Application.Kullanicilar;
 using Sds.Application.Ortak;
 using Sds.Application.Sinavlar;
 using Sds.Domain.Dersler;
-using Sds.Domain.Sinavlar;
+using Sds.Domain.Puanlama;
 using Sds.Domain.Raporlama;
 
 namespace Sds.Application.Raporlama;
@@ -13,6 +13,8 @@ namespace Sds.Application.Raporlama;
 /// <param name="GrupSayisi">Kitapçık (grup) sayısı; açık uçluda 1.</param>
 /// <param name="Liste">Not tablosundaki tüm öğrenciler (girmeyenler dahil), öğrenci numarasına göre sıralı.</param>
 /// <param name="Ciktilar">Sınavın öğrenme çıktıları ve başarıları (§7.6).</param>
+/// <param name="EkKalemler">Düzeltilmiş puana katılan ek not kalemleri (Liste sayfasındaki açıklama için).</param>
+/// <param name="ElleDuzeltilenSayisi">Düzeltilmiş puanı elle girilen (sınava girmiş) öğrenci sayısı.</param>
 public record SinavFormuVerisi(
     GenelBilgiDto Genel,
     OgretimTuru? OgretimTuru,
@@ -23,7 +25,12 @@ public record SinavFormuVerisi(
     ZorlukEsikleri ZorlukEsikleri,
     SinavFormuHesabi Hesap,
     IReadOnlyList<FormOgrencisi> Liste,
-    IReadOnlyList<CiktiAnaliziDto> Ciktilar);
+    IReadOnlyList<CiktiAnaliziDto> Ciktilar,
+    IReadOnlyList<FormEkKalemi> EkKalemler,
+    int ElleDuzeltilenSayisi);
+
+/// <param name="Agirlik">Ağırlıklı notta yüzde; ek puanda boş.</param>
+public record FormEkKalemi(string Ad, EkNotTuru Tur, decimal? Agirlik);
 
 /// <summary>
 /// Resmi "TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu" (GEREKSINIMLER §9.3), iki sınav formatında da.
@@ -67,10 +74,13 @@ public class SinavFormuServisi(
                 o => (IReadOnlyList<decimal>?)o.Cevaplar?.OrderBy(c => c.SoruNo).Select(c => c.Alinan).ToList());
         }
 
-        var liste = sinav.NotTablosu()
+        var tablo = sinav.NotTablosu();
+        var liste = tablo
             .Select(s => new FormOgrencisi(
                 s.Ogrenci.OgrenciNo,
                 s.Ogrenci.AdSoyad,
+                // Girmedi görünüp yalnız düzeltilmiş puanı elle girilen öğrencinin ham puanı yoktur (-1).
+                s.Girdi && s.HamPuan >= 0 ? s.HamPuan : null,
                 s.Girdi ? s.DuzeltilmisPuan : null,
                 s.Girdi ? soruBazli.GetValueOrDefault(s.Ogrenci.OgrenciNo) : null))
             .OrderBy(o => o.OgrenciNo, StringComparer.Ordinal)
@@ -92,7 +102,9 @@ public class SinavFormuServisi(
             esikler,
             SinavFormuKurali.Hesapla(liste, soruPuanlari, sinav.MaksPuan, basarilar, esikler),
             liste,
-            ciktilar);
+            ciktilar,
+            sinav.SiraliKalemler.Select(k => new FormEkKalemi(k.Ad, k.Tur, k.Agirlik)).ToList(),
+            tablo.Count(s => s.Girdi && s.DuzeltilmisDuzeltmesi is not null));
     }
 
     public async Task<RaporDosyasi> ExcelAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default) =>

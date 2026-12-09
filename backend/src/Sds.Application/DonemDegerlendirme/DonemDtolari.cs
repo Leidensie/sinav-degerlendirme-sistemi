@@ -1,5 +1,5 @@
-using Sds.Application.PuanListesi;
 using Sds.Application.Puanlama;
+using Sds.Application.PuanListesi;
 using Sds.Domain;
 using Sds.Domain.Dersler;
 using Sds.Domain.Notlandirma;
@@ -11,7 +11,8 @@ namespace Sds.Application.DonemDegerlendirme;
 public record DonemDersBilgisiDto(Guid Id, string Kod, string Ad, string AkademikYil, Donem Donem);
 
 /// <param name="BasariOrani">Sınavın kendi geçme eşiğine göre.</param>
-public record DonemSinavOzetiDto(SinavTuru Tur, SinavFormati Format, decimal MaksPuan, OzetIstatistik Ozet, decimal? BasariOrani);
+/// <param name="SinavTarihi">Sınava girilmişse sınav tarihi (raporda gösterilir).</param>
+public record DonemSinavOzetiDto(SinavTuru Tur, SinavFormati Format, decimal MaksPuan, OzetIstatistik Ozet, decimal? BasariOrani, DateOnly? SinavTarihi);
 
 /// <param name="Vize">100 üzerinden puan; girmediyse ya da listede yoksa boş ("-").</param>
 /// <param name="Etkin">Etkin sınav puanı (final ya da bütünleme, hangisi lehine ise).</param>

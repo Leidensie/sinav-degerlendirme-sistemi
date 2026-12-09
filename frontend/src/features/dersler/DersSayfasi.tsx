@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
+import { useBilgiKutusu, type BilgiKutusuDurumu } from '@/components/bilgi/useBilgiKutusu'
 import { AcilirMenu } from '@/components/ui/AcilirMenu'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
@@ -41,6 +43,7 @@ export function DersSayfasi() {
   const [pencere, setPencere] = useState<'duzenle' | 'sil' | null>(null)
   const [silinecekSinav, setSilinecekSinav] = useState<SinavTuru | null>(null)
   const olustur = useSinavOlustur(dersId ?? '')
+  const bilgi = useBilgiKutusu('dersSayfasi')
 
   if (ders.isPending) return <SayfaYukleniyor metin="Ders yükleniyor..." />
   if (ders.isError) return <DersHatasi hata={ders.error} />
@@ -50,7 +53,7 @@ export function DersSayfasi() {
     <div className="space-y-6">
       <Breadcrumb ogeler={[{ etiket: `${d.kod} – ${d.ad}` }]} />
       <div className="flex flex-wrap items-start gap-3">
-        <DersBasligi ders={d} />
+        <DersBasligi ders={d} bilgi={bilgi} />
         <div className="ml-auto flex gap-2">
           <Button varyant="ikincil" onClick={() => setPencere('duzenle')}>
             Dersi Düzenle
@@ -66,6 +69,7 @@ export function DersSayfasi() {
           </Button>
         </div>
       </div>
+      <BilgiKutusu bilgi={bilgi} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {d.sinavlar.map((s) => (
@@ -104,13 +108,16 @@ export function DersSayfasi() {
   )
 }
 
-function DersBasligi({ ders }: { ders: DersDetay }) {
+function DersBasligi({ ders, bilgi }: { ders: DersDetay; bilgi: BilgiKutusuDurumu }) {
   const bilgiler = [`${ders.yil} ${donemAdi[ders.donem]} Dönemi`, ...dersEtiketleri(ders)]
   return (
     <div>
-      <h1 className="text-xl font-semibold">
-        <span className="text-vurgu-600">{ders.kod}</span> · {ders.ad}
-      </h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-semibold">
+          <span className="text-vurgu-600">{ders.kod}</span> · {ders.ad}
+        </h1>
+        <BilgiDugmesi bilgi={bilgi} />
+      </div>
       <p className="mt-1 text-sm text-gray-500">{bilgiler.join(' · ')}</p>
       <p className="mt-1 text-sm text-gray-500">
         {ders.egitmenler.length > 1 ? 'Eğitmenler' : 'Eğitmen'}:{' '}

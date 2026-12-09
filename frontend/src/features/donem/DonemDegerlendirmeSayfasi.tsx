@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
+import { useBilgiKutusu } from '@/components/bilgi/useBilgiKutusu'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -15,6 +17,7 @@ import { DersHatasi } from '@/features/dersler/DersSayfasi'
 import { analizYolu, donemAdi, sinavFormatiAdi, sinavTuruAdi } from '@/features/dersler/etiketler'
 import type { DersDetay } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
+import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
 import { donemExcelIndir, useDonemDegerlendirmesi, useDonemIslemi } from './api'
 import { BasariHalkasi, SinavOrtalamalariGrafigi } from './DonemGrafikleri'
 import { DURUM_RENKLERI, ortalamaAraligi } from './donemYardimcilari'
@@ -66,6 +69,7 @@ function DonemIcerigi({ ders }: { ders: DersDetay }) {
 function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
   const [ganoAcik, setGanoAcik] = useState(false)
   const [seciliHarf, setSeciliHarf] = useState<string | null>(null)
+  const bilgi = useBilgiKutusu('donemDegerlendirme')
   const y = r.kurallar.yonetmelik
   const dersYolu = `/dersler/${ders.id}`
 
@@ -73,7 +77,10 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
     <>
       <div className="flex flex-wrap items-start gap-3">
         <div className="mr-auto">
-          <h1 className="text-xl font-semibold">Dönem Değerlendirme</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold">Dönem Değerlendirme</h1>
+            <BilgiDugmesi bilgi={bilgi} />
+          </div>
           <p className="mt-1 text-sm text-gray-500">
             {r.ders.kod} – {r.ders.ad} · {r.ders.akademikYil} {donemAdi[r.ders.donem]}
           </p>
@@ -99,6 +106,7 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
           </IndirDugmesi>
         </div>
       </div>
+      <BilgiKutusu bilgi={bilgi} />
 
       <KuralBilgisi dersId={ders.id} r={r} />
       {r.uyarilar.map((u) => (
@@ -290,7 +298,9 @@ function SinavIstatistikleri({ r }: { r: DonemDegerlendirmesi }) {
           {r.sinavlar.map((s) => (
             <tr key={s.tur}>
               <td className="py-1 pr-2">
-                {sinavTuruAdi[s.tur]} <span className="text-xs text-gray-500">({sinavFormatiAdi[s.format]})</span>
+                {sinavTuruAdi[s.tur]}
+                {sinavTarihiYaz(s.sinavTarihi) && <span className="tabular-nums"> · {sinavTarihiYaz(s.sinavTarihi)}</span>}{' '}
+                <span className="text-xs text-gray-500">({sinavFormatiAdi[s.format]})</span>
               </td>
               <td className="px-2 py-1 text-right tabular-nums">
                 {s.ozet.giren} / {s.ozet.toplam}

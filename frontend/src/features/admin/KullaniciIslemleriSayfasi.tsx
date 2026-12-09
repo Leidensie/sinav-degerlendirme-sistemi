@@ -2,6 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
+import { useBilgiKutusu } from '@/components/bilgi/useBilgiKutusu'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { FormAlani } from '@/components/ui/FormAlani'
@@ -30,13 +32,16 @@ const UNVANLAR = ['Prof. Dr.', 'Doç. Dr.', 'Dr. Öğr. Üyesi', 'Öğr. Gör. D
 export function KullaniciIslemleriSayfasi() {
   const kullanicilar = useYonetimKullanicilari()
   const [ekleAcik, setEkleAcik] = useState(false)
+  const bilgi = useBilgiKutusu('yonetimKullanicilar')
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-xl font-semibold">Kullanıcı İşlemleri</h1>
+        <h1 className="text-xl font-semibold">Kullanıcı İşlemleri</h1>
+        <BilgiDugmesi bilgi={bilgi} className="mr-auto" />
         <Button onClick={() => setEkleAcik(true)}>Öğretim Üyesi Ekle</Button>
       </div>
+      <BilgiKutusu bilgi={bilgi} />
 
       <Card dolgusuz>
         {kullanicilar.isPending ? (
