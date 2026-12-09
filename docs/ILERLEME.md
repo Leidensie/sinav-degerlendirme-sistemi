@@ -599,7 +599,7 @@ Aşama 11 – Yapay zeka yer tutucusu, Docker ile tam paketleme, README, demo.
 ### Sonraki adım
 Planlanan 12 aşamanın tamamı bitti. Kalanlar `docs/ozet.md` › Bilinen eksikler'de: gerçek TF-BM-SBA-01 şablonu, yapay zeka servisi, HTTPS, elle test listesindeki gözle kontroller.
 
-## Son düzenlemeler (`son-duzenlemeler`)
+## Son düzenlemeler (`son-duzenlemeler`, PR #14, v1.0)
 
 Branch push edildi, merge edilmedi (kullanıcı baştan elle test edecek). Özet ve tüm bilgi metinleri: `docs/ozet.md`.
 
@@ -629,5 +629,21 @@ Branch push edildi, merge edilmedi (kullanıcı baştan elle test edecek). Özet
 - Dönem Değerlendirme ekranında sınav istatistiklerinde sınav tarihi ("Vize · 16.11.2026").
 - Testler değişmedi (birim 643, entegrasyon 66, Vitest 148); Docker yeniden derlendi, demo verisi yeniden kurulmadı.
 
+### Üçüncü tur (son işler)
+- TF-BM-SBA-01 Liste sayfası: "Ham Puan" ve "Düzeltilmiş Puan" ayrı sütun; ek not kalemi ya da elle düzeltme varsa başlığın altında kısa not;
+  Analiz sayfasında ortalama ve std sapma etiketleri "düz. puan" diyor. Testleri yazıldı.
+- Temizlik (davranış değişmedi, ayrı commit'ler): kullanılmayan `YakindaSayfasi`, 3 frontend sabiti/fonksiyonu, Stepper "Yakında" rozeti,
+  `AkademikYil.Sonraki`, 10 gereksiz using; `dotnet format` (migration'lar hariç). Gerekçeli liste ve "emin değilim" listesi `docs/ozet.md`'de.
+- Yeni belgeler: `docs/VERITABANI.md` (tablolar, ilişkiler, mermaid, psql/DBeaver), `docs/NASIL-CALISIR.md` (kuralların kodda nasıl uygulandığı);
+  README'de belge listesi; GEREKSINIMLER §9.3 güncellendi.
+- Testler: birim 646, entegrasyon 67, Vitest 148; build 0 uyarı, lint temiz. CI (backend, frontend, Docker duman testi) geçti.
+- Demo verisi yedek alınarak yeniden kuruldu (`../sds-yedekler/sds-20261209-152417.sql`; BIL301 dolu, MAT102 canlı sunum için boş), Docker yeniden derlendi.
+- PR #14 main'e merge edildi, main'e **`v1.0`** etiketi kondu.
+
+### Bilinen eksikler / notlar
+- `docs/ozet.md`'deki "emin değilim" listesindeki Domain üyeleri yalnız testlerde kullanılıyor; istenirse testleriyle birlikte kaldırılabilir.
+- TF-BM-SBA-01 hücre yerleşimi hâlâ açıklamaya göre (`[AÇIK]`, gerçek şablon gelince uydurulacak).
+- Yapay zeka servisi yer tutucu ("Yakında").
+
 ### Sonraki adım
-Kullanıcının elle testinde bulacağı düzeltmeler aynı branch'te; sonra PR ve merge (onayla).
+v1.0 teslim edildi. Yeni istekler main'den açılacak yeni branch'lerde.
