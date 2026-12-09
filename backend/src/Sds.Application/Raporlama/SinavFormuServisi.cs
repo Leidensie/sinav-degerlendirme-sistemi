@@ -5,7 +5,6 @@ using Sds.Application.Ortak;
 using Sds.Application.Sinavlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Puanlama;
-using Sds.Domain.Sinavlar;
 using Sds.Domain.Raporlama;
 
 namespace Sds.Application.Raporlama;

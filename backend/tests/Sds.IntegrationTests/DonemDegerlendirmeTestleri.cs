@@ -1,10 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using Sds.Application.Analiz;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
@@ -12,11 +10,9 @@ using Sds.Application.DonemDegerlendirme;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Puanlama;
 using Sds.Application.Sinavlar;
-using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
 using Sds.Domain.Notlandirma;
-using Sds.Infrastructure.Veritabani;
 using Sds.IntegrationTests.Altyapi;
 
 namespace Sds.IntegrationTests;

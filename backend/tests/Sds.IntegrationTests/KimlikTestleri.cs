@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sds.Api.Tohumlama;
 using Sds.Application.Auth;
-using Sds.Application.Kullanicilar;
 using Sds.Domain.Kullanicilar;
 using Sds.Infrastructure.Veritabani;
 using Sds.IntegrationTests.Altyapi;

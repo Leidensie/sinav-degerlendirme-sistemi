@@ -15,8 +15,6 @@ public readonly partial record struct AkademikYil(int BaslangicYili) : IComparab
 
     public AkademikYil Onceki() => new(BaslangicYili - 1);
 
-    public AkademikYil Sonraki() => new(BaslangicYili + 1);
-
     public int CompareTo(AkademikYil other) => BaslangicYili.CompareTo(other.BaslangicYili);
 
     public override string ToString() => $"{BaslangicYili}-{BaslangicYili + 1}";
