@@ -286,7 +286,8 @@ Fakülte formu **"TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme F
    puan aralığı tablosu (88–100, 80–87, 73–79, 66–72, 60–65, 55–59, 50–54, 16–49, 0–15: öğrenci sayısı ve yüzde);
    Öğrenme Çıktıları listesi; "Sınavın Değerlendirmesi" metin kutusu; **Soruların Ders Öğrenme Çıktıları ile İlişkilendirilmesi** matrisi (x işaretli);
    soru başına Puan, Sınıf Ortalaması, **Zorluk Derecesi** (1 Çok Kolay ... 5 Çok Zor); "Sorulara Göre Ortalama Puanlar" ve "Tüm Notlar için Histogram" grafikleri.
-2. **Liste**: sıra no, öğrenci no, ad soyad, puan ve soru soru alınan puanlar (S1..Sn); üstte "Sorulara göre ort. puanlar" satırı.
+2. **Liste**: sıra no, öğrenci no, ad soyad, **Ham Puan** (soru puanlarının toplamı), **Düzeltilmiş Puan** (ek not kalemleri ve elle düzeltmeler dahil) ve soru soru alınan puanlar (S1..Sn); üstte "Sorulara göre ort. puanlar" satırı.
+   Ek not kalemi veya elle düzeltme varsa başlığın altına kısa not düşülür (ör. "Düzeltilmiş puan ek not kalemlerini içerir: Proje %30."). Analiz sayfasındaki ortalama ve std sapma etiketleri düzeltilmiş puandan hesaplandığını belirtir.
 3. **İOK Kağıt** (İyi / Orta / Kötü kağıt): en yüksek, ortalamaya en yakın ve en düşük puanlı öğrencilerin soru bazlı puanları; başlıkta puan değeri yazılır.
    Not: Mevcut sistemin çıktısında "Orta" ve "Kötü" başlıklarında **#DEĞER! hatası** var. Yeni sistemde bu başlıklar formülle değil, hesaplanmış değerle yazılmalı.
 - `[AÇIK]` Gerçek şablon gelince hücre yerleşimi ona birebir uydurulacak. O zamana kadar bu açıklamaya göre üretilir. Üretici `IRaporOlusturucu` arkasındadır.

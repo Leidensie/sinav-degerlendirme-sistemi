@@ -1,6 +1,6 @@
 # SDS – Son düzenlemeler özeti (`son-duzenlemeler` branch'i)
 
-Branch main'den açıldı, push edildi, **merge edilmedi**. Aşama 0–11'in özeti: `git show 3021447:docs/ozet.md`.
+Branch main'den açıldı. Üçüncü turun sonunda PR ile main'e merge edildi ve `v1.0` etiketi kondu. Aşama 0–11'in özeti: `git show 3021447:docs/ozet.md`.
 Ayrıntılı ilerleme: `docs/ILERLEME.md` › Son düzenlemeler.
 
 ## Yapılanlar
@@ -25,9 +25,79 @@ Ayrıntılı ilerleme: `docs/ILERLEME.md` › Son düzenlemeler.
    noktayla değişti (test artık noktalı virgülü de denetliyor); Dönem Değerlendirme ekranındaki sınav istatistiklerinde sınav tarihi görünüyor
    ("Vize · 16.11.2026 (Çoktan Seçmeli)").
 
-Testler: birim 632 → 643, entegrasyon 64 → 66, Vitest 79 → 148 (çoğu bilgi metni kuralları, her metin için ayrı). Build ve lint temiz.
+Testler: birim 632 → 643, entegrasyon 64 → 66, Vitest 79 → 148 (çoğu bilgi metni kuralları, her metin için ayrı). Build ve lint temiz. Üçüncü turun sonunda: birim 646, entegrasyon 67, Vitest 148.
 Arayüz headless tarayıcıyla (masaüstü + mobil) denendi: 21 sayfanın hepsinde doğru metin, kapatılan kutu yenilemeden sonra kapalı, tamamlanmış Vize'de
 tarih değişip kaydediliyor, konsol hatasız. Docker'daki sistemden indirilen resmi form ve dönem Excel'inde tarihler doğru hücrede.
+
+## Üçüncü tur: Excel düzeltmesi, temizlik, belgeler
+
+### 1. TF-BM-SBA-01 Liste sayfası (commit `d2e3c41`)
+
+Sorun: "Puan" sütunu ek not kalemleri (ör. Proje %30) dahil düzeltilmiş puanı, S1..Sn ise yalnız sınav kağıdını gösteriyordu. Soru puanlarının toplamı "Puan"ı tutmuyordu.
+
+- Liste sayfasında artık iki sütun var: **Ham Puan** (soru puanlarının toplamı) ve **Düzeltilmiş Puan**. Soru sütunları bir sağa kaydı (S1 = F sütunu).
+- Başlığın altına kısa not düşülüyor. Ek not kalemi varsa: "Düzeltilmiş puan ek not kalemlerini içerir: Proje %30, Bonus (ek puan)."
+  Elle düzeltilmiş puan varsa: "N öğrencinin düzeltilmiş puanı elle girildi." Bu notlardan biri varsa sonuna "S1..Sn sütunları yalnız sınav kağıdını gösterir." eklenir.
+  Ek kalem ve elle düzeltme yoksa not yazılmaz.
+- "Sorulara göre ort. puanlar" satırında iki puan sütununun ortalaması ayrı ayrı yazılıyor. Ham ortalama yalnız ham puanı olanlardan hesaplanıyor.
+  Sınava girmemiş ama elle düzeltilmiş puanı olan öğrencinin ham puanı "-" görünüyor.
+- Analiz sayfasındaki etiketler: "Ortalama, düz. puan (0–15 dahil)", "Ortalama, düz. puan (0–15 hariç)", "Standart Sapma, düz. puan".
+- Değişen dosyalar: `Sds.Domain/Raporlama/SinavFormuKurali.cs` (`FormOgrencisi.HamPuan`, `SinavFormuHesabi.HamOrtalama`),
+  `Sds.Application/Raporlama/SinavFormuServisi.cs` (ek kalemler ve elle düzeltme sayısı forma taşınıyor), `Sds.Infrastructure/Raporlar/SinavFormuRaporu.cs`.
+- Yeni testler: `Liste_ham_ve_duzeltilmis_puani_ayri_gosterir_ek_kalemleri_aciklar`, `Analiz_sayfasi_ortalamanin_duzeltilmis_puandan_oldugunu_belirtir`
+  (birim), `Resmi_form_listesi_ham_ve_duzeltilmis_puani_ayri_ek_kalemi_aciklar` (entegrasyon) ve elle hesap testinde ham ortalama.
+  Sütunları kayan eski testler güncellendi. GEREKSINIMLER §9.3 buna göre düzeltildi.
+
+### 2. Temizlik (davranış değişmedi)
+
+Üç ayrı commit: `7b971ad` (frontend), `fe4e763` (backend kullanılmayan kod), `a4e4198` (backend biçim).
+
+**Silinenler ve değiştirilenler**
+
+| Ne | Neden |
+|---|---|
+| `frontend/src/features/admin/YakindaSayfasi.tsx` (dosya) | Aşama 1'de yönetim sayfaları için konmuş "bu bölüm eklenecek" yer tutucusu. Aşama 10'da gerçek sayfalar geldi, hiçbir yerden import edilmiyordu. |
+| `SEVIYE_ACIKLAMASI` (`features/analiz/Grafikler.tsx`) | Tanımlı ama hiçbir yerde kullanılmıyordu. |
+| `sinavFormatiYolu` (`features/dersler/etiketler.ts`) | Tanımlı ama kullanılmıyordu. Ters yönü (`yoldanSinavFormati`) kullanıldığı için kaldı. |
+| `etkinSinavAdi` (`features/donem/donemYardimcilari.ts`) ve artık gereksiz `EtkinSinav` import'u | Tanımlı ama kullanılmıyordu. |
+| `Stepper` bileşenindeki `hazir` prop'u ve "Yakında" rozeti | Sihirbazın tüm adımları hazır olduğundan rozet hiç görünmüyordu. `HAZIR_ADIM_SAYISI` adı `ADIM_SAYISI` oldu, `gecerliAdim`'in kullanılmayan üçüncü parametresi kalktı. |
+| `SihirbazSayfasi.tsx` içindeki boş `<>...</>` sarmalayıcısı | Eski bir koşuldan kalmış, işlevsizdi. İçeriğin girintisi düzeldi. |
+| `AkademikYil.Sonraki()` (`Sds.Domain/Dersler/AkademikYil.cs`) | Ne kodda ne testte kullanılıyordu. |
+| 10 gereksiz `using` (`SinavFormuServisi.cs` ve 5 test dosyası) | Derleyici analizörü IDE0005 geçici olarak açılarak bulundu. |
+| `dotnet format` (backend, migration'lar hariç) | Yalnız biçim: using sırası, dosya sonu satırı, çok satırlı başlatıcılar (18 dosya). |
+| `eslint --fix` (frontend) | Değişiklik çıkmadı, biçim zaten tekdüzeydi. |
+
+**Taranan ama temiz çıkanlar:** TODO, FIXME ve HACK yok (test verisindeki "XXX" numaraları gerçek veri). Yorum satırına alınmış eski kod,
+`console.log` ve `debugger` yok. Şablondan kalan dosya (vite.svg, react.svg) yok, boş klasör yok, geçici veya debug dosyası yok.
+Kullanılmayan özel üye (IDE0051/IDE0052) ve kullanılmayan parametre (IDE0060) yok.
+
+**Dokunulmayanlar:** EF Core migration'ları, tablo ve sütun adları, API adresleri, `gercek-veri/`, demo betikleri (`demo-*.sh`), `.env`.
+`tools/ornek-veri/` içinde `dotnet format` çalıştırılmadı. Elle hizalanmış ad listelerini (`Isimler.cs`) satır satır açıp `switch` bloklarını yeniden girintiliyordu,
+okunurluğu bozacağı için geri alındı.
+
+**Emin değilim, silinmedi:** Aşağıdaki Domain üyeleri uygulama kodunda çağrılmıyor, yalnız birim testlerinde kullanılıyor.
+Kuralın parçası oldukları ve testlerle belgelendikleri için yerinde bıraktım. İsterseniz testleriyle birlikte kaldırılabilir.
+
+| Üye | Dosya |
+|---|---|
+| `SinavFormuKurali.ZorlukAdi` | `Sds.Domain/Raporlama/SinavFormuKurali.cs` |
+| `PuanYuvarlama.Gosterim` | `Sds.Domain/Sinavlar/PuanYuvarlama.cs` |
+| `AnahtarMetni.OptiktenAl`, `AnahtarMetni.UzunlukUyarisi` | `Sds.Domain/Sinavlar/AnahtarMetni.cs` |
+| `BenzerNumaraKurali.BenzerMi` | `Sds.Domain/Eslestirme/BenzerNumaraKurali.cs` |
+| `AkademikYil.Onceki` | `Sds.Domain/Dersler/AkademikYil.cs` |
+| `OgrenciNoKurali.GeciciMi` | `Sds.Domain/Ogrenciler/OgrenciNoKurali.cs` |
+
+Frontend'de yalnız kendi dosyasında kullanılan ama `export` edilen tipler (ör. `MenuOgesi`, `GenelBilgi`) bileşen arayüzünün parçası olduğu için olduğu gibi kaldı.
+
+### 3. Belgeler
+
+- `docs/VERITABANI.md` (yeni): 24 tablonun sütunları, anahtarları, ilişkileri ve sayı kodları, mermaid `erDiagram`, psql ve DBeaver ile bağlanma, yedek alma.
+  Bilgiler çalışan veritabanından (`information_schema`) okundu.
+- `docs/NASIL-CALISIR.md` (yeni): optik okuma ve kodlama algılama, cevap anahtarı ayrıştırıcı, eşleştirme önerileri (Hamming uzaklığı 1, joker hane,
+  8 karakterden uzun adlarda Levenshtein uzaklığı 1), puan ve yuvarlama, standart sapma (n−1), öğrenme çıktısı başarısı, dönem hesabı, kural snapshot'ı,
+  JWT ve güvenlik damgası, giriş kilidi (5 deneme, 5 dakika) ve bir isteğin nginx'ten veritabanına yolu. Her başlıkta dosya ve fonksiyon adları var.
+- `README.md`: `docs/` altındaki belgelerin listesi eklendi. Kurulum, demo hesapları ve senaryo zaten günceldi.
+- `docs/GEREKSINIMLER.md` §9.3: Liste sayfası tanımı ham ve düzeltilmiş puana göre güncellendi.
 
 ## Bilgi metinleri (sayfa sayfa)
 
