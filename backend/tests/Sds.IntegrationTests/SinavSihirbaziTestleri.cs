@@ -10,6 +10,7 @@ using Sds.Application.Sinavlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Eslestirme;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.Kurum;
 using Sds.Domain.Sinavlar;
 using Sds.Infrastructure.Veritabani;
 using Sds.IntegrationTests.Altyapi;
@@ -30,8 +31,7 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
     {
         await KullaniciEkleAsync("hoca@selcuk.edu.tr", "HocaSifre1");
         _token = (await GirisAsync("hoca@selcuk.edu.tr", "HocaSifre1")).Token;
-        var ders = await OkuAsync<DersOzetiDto>(await Istemci(_token).PostAsJsonAsync(
-            "/api/dersler", new { kod = "BIL301", ad = "Veri Yapıları", yil = "2026-2027", donem = "Guz" }));
+        var ders = new { Id = await DersAcAsync(await KullaniciIdAsync("hoca@selcuk.edu.tr")) };
         var yanit = await Istemci(_token).PostAsJsonAsync($"/api/dersler/{ders.Id}/sinavlar", new { tur, format = "CoktanSecmeli" });
         yanit.StatusCode.Should().Be(HttpStatusCode.Created);
         _sinav = $"/api/dersler/{ders.Id}/sinavlar/{tur}";
@@ -278,6 +278,9 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
     public async Task Ayni_turde_ikinci_sinav_acilamaz_taslak_silinince_ders_silinebilir()
     {
         var dersId = await HazirlaAsync();
+        await KullaniciEkleAsync("baskan@selcuk.edu.tr", "BaskanSifre1", Rol.BolumBaskani);
+        var baskan = Istemci((await GirisAsync("baskan@selcuk.edu.tr", "BaskanSifre1")).Token);
+        var dersAdresi = $"/api/bolumler/{VarsayilanKurum.BolumId}/dersler/{dersId}";
 
         var ikinci = await Istemci(_token).PostAsJsonAsync($"/api/dersler/{dersId}/sinavlar", new { tur = "Vize", format = "CoktanSecmeli" });
         ikinci.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -286,19 +289,19 @@ public class SinavSihirbaziTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabri
         (await Istemci(_token).PostAsJsonAsync($"/api/dersler/{dersId}/sinavlar", new { tur = "Final", format = "AcikUclu" }))
             .StatusCode.Should().Be(HttpStatusCode.Created, "açık uçlu sınav Aşama 7'de açıldı");
 
-        (await Istemci(_token).DeleteAsync($"/api/dersler/{dersId}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await baskan.DeleteAsync(dersAdresi)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         await YukleAsync("optik", "optik.txt");
         (await Istemci(_token).DeleteAsync(_sinav)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await Istemci(_token).DeleteAsync(final)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await Istemci(_token).GetAsync(_sinav)).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await Istemci(_token).DeleteAsync($"/api/dersler/{dersId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await baskan.DeleteAsync(dersAdresi)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]
     public async Task Baska_ogretim_uyesi_sinav_uclarina_erisemez()
     {
         var dersId = await HazirlaAsync();
-        await KullaniciEkleAsync("baska@selcuk.edu.tr", "BaskaSifre1", Rol.OgretimUyesi | Rol.Admin);
+        await KullaniciEkleAsync("baska@selcuk.edu.tr", "BaskaSifre1", Rol.OgretimElemani | Rol.Dekanlik);
         var baska = (await GirisAsync("baska@selcuk.edu.tr", "BaskaSifre1")).Token;
 
         (await Istemci(baska).GetAsync(_sinav)).StatusCode.Should().Be(HttpStatusCode.Forbidden);

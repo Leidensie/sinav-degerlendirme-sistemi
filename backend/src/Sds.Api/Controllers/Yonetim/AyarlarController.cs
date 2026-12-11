@@ -5,10 +5,10 @@ using Sds.Application.Ayarlar;
 
 namespace Sds.Api.Controllers.Yonetim;
 
-/// <summary>Yönetim paneli › Notlandırma Yönetmeliği ve Optik Form Ayarları (GEREKSINIMLER §11).</summary>
+/// <summary>Dekanlık › Notlandırma Yönetmeliği ve Optik Form Ayarları (GEREKSINIMLER §11, v2 §1).</summary>
 [ApiController]
 [Route("api/yonetim")]
-[Authorize(Policy = Politikalar.Yonetici)]
+[Authorize(Policy = Politikalar.Dekanlik)]
 public class AyarlarController(AyarYonetimServisi servis) : ControllerBase
 {
     [HttpGet("notlandirma")]

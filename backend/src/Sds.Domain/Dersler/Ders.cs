@@ -7,6 +7,7 @@ public class Ders
     public const int SinifEnBuyuk = 6;
 
     private readonly List<DersEgitmen> _egitmenler = [];
+    private readonly List<DersYardimci> _yardimcilar = [];
 
     public Guid Id { get; private set; }
 
@@ -14,6 +15,10 @@ public class Ders
     public string Kod { get; private set; } = string.Empty;
 
     public string Ad { get; private set; } = string.Empty;
+
+    /// <summary>Dersin bölümü; bölüm başkanı yalnız kendi bölümünün derslerini yönetir.</summary>
+    public Guid BolumId { get; private set; }
+
     public Guid AkademikDonemId { get; private set; }
     public AkademikDonem? AkademikDonem { get; private set; }
     public OgretimTuru? OgretimTuru { get; private set; }
@@ -22,24 +27,35 @@ public class Ders
     public DateTimeOffset OlusturmaTarihi { get; private set; }
     public IReadOnlyCollection<DersEgitmen> Egitmenler => _egitmenler;
 
+    /// <summary>Dersin yardımcı öğretim elemanları (dersin eğitmeni atar ya da kaldırır).</summary>
+    public IReadOnlyCollection<DersYardimci> Yardimcilar => _yardimcilar;
+
     private Ders()
     {
     }
 
-    /// <summary>Yeni ders; oluşturan kişi dersin eğitmeni olur.</summary>
-    public Ders(string kod, string ad, Guid akademikDonemId, OgretimTuru? ogretimTuru, int? sinif, Guid olusturanId, DateTimeOffset zaman)
+    /// <summary>
+    /// Yeni ders. Dersi bölüm başkanı açar; <paramref name="egitmenId"/> verilirse o kişi dersin eğitmeni olur
+    /// (eğitmen sonradan da atanabilir).
+    /// </summary>
+    public Ders(
+        string kod, string ad, Guid bolumId, Guid akademikDonemId, OgretimTuru? ogretimTuru, int? sinif, Guid olusturanId, DateTimeOffset zaman, Guid? egitmenId = null)
     {
         Ad = AdDogrula(ad);
         BilgileriDogrula(ogretimTuru, sinif);
 
         Id = Guid.NewGuid();
         Kod = DersKodu.Dogrula(kod);
+        BolumId = bolumId;
         AkademikDonemId = akademikDonemId;
         OgretimTuru = ogretimTuru;
         Sinif = sinif;
         OlusturanId = olusturanId;
         OlusturmaTarihi = zaman;
-        EgitmenEkle(olusturanId);
+        if (egitmenId is { } e)
+        {
+            EgitmenEkle(e);
+        }
     }
 
     /// <summary>Ad, öğretim türü ve sınıf düzenlenebilir; kod ve akademik dönem değişmez.</summary>
@@ -62,7 +78,7 @@ public class Ders
         }
     }
 
-    /// <summary>Yönetici eğitmeni dersten çıkarır; dersin en az bir eğitmeni kalmalıdır.</summary>
+    /// <summary>Bölüm başkanı eğitmeni dersten çıkarır; dersin en az bir eğitmeni kalmalıdır.</summary>
     public void EgitmenCikar(Guid kullaniciId)
     {
         var egitmen = _egitmenler.FirstOrDefault(e => e.KullaniciId == kullaniciId)
@@ -73,6 +89,33 @@ public class Ders
         }
 
         _egitmenler.Remove(egitmen);
+    }
+
+    public bool YardimciMi(Guid kullaniciId) => _yardimcilar.Any(y => y.KullaniciId == kullaniciId);
+
+    /// <summary>Eğitmen ya da yardımcı: derste sınav işlemleri yapabilir.</summary>
+    public bool ErisebilirMi(Guid kullaniciId) => EgitmenMi(kullaniciId) || YardimciMi(kullaniciId);
+
+    public void YardimciEkle(Guid kullaniciId, Guid atayanId, DateTimeOffset zaman)
+    {
+        if (EgitmenMi(kullaniciId))
+        {
+            throw new IsKuraliHatasi("Dersin eğitmeni aynı derste yardımcı olarak atanamaz.");
+        }
+
+        if (YardimciMi(kullaniciId))
+        {
+            throw new IsKuraliHatasi("Bu kişi zaten dersin yardımcısı.");
+        }
+
+        _yardimcilar.Add(new DersYardimci(Id, kullaniciId, atayanId, zaman));
+    }
+
+    public void YardimciCikar(Guid kullaniciId)
+    {
+        var y = _yardimcilar.FirstOrDefault(x => x.KullaniciId == kullaniciId)
+            ?? throw new IsKuraliHatasi("Bu kişi dersin yardımcısı değil.");
+        _yardimcilar.Remove(y);
     }
 
     private static string AdDogrula(string? ad)

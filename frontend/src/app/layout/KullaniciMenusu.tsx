@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useDisariTiklama } from '@/components/ui/useDisariTiklama'
 import { useOturum } from '@/features/auth/useOturum'
-import { basHarfler } from '@/features/auth/yonlendirme'
+import { basHarfler, calismaAlanlari, rolEtiketleri } from '@/features/auth/yonlendirme'
 
 export function KullaniciMenusu() {
   const { kullanici, cikisYap } = useOturum()
@@ -33,8 +33,24 @@ export function KullaniciMenusu() {
         <span aria-hidden className="text-xs text-gray-400">▾</span>
       </button>
       {acik && (
-        <div role="menu" className="absolute right-0 z-20 mt-1 w-56 rounded-md border border-gray-200 bg-white py-1 shadow-lg">
-          <div className="border-b border-gray-100 px-3 py-2 text-xs text-gray-500">{kullanici.eposta}</div>
+        <div role="menu" className="absolute right-0 z-20 mt-1 w-64 rounded-md border border-gray-200 bg-white py-1 shadow-lg">
+          <div className="border-b border-gray-100 px-3 py-2 text-xs text-gray-500">
+            <div>{kullanici.eposta}</div>
+            <div className="mt-1 text-gray-700">{rolEtiketleri(kullanici).join(', ')}</div>
+            {kullanici.bolumAdi && <div>{kullanici.bolumAdi}</div>}
+          </div>
+          {calismaAlanlari(kullanici).length > 1 &&
+            calismaAlanlari(kullanici).map((a) => (
+              <Link
+                key={a.yol}
+                role="menuitem"
+                to={a.yol}
+                onClick={() => setAcik(false)}
+                className="block px-3 py-2 text-sm hover:bg-gray-50 md:hidden"
+              >
+                {a.etiket}
+              </Link>
+            ))}
           <Link
             role="menuitem"
             to="/sifre-degistir"

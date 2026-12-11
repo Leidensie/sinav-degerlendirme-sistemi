@@ -77,7 +77,7 @@ public class NotDuzenlemeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
     {
         await KullaniciEkleAsync("hoca@selcuk.edu.tr", "HocaSifre1");
         _token = (await GirisAsync("hoca@selcuk.edu.tr", "HocaSifre1")).Token;
-        var ders = await PostAsync<DersOzetiDto>("/api/dersler", new { kod = "BIL301", ad = "Veri Yapıları", yil = "2026-2027", donem = "Guz" });
+        var ders = new { Id = await DersAcAsync(await KullaniciIdAsync("hoca@selcuk.edu.tr")) };
         _dersId = ders.Id;
         await PostAsync<SinavDto>($"/api/dersler/{ders.Id}/sinavlar", new { tur = "Vize", format = "CoktanSecmeli" });
         _sinav = $"/api/dersler/{ders.Id}/sinavlar/Vize";
@@ -267,7 +267,7 @@ public class NotDuzenlemeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
     {
         await KullaniciEkleAsync("hoca@selcuk.edu.tr", "HocaSifre1");
         _token = (await GirisAsync("hoca@selcuk.edu.tr", "HocaSifre1")).Token;
-        var ders = await PostAsync<DersOzetiDto>("/api/dersler", new { kod = "BIL302", ad = "Algoritmalar", yil = "2026-2027", donem = "Guz" });
+        var ders = new { Id = await DersAcAsync(await KullaniciIdAsync("hoca@selcuk.edu.tr"), "BIL302", "Algoritmalar") };
         await PostAsync<SinavDto>($"/api/dersler/{ders.Id}/sinavlar", new { tur = "Vize", format = "CoktanSecmeli" });
         _sinav = $"/api/dersler/{ders.Id}/sinavlar/Vize";
 
@@ -396,7 +396,7 @@ public class NotDuzenlemeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
     public async Task Baska_ogretim_uyesi_not_duzenleme_uclarina_erisemez()
     {
         await UcAdimiTamamlaAsync();
-        await KullaniciEkleAsync("baska@selcuk.edu.tr", "BaskaSifre1", Rol.OgretimUyesi | Rol.Admin);
+        await KullaniciEkleAsync("baska@selcuk.edu.tr", "BaskaSifre1", Rol.OgretimElemani | Rol.Dekanlik);
         var baska = (await GirisAsync("baska@selcuk.edu.tr", "BaskaSifre1")).Token;
 
         (await Istemci(baska).GetAsync(Notlar)).StatusCode.Should().Be(HttpStatusCode.Forbidden);

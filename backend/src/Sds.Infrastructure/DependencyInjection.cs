@@ -7,6 +7,7 @@ using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.DonemDegerlendirme;
 using Sds.Application.Kullanicilar;
+using Sds.Application.Kurum;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Optik;
 using Sds.Application.Ortak;
@@ -40,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IKullaniciDeposu, KullaniciDeposu>();
         services.AddScoped<ISifreTalebiDeposu, SifreTalebiDeposu>();
         services.AddScoped<IGirisDenemesiDeposu, GirisDenemesiDeposu>();
+        services.AddScoped<IKurumDeposu, KurumDeposu>();
         services.AddScoped<DersDeposu>();
         services.AddScoped<IDersDeposu>(sp => sp.GetRequiredService<DersDeposu>());
         services.AddScoped<IAkademikDonemDeposu>(sp => sp.GetRequiredService<DersDeposu>());

@@ -1,4 +1,5 @@
 using Sds.Application.Kullanicilar;
+using Sds.Application.Kurum;
 using Sds.Application.Ortak;
 using Sds.Domain;
 using Sds.Domain.Kullanicilar;
@@ -13,6 +14,7 @@ public class AuthServisi(
     IBirimIs birimIs,
     ISifreHasher hasher,
     ITokenUretici tokenUretici,
+    IKurumDeposu kurum,
     TimeProvider saat)
 {
     public const string HataliGirisMesaji = "E-posta veya şifre hatalı.";
@@ -64,10 +66,10 @@ public class AuthServisi(
 
         if (!kullanici.Aktif)
         {
-            throw new KimlikDogrulamaHatasi("Hesabınız pasif durumda. Lütfen sistem yöneticisiyle iletişime geçin.");
+            throw new KimlikDogrulamaHatasi("Hesabınız pasif durumda. Lütfen bölüm başkanınızla ya da Dekanlıkla iletişime geçin.");
         }
 
-        return Yanit(kullanici);
+        return await YanitAsync(kullanici, ct);
     }
 
     /// <summary>
@@ -88,7 +90,7 @@ public class AuthServisi(
     public async Task<KullaniciBilgisi> BenAsync(Guid kullaniciId, CancellationToken ct = default)
     {
         var kullanici = await AktifKullaniciAsync(kullaniciId, ct);
-        return KullaniciBilgisi.Olustur(kullanici);
+        return await BilgiAsync(kullanici, ct);
     }
 
     /// <summary>Şifreyi değiştirir ve zorunlu değiştirme bayrağı kalkmış yeni bir token döner.</summary>
@@ -114,7 +116,7 @@ public class AuthServisi(
 
         kullanici.SifreyiDegistir(hasher.Hashle(istek.YeniSifre));
         await birimIs.KaydetAsync(ct);
-        return Yanit(kullanici);
+        return await YanitAsync(kullanici, ct);
     }
 
     /// <summary>
@@ -155,9 +157,12 @@ public class AuthServisi(
             kalan);
     }
 
-    private GirisYaniti Yanit(Kullanici kullanici)
+    private async Task<GirisYaniti> YanitAsync(Kullanici kullanici, CancellationToken ct)
     {
         var token = tokenUretici.Uret(kullanici);
-        return new GirisYaniti(token.Token, token.BitisZamani, KullaniciBilgisi.Olustur(kullanici));
+        return new GirisYaniti(token.Token, token.BitisZamani, await BilgiAsync(kullanici, ct));
     }
+
+    private async Task<KullaniciBilgisi> BilgiAsync(Kullanici kullanici, CancellationToken ct) =>
+        KullaniciBilgisi.Olustur(kullanici, kullanici.BolumId is { } b ? (await kurum.BolumAsync(b, ct))?.Ad : null);
 }

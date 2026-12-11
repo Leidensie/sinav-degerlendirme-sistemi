@@ -55,7 +55,7 @@ public class OgrenmeCiktilariTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fab
     {
         await KullaniciEkleAsync("hoca@selcuk.edu.tr", "HocaSifre1");
         _token = (await GirisAsync("hoca@selcuk.edu.tr", "HocaSifre1")).Token;
-        _dersId = (await PostAsync<DersOzetiDto>("/api/dersler", new { kod = "BIL301", ad = "Veri Yapıları", yil = "2026-2027", donem = "Guz" })).Id;
+        _dersId = await DersAcAsync(await KullaniciIdAsync("hoca@selcuk.edu.tr"));
     }
 
     private async Task DosyaYukleAsync(string sinav, string tur, string dosyaAdi)

@@ -1,4 +1,7 @@
 export type Donem = 'Guz' | 'Bahar'
+export type AkademikDonemDurumu = 'Acik' | 'Kapali' | 'Arsiv'
+/** Kullanıcının dersteki yeri. */
+export type DersteRol = 'Egitmen' | 'Yardimci'
 export type OgretimTuru = 'NormalOgretim' | 'IkinciOgretim' | 'NormalVeIkinciOgretim'
 export type SinavTuru = 'Vize' | 'Final' | 'Butunleme'
 export type SinavFormati = 'CoktanSecmeli' | 'AcikUclu'
@@ -18,6 +21,9 @@ export type DersOzeti = {
   donem: Donem
   ogretimTuru: OgretimTuru | null
   sinif: number | null
+  donemDurumu: AkademikDonemDurumu
+  /** Ders panosunda giriş yapan kullanıcının bu dersteki yeri. */
+  rol: DersteRol | null
 }
 
 export type Egitmen = { id: string; adSoyad: string; unvan: string | null }
@@ -39,7 +45,12 @@ export type DersDetay = DersOzeti & {
   donemDegerlendirmeAciklamasi: string | null
   /** Derste hiç sınav kaydı yoksa true. */
   silinebilir: boolean
+  rolum: DersteRol
+  yardimcilar: Egitmen[]
+  bolumAdi: string | null
 }
+
+export type YardimciAdayi = { id: string; adSoyad: string; unvan: string | null; eposta: string }
 
 export type DersOlusturIstegi = {
   kod: string
@@ -48,6 +59,8 @@ export type DersOlusturIstegi = {
   donem: Donem
   ogretimTuru: OgretimTuru | null
   sinif: number | null
+  /** Verilirse dersin eğitmeni olarak atanır. */
+  egitmenId?: string | null
 }
 
 /** Kod ve dönem değiştirilemez. */

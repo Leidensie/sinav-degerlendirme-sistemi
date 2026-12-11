@@ -13,26 +13,26 @@ public class KullaniciRolTestleri
     [Fact]
     public void Rol_degisince_damga_yenilenir_eski_tokenlar_gecersiz_olur()
     {
-        var k = Yeni(Rol.OgretimUyesi);
+        var k = Yeni(Rol.OgretimElemani);
         var damga = k.GuvenlikDamgasi;
 
-        k.RolleriDegistir(Rol.OgretimUyesi | Rol.Admin);
+        k.RolleriDegistir(Rol.OgretimElemani | Rol.Dekanlik);
 
-        k.RoluVar(Rol.Admin).Should().BeTrue();
+        k.RoluVar(Rol.Dekanlik).Should().BeTrue();
         k.GuvenlikDamgasi.Should().NotBe(damga);
     }
 
     [Fact]
     public void Rolsuz_birakilamaz() =>
-        FluentActions.Invoking(() => Yeni(Rol.Admin).RolleriDegistir(Rol.Yok)).Should().Throw<IsKuraliHatasi>();
+        FluentActions.Invoking(() => Yeni(Rol.Dekanlik).RolleriDegistir(Rol.Yok)).Should().Throw<IsKuraliHatasi>();
 
     [Fact]
     public void Ayni_rol_verilince_damga_degismez()
     {
-        var k = Yeni(Rol.OgretimUyesi);
+        var k = Yeni(Rol.OgretimElemani);
         var damga = k.GuvenlikDamgasi;
 
-        k.RolleriDegistir(Rol.OgretimUyesi);
+        k.RolleriDegistir(Rol.OgretimElemani);
 
         k.GuvenlikDamgasi.Should().Be(damga);
     }
@@ -42,7 +42,7 @@ public class DersEgitmenTestleri
 {
     private static readonly Guid Hoca = Guid.NewGuid();
 
-    private static Ders Yeni() => new("BIL301", "Veri Yapıları", Guid.NewGuid(), null, null, Hoca, DateTimeOffset.UnixEpoch);
+    private static Ders Yeni() => new("BIL301", "Veri Yapıları", Guid.NewGuid(), Guid.NewGuid(), null, null, Guid.NewGuid(), DateTimeOffset.UnixEpoch, egitmenId: Hoca);
 
     [Fact]
     public void Egitmen_cikarilir()

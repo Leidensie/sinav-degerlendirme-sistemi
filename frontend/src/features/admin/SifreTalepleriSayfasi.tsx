@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { BilgiliBaslik } from '@/components/bilgi/BilgiKutusu'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { GeciciSifreKutusu } from '@/components/ui/GeciciSifreKutusu'
+import { Modal } from '@/components/ui/Modal'
 import { Spinner } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
-import { useSifreTalebiIsle, useSifreTalepleri, type SifreTalebi, type TalepDurumu } from './api'
+import type { BilgiAnahtari } from '@/lib/bilgiMetinleri'
+import { useSifreTalebiIsle, useSifreTalepleri, type SifreTalebi, type SifreTalebiOnayi, type TalepDurumu } from './api'
 
 const sekmeler: { durum: TalepDurumu; etiket: string }[] = [
   { durum: 'Bekleyen', etiket: 'Bekleyenler' },
@@ -21,13 +24,25 @@ const durumRozeti: Record<TalepDurumu, string> = {
 
 const tarihBicimi = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
 
-export function SifreTalepleriSayfasi() {
+type Props = {
+  /** API tabanı: Dekanlık için "/yonetim", bölüm başkanı için "/bolumler/{bolumId}". */
+  taban: string
+  bilgiAnahtari: BilgiAnahtari
+  /** Bu sayfaya kimlerin talebi düşer (sayfanın altındaki açıklama). */
+  kimler: string
+}
+
+/**
+ * Şifre sıfırlama talepleri (GEREKSINIMLER-v2 §2): öğretim elemanı ve yardımcının talebi bölüm başkanına, bölüm başkanınınki Dekanlığa düşer.
+ * Onaylanan talepte rastgele geçici şifre üretilir ve yalnız bir kez gösterilir.
+ */
+export function SifreTalepleriSayfasi({ taban, bilgiAnahtari, kimler }: Props) {
   const [durum, setDurum] = useState<TalepDurumu>('Bekleyen')
-  const talepler = useSifreTalepleri(durum)
+  const talepler = useSifreTalepleri(taban, durum)
 
   return (
     <div className="space-y-4">
-      <BilgiliBaslik anahtar="yonetimSifreTalepleri">Şifre Sıfırlama Talepleri</BilgiliBaslik>
+      <BilgiliBaslik anahtar={bilgiAnahtari}>Şifre Sıfırlama Talepleri</BilgiliBaslik>
       <Card dolgusuz>
         <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-gray-200 px-4">
           {sekmeler.map((s) => (
@@ -57,34 +72,40 @@ export function SifreTalepleriSayfasi() {
           ) : talepler.data.length === 0 ? (
             <p className="py-8 text-center text-sm text-gray-500">Bu sekmede talep yok.</p>
           ) : (
-            <TalepTablosu talepler={talepler.data} />
+            <TalepTablosu taban={taban} talepler={talepler.data} />
           )}
         </div>
       </Card>
-      <Uyari tur="uyari">
-        Onaylanan talepte kullanıcının şifresi <strong>e-postasının @ öncesi + personel numarası + *</strong> olarak sıfırlanır
-        (örn. ali@selcuk.edu.tr, 12345 → <code>ali12345*</code>). Kullanıcı ilk girişte yeni şifre belirlemek zorundadır.
+      <Uyari tur="bilgi">
+        Bu sayfaya {kimler} talepleri düşer. Onayladığınız talepte rastgele bir geçici şifre üretilir ve yalnız bir kez gösterilir.
+        Kullanıcı ilk girişte yeni şifre belirlemek zorundadır.
       </Uyari>
     </div>
   )
 }
 
-function TalepTablosu({ talepler }: { talepler: SifreTalebi[] }) {
-  const isle = useSifreTalebiIsle()
+function TalepTablosu({ taban, talepler }: { taban: string; talepler: SifreTalebi[] }) {
+  const isle = useSifreTalebiIsle(taban)
   const toast = useToast()
+  const [onay, setOnay] = useState<SifreTalebiOnayi | null>(null)
 
   const islemYap = (t: SifreTalebi, islem: 'onayla' | 'reddet') =>
     isle.mutate(
       { id: t.id, islem },
       {
-        onSuccess: () =>
-          toast(islem === 'onayla' ? `${t.adSoyad} için şifre sıfırlandı` : `${t.adSoyad} talebi reddedildi`),
+        onSuccess: (sonuc) => {
+          if ('geciciSifre' in sonuc) setOnay(sonuc)
+          else toast(`${t.adSoyad} talebi reddedildi`)
+        },
         onError: (e) => toast(e.message, 'hata'),
       },
     )
 
   return (
     <div className="overflow-x-auto">
+      <Modal acik={onay !== null} kapat={() => setOnay(null)} baslik="Şifre Sıfırlandı" altlik={<Button onClick={() => setOnay(null)}>Tamam</Button>}>
+        {onay && <GeciciSifreKutusu adSoyad={onay.talep.adSoyad} eposta={onay.talep.eposta} sifre={onay.geciciSifre} />}
+      </Modal>
       <table className="w-full text-left text-sm">
         <thead className="text-xs text-gray-500 uppercase">
           <tr>

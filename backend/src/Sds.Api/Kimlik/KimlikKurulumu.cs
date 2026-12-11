@@ -49,14 +49,14 @@ public static class KimlikKurulumu
             .SetDefaultPolicy(varsayilan)
             .SetFallbackPolicy(varsayilan)
             .AddPolicy(Politikalar.SifreDegistirmeIzinli, p => p.RequireAuthenticatedUser())
-            .AddPolicy(Politikalar.Yonetici, p => p.Combine(varsayilan).RequireRole(nameof(Rol.Admin)))
-            .AddPolicy(Politikalar.OgretimUyesi, p => p.Combine(varsayilan).RequireRole(nameof(Rol.OgretimUyesi)))
-            .AddPolicy(Politikalar.DersErisimi, p => p
-                .Combine(varsayilan)
-                .RequireRole(nameof(Rol.OgretimUyesi))
-                .AddRequirements(new DersErisimGereksinimi()));
+            .AddPolicy(Politikalar.Dekanlik, p => p.Combine(varsayilan).RequireRole(nameof(Rol.Dekanlik)))
+            .AddPolicy(Politikalar.BolumBaskani, p => p.Combine(varsayilan).AddRequirements(new BolumErisimGereksinimi()))
+            .AddPolicy(Politikalar.DersPanosu, p => p.Combine(varsayilan).RequireRole(nameof(Rol.OgretimElemani), nameof(Rol.Yardimci)))
+            .AddPolicy(Politikalar.DersErisimi, p => p.Combine(varsayilan).AddRequirements(new DersErisimGereksinimi(SadeceSorumlu: false)))
+            .AddPolicy(Politikalar.DersSorumlusu, p => p.Combine(varsayilan).AddRequirements(new DersErisimGereksinimi(SadeceSorumlu: true)));
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthorizationHandler, DersErisimHandler>();
+        services.AddScoped<IAuthorizationHandler, BolumErisimHandler>();
 
         return services;
     }

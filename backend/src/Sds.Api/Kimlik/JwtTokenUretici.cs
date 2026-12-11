@@ -27,6 +27,11 @@ public class JwtTokenUretici(IOptions<JwtAyarlari> ayarlar, TimeProvider saat) :
             new(SdsClaimTipleri.SifreDegistirmeli, kullanici.MustChangePassword ? "true" : "false"),
             new(SdsClaimTipleri.GuvenlikDamgasi, kullanici.GuvenlikDamgasi),
         };
+        if (kullanici.BolumId is { } bolum)
+        {
+            claims.Add(new Claim(SdsClaimTipleri.Bolum, bolum.ToString()));
+        }
+
         claims.AddRange(KullaniciBilgisi.RolAdlari(kullanici.Roller).Select(r => new Claim(SdsClaimTipleri.Rol, r)));
 
         var token = _handler.CreateToken(new SecurityTokenDescriptor

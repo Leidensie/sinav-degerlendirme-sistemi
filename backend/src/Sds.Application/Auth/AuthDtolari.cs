@@ -19,3 +19,6 @@ public record SifreTalebiDto(
     DateTimeOffset Tarih,
     TalepDurumu Durum,
     DateTimeOffset? IslemTarihi);
+
+/// <param name="GeciciSifre">Kullanıcıya iletilecek rastgele şifre; yalnız bu yanıtta görünür, ilk girişte değiştirilir.</param>
+public record SifreTalebiOnayDto(SifreTalebiDto Talep, string GeciciSifre);

@@ -1,6 +1,9 @@
-import type { Donem, OgretimTuru, SinavFormati, SinavTuru } from './types'
+import type { AkademikDonemDurumu, Donem, OgretimTuru, SinavFormati, SinavTuru } from './types'
 
 export const donemAdi: Record<Donem, string> = { Guz: 'Güz', Bahar: 'Bahar' }
+
+/** Akademik dönemin durumu (Dekanlık açar, kapatır, arşivler). */
+export const donemDurumuAdi: Record<AkademikDonemDurumu, string> = { Acik: 'Açık', Kapali: 'Kapalı', Arsiv: 'Arşiv' }
 
 export const ogretimTuruAdi: Record<OgretimTuru, string> = {
   NormalOgretim: 'NÖ',

@@ -1,22 +1,28 @@
 using Sds.Application.Auth;
 using Sds.Application.Kullanicilar;
+using Sds.Application.Kurum;
 using Sds.Application.Ortak;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.Kurum;
 
 namespace Sds.UnitTests.Sahte;
 
 /// <summary>Servis testleri için bellek içi depolar ve öngörülebilir hash/token/saat.</summary>
-public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IGirisDenemesiDeposu, IBirimIs, ISifreHasher, ITokenUretici
+public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IGirisDenemesiDeposu, IBirimIs, ISifreHasher, ITokenUretici, IKurumDeposu, ISifreUretici
 {
+    public List<Fakulte> Fakulteler { get; } = [new Fakulte(VarsayilanKurum.FakulteAdi, VarsayilanKurum.FakulteId)];
+    public List<Bolum> Bolumler { get; } = [new Bolum(VarsayilanKurum.FakulteId, VarsayilanKurum.BolumAdi, VarsayilanKurum.BolumId)];
+    public int UretilenSifreSayisi { get; private set; }
+
     public List<Kullanici> Kullanicilar { get; } = [];
     public List<SifreSifirlamaTalebi> Talepler { get; } = [];
     public List<GirisDenemesi> Denemeler { get; } = [];
     public int KaydetSayisi { get; private set; }
     public SabitSaat Saat { get; } = new(new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
 
-    public Kullanici KullaniciEkle(string eposta = "ali@selcuk.edu.tr", string sifre = "baslangic1", Rol rol = Rol.OgretimUyesi)
+    public Kullanici KullaniciEkle(string eposta = "ali@selcuk.edu.tr", string sifre = "baslangic1", Rol rol = Rol.OgretimElemani)
     {
-        var k = new Kullanici("Ali Deneme", eposta, "12345", null, rol, Hashle(sifre));
+        var k = new Kullanici("Ali Deneme", eposta, "12345", null, rol, Hashle(sifre), bolumId: Kullanici.BolumGerekirMi(rol) ? VarsayilanKurum.BolumId : null);
         Kullanicilar.Add(k);
         return k;
     }
@@ -32,6 +38,9 @@ public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IGirisDenemesi
         Task.FromResult<IReadOnlyList<Kullanici>>(Kullanicilar.Where(k => idler.Contains(k.Id)).ToList());
 
     public Task<IReadOnlyList<Kullanici>> TumuAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Kullanici>>(Kullanicilar.ToList());
+
+    public Task<IReadOnlyList<Kullanici>> BolumunKullanicilariAsync(Guid bolumId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Kullanici>>(Kullanicilar.Where(k => k.BolumId == bolumId).ToList());
 
     public Task<bool> HerhangiBiriVarMiAsync(CancellationToken ct = default) => Task.FromResult(Kullanicilar.Count > 0);
 
@@ -76,6 +85,20 @@ public class SahteAltyapi : IKullaniciDeposu, ISifreTalebiDeposu, IGirisDenemesi
     public string Hashle(string sifre) => "hash:" + sifre;
 
     public bool Dogrula(string hash, string sifre) => hash == Hashle(sifre);
+
+    // IKurumDeposu
+    public Task<Fakulte?> FakulteAsync(CancellationToken ct = default) => Task.FromResult(Fakulteler.FirstOrDefault());
+
+    public Task<IReadOnlyList<Bolum>> BolumlerAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Bolum>>(Bolumler.ToList());
+
+    public Task<Bolum?> BolumAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Bolumler.FirstOrDefault(b => b.Id == id));
+
+    public void Ekle(Fakulte fakulte) => Fakulteler.Add(fakulte);
+
+    public void Ekle(Bolum bolum) => Bolumler.Add(bolum);
+
+    // ISifreUretici: kurala uyan, her çağrıda farklı ve öngörülebilir şifre
+    public string GeciciSifre() => $"Gecici.Sifre{++UretilenSifreSayisi:00}";
 
     // ITokenUretici
     public TokenBilgisi Uret(Kullanici kullanici) =>
