@@ -17,6 +17,7 @@ import { DersHatasi } from '@/features/dersler/DersSayfasi'
 import { analizYolu, donemAdi, sinavFormatiAdi, sinavTuruAdi } from '@/features/dersler/etiketler'
 import type { DersDetay } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
+import { useRaporGezinme } from '@/features/raporlar/api'
 import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
 import { donemExcelIndir, useDonemDegerlendirmesi, useYenidenHesapla } from './api'
 import { BasariHalkasi, SinavOrtalamalariGrafigi } from './DonemGrafikleri'
@@ -37,7 +38,7 @@ export function DonemDegerlendirmeSayfasi() {
 
 function DonemIcerigi({ ders }: { ders: DersDetay }) {
   const rapor = useDonemDegerlendirmesi(ders.id)
-  const dersYolu = `/dersler/${ders.id}`
+  const { dersYolu, geriEtiketi } = useRaporGezinme(ders)
   const breadcrumb = (
     <div className="print:hidden">
       <Breadcrumb ogeler={[{ etiket: `${ders.kod} – ${ders.ad}`, yol: dersYolu }, { etiket: 'Dönem Değerlendirme' }]} />
@@ -51,7 +52,7 @@ function DonemIcerigi({ ders }: { ders: DersDetay }) {
         {breadcrumb}
         <Uyari tur="hata">{rapor.error.message}</Uyari>
         <Link to={dersYolu} className="text-sm text-gray-600 hover:underline">
-          ← Ders sayfasına dön
+          ← {geriEtiketi}
         </Link>
       </div>
     )
@@ -69,7 +70,7 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
   const [seciliHarf, setSeciliHarf] = useState<string | null>(null)
   const bilgi = useBilgiKutusu('donemDegerlendirme')
   const y = r.kurallar.yonetmelik
-  const dersYolu = `/dersler/${ders.id}`
+  const { dersYolu, geriEtiketi, duzenlenebilir } = useRaporGezinme(ders)
 
   return (
     <>
@@ -85,9 +86,10 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <Link to={dersYolu} className="rounded-md px-4 py-2 text-sm text-gray-600 hover:bg-gray-100">
-            ← Derse Geri Dön
+            ← {geriEtiketi}
           </Link>
-          {r.sinavlar.map((s) => (
+          {duzenlenebilir &&
+            r.sinavlar.map((s) => (
             <Link
               key={s.tur}
               to={analizYolu(ders.id, s.tur)}
@@ -106,7 +108,7 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
       </div>
       <BilgiKutusu bilgi={bilgi} />
 
-      <KuralBilgisi dersId={ders.id} r={r} />
+      <KuralBilgisi dersId={ders.id} r={r} duzenlenebilir={duzenlenebilir} />
       {r.uyarilar.map((u) => (
         <Uyari key={u} tur="uyari">
           {u}
@@ -188,7 +190,7 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
 
 const yuzluk = (puan: number | null, maks: number) => (puan === null ? null : maks === 100 ? puan : (puan / maks) * 100)
 
-function KuralBilgisi({ dersId, r }: { dersId: string; r: DonemDegerlendirmesi }) {
+function KuralBilgisi({ dersId, r, duzenlenebilir }: { dersId: string; r: DonemDegerlendirmesi; duzenlenebilir: boolean }) {
   const islem = useYenidenHesapla(dersId)
   const toast = useToast()
   const [onay, setOnay] = useState(false)
@@ -204,13 +206,13 @@ function KuralBilgisi({ dersId, r }: { dersId: string; r: DonemDegerlendirmesi }
           {y.harfSemasi.ad} şeması, sürüm {y.harfSemasi.surum}
         </span>
         <span>{tarihYaz(r.kuralTarihi)} tarihinde kopyalandı</span>
-        {!r.guncelKurallarFarkli && (
+        {duzenlenebilir && !r.guncelKurallarFarkli && (
           <Button varyant="hayalet" boyut="kucuk" className="ml-auto print:hidden" onClick={() => setOnay(true)}>
             Yeniden hesapla
           </Button>
         )}
       </div>
-      {r.guncelKurallarFarkli && (
+      {duzenlenebilir && r.guncelKurallarFarkli && (
         <Uyari tur="uyari">
           <div className="flex flex-wrap items-center gap-3">
             <span className="mr-auto">

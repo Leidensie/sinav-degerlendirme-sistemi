@@ -10,6 +10,7 @@ import { SayfaYukleniyor } from '@/components/ui/Spinner'
 import { Uyari } from '@/components/ui/Uyari'
 import { ApiHatasi } from '@/lib/api'
 import { useDers } from './api'
+import { RaporlarKarti } from '@/features/raporlar/RaporlarKarti'
 import { YardimcilarKarti } from './YardimcilarKarti'
 import { COKTAN_SECMELI_ADIMLARI } from '@/features/sinav-sihirbazi/adimlar'
 import { useSinavOlustur } from '@/features/sinav-sihirbazi/api'
@@ -76,6 +77,7 @@ export function DersSayfasi() {
         <DonemDegerlendirmeKarti ders={d} />
       </div>
 
+      <RaporlarKarti ders={d} />
       {d.rolum === 'Egitmen' && <YardimcilarKarti ders={d} />}
       {silinecekSinav && (
         <SinavSilModali dersId={d.id} tur={silinecekSinav} acik kapat={() => setSilinecekSinav(null)} />

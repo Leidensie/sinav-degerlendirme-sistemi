@@ -24,6 +24,9 @@ export const rolEtiketleri = (kullanici: Kullanici) =>
 /** Ders panosuna girebilen roller. */
 export const DERS_ROLLERI: readonly Rol[] = ['OgretimElemani', 'Yardimci']
 
+/** Rapor ekranlarını açabilecekler (başkan ve Dekanlık yalnız gönderilmiş raporu). */
+export const RAPOR_ROLLERI: readonly Rol[] = [...DERS_ROLLERI, 'BolumBaskani', 'Dekanlik']
+
 export type CalismaAlani = { yol: string; etiket: string }
 
 /**

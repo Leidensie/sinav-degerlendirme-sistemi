@@ -63,6 +63,12 @@ export const BILGI_METINLERI = {
   bolumSifreTalepleri:
     'Bölümünüzdeki öğretim elemanlarının ve yardımcıların şifre sıfırlama talepleri burada listelenir. Onayladığınız talepte rastgele bir geçici şifre üretilir ve yalnız bir kez gösterilir. Talebi gönderenin kimliğinden emin değilseniz onaylamadan önce kullanıcıyla iletişime geçin.',
 
+  // Rapor gönderme
+  bolumRaporlar:
+    'Öğretim elemanlarının bölümünüze gönderdiği sınav analizleri ve dönem değerlendirmeleri burada listelenir. Görüntüle ile raporu salt okunur açabilir, yazdırabilir ve Excel olarak indirebilirsiniz. Düzeltilmesi gereken bir nokta varsa Revizyon İste ile açıklamanızı yazın. Rapor öğretim elemanına geri döner ve yeniden gönderilene kadar bu listede görünmez.',
+  dekanlikRaporlar:
+    'Bölüm başkanlıklarına gönderilmiş tüm sınav analizleri ve dönem değerlendirmeleri burada listelenir. Raporları salt okunur açabilir, yazdırabilir ve indirebilirsiniz. Revizyon isteğini bölüm başkanı yapar.',
+
   // İşlem kayıtları
   islemKayitlari:
     'Sistemde yapılan işlemler kim tarafından, hangi rolle ve ne zaman yapıldığıyla birlikte listelenir. Tarih aralığı, kullanıcı, işlem türü ve ders filtreleriyle arama yapabilir, listeyi Excel olarak indirebilirsiniz. Kayıtlar değiştirilemez ve silinmez.',
@@ -103,6 +109,8 @@ export const BILGI_SAYFA_ADLARI: Record<BilgiAnahtari, string> = {
   bolumKullanicilar: 'Bölüm Yönetimi · Bölüm Kullanıcıları',
   bolumSifreTalepleri: 'Bölüm Yönetimi · Şifre Sıfırlama Talepleri',
   islemKayitlari: 'İşlem Kayıtları (üç rolde ortak)',
+  bolumRaporlar: 'Bölüm Yönetimi · Raporlar',
+  dekanlikRaporlar: 'Dekanlık · Raporlar',
   yonetimSifreTalepleri: 'Dekanlık · Şifre Sıfırlama Talepleri',
   yonetimNotlandirma: 'Dekanlık · Notlandırma Yönetmeliği',
   yonetimOptikForm: 'Dekanlık · Optik Form Ayarları',
