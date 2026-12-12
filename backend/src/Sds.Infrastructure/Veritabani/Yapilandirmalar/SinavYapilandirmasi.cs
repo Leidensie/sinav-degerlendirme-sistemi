@@ -34,6 +34,8 @@ public class SinavYapilandirmasi : IEntityTypeConfiguration<Sinav>
         b.Ignore(s => s.OnerilenAcikSoruSayisi);
         b.Property(s => s.AnalizKurallari).JsonOlarak();
         b.Property(s => s.HarfSemasi).JsonOlarak();
+        b.Property(s => s.KitapcikMetinleri).JsonOlarak();
+        b.Property(s => s.Degerlendirme).HasMaxLength(Sinav.DegerlendirmeEnUzun);
 
         b.HasMany(s => s.Dosyalar).WithOne().HasForeignKey(d => d.SinavId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(s => s.OptikKayitlari).WithOne().HasForeignKey(k => k.SinavId).OnDelete(DeleteBehavior.Cascade);
@@ -241,6 +243,7 @@ public class KitapcikSoruEslemesiYapilandirmasi : IEntityTypeConfiguration<Kitap
         b.HasKey(e => new { e.SinavId, e.Kitapcik });
         b.Property(e => e.Kitapcik).HasMaxLength(1);
         b.Property(e => e.ASorulari).JsonOlarak();
+        b.Property(e => e.SikEslemeleri).JsonOlarak();
     }
 }
 

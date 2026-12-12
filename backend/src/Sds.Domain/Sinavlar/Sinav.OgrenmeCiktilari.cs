@@ -45,8 +45,17 @@ public partial class Sinav
     public IReadOnlyList<int>? ASorulari(string kitapcik) =>
         kitapcik == "A" ? null : _kitapcikEslemeleri.SingleOrDefault(e => e.Kitapcik == kitapcik)?.ASorulari;
 
-    /// <summary>B (C, D) kitapçıklarının A eşlemesini kaydeder; hepsi eksiksiz olmalıdır.</summary>
-    public void KitapcikEslemesiniKaydet(IReadOnlyDictionary<string, IReadOnlyList<int>> eslemeler, DateTimeOffset zaman)
+    /// <summary>Kitapçığın şık eşlemeleri (§8b); A kitapçığında ya da girilmemişse <c>null</c>.</summary>
+    public IReadOnlyList<string?>? SikEslemeleri(string kitapcik) =>
+        kitapcik == "A" ? null : _kitapcikEslemeleri.SingleOrDefault(e => e.Kitapcik == kitapcik)?.SikEslemeleri;
+
+    /// <summary>
+    /// B (C, D) kitapçıklarının A eşlemesini kaydeder; hepsi eksiksiz olmalıdır. Şık eşlemeleri (§8b) isteğe bağlıdır; verilmeyen kitapçığınki silinir.
+    /// </summary>
+    public void KitapcikEslemesiniKaydet(
+        IReadOnlyDictionary<string, IReadOnlyList<int>> eslemeler,
+        DateTimeOffset zaman,
+        IReadOnlyDictionary<string, IReadOnlyList<string?>>? sikEslemeleri = null)
     {
         CiktiAdimiOlmali();
         if (!KitapcikEslemesiGerekli)
@@ -62,16 +71,19 @@ public partial class Sinav
         }
 
         var temiz = harfler.ToDictionary(h => h, h => KitapcikEslemeKurali.Denetle(h, eslemeler.GetValueOrDefault(h), SoruSayisi!.Value));
+        var siklar = harfler.ToDictionary(h => h, h => sikEslemeleri?.GetValueOrDefault(h) is { } l
+            ? SikEslemeKurali.Denetle(h, l, SoruSayisi!.Value) is var d && d.Any(x => x is not null) ? d : null
+            : null);
         foreach (var (harf, aSorulari) in temiz)
         {
             var mevcut = _kitapcikEslemeleri.SingleOrDefault(e => e.Kitapcik == harf);
             if (mevcut is null)
             {
-                _kitapcikEslemeleri.Add(new KitapcikSoruEslemesi(Id, harf, aSorulari));
+                _kitapcikEslemeleri.Add(new KitapcikSoruEslemesi(Id, harf, aSorulari, siklar[harf]));
             }
             else
             {
-                mevcut.Guncelle(aSorulari);
+                mevcut.Guncelle(aSorulari, siklar[harf]);
             }
         }
 
@@ -265,7 +277,8 @@ public partial class Sinav
         {
             var o = s.Ogrenci;
             var cevaplar = o.Durum == OgrenciDurumu.Girdi && o.Cevaplar is not null && o.Kitapcik is not null
-                ? KitapcikEslemeKurali.ANumarasina(o.Cevaplar, _anahtarlar.Single(a => a.Kitapcik == o.Kitapcik).Sorular, ASorulari(o.Kitapcik))
+                ? KitapcikEslemeKurali.ANumarasina(
+                    o.Cevaplar, _anahtarlar.Single(a => a.Kitapcik == o.Kitapcik).Sorular, ASorulari(o.Kitapcik), SikEslemeleri(o.Kitapcik))
                 : null;
             var basarilar = ciktilar.ToDictionary(
                 c => c.Id,
