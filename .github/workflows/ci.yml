@@ -55,9 +55,9 @@ jobs:
           docker compose up -d --wait
           curl -fsS http://localhost/api/saglik
           curl -fsS http://localhost/ | grep -q '<div id="root">'
-          curl -fsS http://localhost/yonetim/kullanicilar | grep -q '<div id="root">'
+          curl -fsS http://localhost/bolum/dersler | grep -q '<div id="root">'
           curl -fsS -X POST http://localhost/api/auth/giris -H 'Content-Type: application/json' \
-            -d '{"eposta":"hoca@selcuk.edu.tr","sifre":"hoca10003*"}' | grep -q token
+            -d '{"eposta":"hoca@selcuk.edu.tr","sifre":"Hoca.2026!"}' | grep -q token
       - if: failure()
         run: docker compose logs
       - if: always()
