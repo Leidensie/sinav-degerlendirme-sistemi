@@ -8,6 +8,8 @@ export type Kitapcik = {
   puanlar: number[]
   /** Kaydedilmiş A eşlemesi: aSorulari[j - 1] = j. sorunun A karşılığı. A kitapçığında ya da kaydedilmediyse null. */
   aSorulari: number[] | null
+  /** Soru sırasıyla şık eşlemesi ("CABD": bu kitapçığın A şıkkı A kitapçığında C'dir); girilmediyse null. */
+  sikEslemeleri?: (string | null)[] | null
 }
 
 export type SinavCiktisi = {

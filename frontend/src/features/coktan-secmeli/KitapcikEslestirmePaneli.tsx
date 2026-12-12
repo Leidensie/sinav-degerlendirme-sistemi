@@ -7,17 +7,30 @@ import { Uyari } from '@/components/ui/Uyari'
 import { useCiktiIslemi, type SinavRef } from '@/features/ogrenme-ciktilari/api'
 import { eslemeMetniAyristir, tekrarEdenler } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
 import type { OgrenmeCiktilari } from '@/features/ogrenme-ciktilari/types'
+import { useEslemeOner, useYapayZekaDurumu } from '@/features/yapay-zeka/api'
+import { YapayZekaSimgesi } from '@/features/yapay-zeka/YapayZekaSimgesi'
+import { onerileriUygula, sikEslemesiHatasi } from '@/features/yapay-zeka/yapayZekaYardimcilari'
 
 type Degerler = Record<string, (number | null)[]>
+type Sikler = Record<string, string[]>
 
 const baslangic = (v: OgrenmeCiktilari): Degerler =>
   Object.fromEntries(
     v.kitapciklar.filter((k) => k.kitapcik !== 'A').map((k) => [k.kitapcik, k.aSorulari ?? Array<number | null>(v.soruSayisi).fill(null)]),
   )
 
+const siklarBaslangic = (v: OgrenmeCiktilari): Sikler =>
+  Object.fromEntries(
+    v.kitapciklar
+      .filter((k) => k.kitapcik !== 'A')
+      .map((k) => [k.kitapcik, Array.from({ length: v.soruSayisi }, (_, i) => k.sikEslemeleri?.[i] ?? '')]),
+  )
+
 /**
  * Kitapçık Soru Eşleştirme (GEREKSINIMLER §7.5): B (C, D) kitapçığındaki her sorunun A kitapçığındaki karşılığı. Seçilen numara aynı
  * kitapçıkta tekrar seçilemez. Kaydedilmeden çıktı girişi açılmaz; analizler A numarasına göre yapılır.
+ * İsteğe bağlı şık eşlemesi (GEREKSINIMLER-v2 §8b) girilirse şık analizi A kitapçığının şık adlarıyla birleşir. "Yapay Zekayla Öner"
+ * iki kitapçığın onaylı soru metinlerinden öneri getirir; öneri yalnız alanları doldurur, kaydetmek öğretim elemanındadır.
  */
 export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCiktilari }) {
   const islem = useCiktiIslemi(s)
@@ -28,10 +41,39 @@ export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCikt
   const [metinHatasi, setMetinHatasi] = useState<Record<string, string | null>>({})
   const [sifirlaAcik, setSifirlaAcik] = useState(false)
   const [hata, setHata] = useState<string | null>(null)
+  const [sikler, setSikler] = useState<Sikler>(() => siklarBaslangic(v))
+  const [gerekceler, setGerekceler] = useState<Record<string, Record<number, string>>>({})
+  const [oneriBilgisi, setOneriBilgisi] = useState<Record<string, string | null>>({})
+  const durum = useYapayZekaDurumu()
+  const oner = useEslemeOner(s)
+  const yzHazir = durum.data?.yapilandirildi === true
 
   const a = v.kitapciklar.find((k) => k.kitapcik === 'A')
   const eksik = Object.values(degerler).some((d) => d.some((x) => x === null))
   const tekrarVar = Object.values(degerler).some((d) => tekrarEdenler(d).size > 0)
+  const sikHatasiVar = Object.values(sikler).some((d) => d.some((x) => sikEslemesiHatasi(x) !== null))
+
+  const yapayZekaylaOner = (kitapcik: string) => {
+    setOneriBilgisi((b) => ({ ...b, [kitapcik]: null }))
+    oner.mutate(kitapcik, {
+      onSuccess: (oneriler) => {
+        const sonuc = onerileriUygula(
+          degerler[kitapcik].map((x) => x ?? 0),
+          sikler[kitapcik],
+          oneriler,
+        )
+        setDegerler((d) => ({ ...d, [kitapcik]: sonuc.asorulari.map((x) => (x === 0 ? null : x)) }))
+        setSikler((d) => ({ ...d, [kitapcik]: sonuc.sikler }))
+        setGerekceler((g) => ({ ...g, [kitapcik]: Object.fromEntries(oneriler.filter((o) => o.gerekce).map((o) => [o.kitapcikSoruNo, o.gerekce ?? ''])) }))
+        const bulunan = oneriler.filter((o) => o.aSoruNo !== null).length
+        setOneriBilgisi((b) => ({
+          ...b,
+          [kitapcik]: `Yapay zeka ${bulunan}/${v.soruSayisi} soru için karşılık önerdi. Kontrol edip "Eşleştirmeyi Kaydet" ile onaylayın.`,
+        }))
+      },
+      onError: (h) => setOneriBilgisi((b) => ({ ...b, [kitapcik]: h.message })),
+    })
+  }
 
   const sec = (kitapcik: string, j: number, deger: number | null) =>
     setDegerler((d) => ({ ...d, [kitapcik]: d[kitapcik].map((x, i) => (i === j ? deger : x)) }))
@@ -49,7 +91,11 @@ export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCikt
   const kaydet = () => {
     setHata(null)
     islem.mutate(
-      { tur: 'esleme-kaydet', eslemeler: Object.fromEntries(Object.entries(degerler).map(([k, d]) => [k, d.map((x) => x ?? 0)])) },
+      {
+        tur: 'esleme-kaydet',
+        eslemeler: Object.fromEntries(Object.entries(degerler).map(([k, d]) => [k, d.map((x) => x ?? 0)])),
+        sikEslemeleri: Object.fromEntries(Object.entries(sikler).map(([k, d]) => [k, d.map((x) => x.trim().toUpperCase() || null)])),
+      },
       {
         onSuccess: () => {
           toast('Kitapçık soru eşleştirmesi kaydedildi')
@@ -83,6 +129,10 @@ export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCikt
         <p className="mt-1 text-sm text-gray-500">
           Her kitapçıktaki sorunun A kitapçığındaki karşılığını seçin. Bir A sorusu aynı kitapçıkta bir kez seçilebilir. Parantez içinde sorunun
           doğru cevabı ve puanı görünür.
+        </p>
+        <p className="mt-1 text-sm text-gray-500">
+          Şıklar da karıştırıldıysa isteğe bağlı <strong>şık eşlemesi</strong> girin: "CABD", bu kitapçığın A şıkkının A kitapçığında C, B şıkkının
+          A, C şıkkının B, D şıkkının D olduğunu söyler. Tüm sorularda girilirse şık analizi A kitapçığının şıklarıyla birleşik gösterilir.
         </p>
       </div>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
@@ -119,14 +169,30 @@ export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCikt
                 <Button varyant="ikincil" boyut="kucuk" onClick={() => metniUygula(k.kitapcik)}>
                   Uygula
                 </Button>
+                {yzHazir && (
+                  <Button
+                    varyant="ikincil"
+                    boyut="kucuk"
+                    yukleniyor={oner.isPending && oner.variables === k.kitapcik}
+                    disabled={oner.isPending}
+                    onClick={() => yapayZekaylaOner(k.kitapcik)}
+                  >
+                    <YapayZekaSimgesi className="h-3.5 w-3.5" />
+                    Yapay Zekayla Öner
+                  </Button>
+                )}
               </div>
               {metinHatasi[k.kitapcik] && <p className="text-xs text-red-600">{metinHatasi[k.kitapcik]}</p>}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {oneriBilgisi[k.kitapcik] && <Uyari tur={oner.isError && oner.variables === k.kitapcik ? 'hata' : 'bilgi'}>{oneriBilgisi[k.kitapcik]}</Uyari>}
+              <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {d.map((deger, j) => {
                   const hatali = deger !== null && tekrar.has(deger)
+                  const sik = sikler[k.kitapcik]?.[j] ?? ''
+                  const sikHatasi = sikEslemesiHatasi(sik)
                   return (
                     <label
                       key={j}
+                      title={gerekceler[k.kitapcik]?.[j + 1]}
                       className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm ${
                         deger === null ? 'border-vurgu-400 bg-vurgu-50' : hatali ? 'border-red-300 bg-red-50' : 'border-gray-200'
                       }`}
@@ -153,6 +219,18 @@ export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCikt
                           </option>
                         ))}
                       </select>
+                      <input
+                        value={sik}
+                        onChange={(e) =>
+                          setSikler((d) => ({ ...d, [k.kitapcik]: d[k.kitapcik].map((x, i) => (i === j ? e.target.value.toUpperCase().replace(/[^A-E]/g, '') : x)) }))
+                        }
+                        placeholder="Şık"
+                        maxLength={5}
+                        title={sikHatasi ?? 'Şık eşlemesi (isteğe bağlı), örn. CABD'}
+                        aria-label={`${k.kitapcik} kitapçığının ${j + 1}. sorusunun şık eşlemesi`}
+                        aria-invalid={sikHatasi !== null || undefined}
+                        className={`w-14 rounded border px-1 py-0.5 font-mono text-xs ${sikHatasi ? 'border-red-400' : 'border-gray-300'}`}
+                      />
                     </label>
                   )
                 })}
@@ -162,6 +240,7 @@ export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCikt
         })}
 
       {eksik && <Uyari tur="uyari">Tüm hücreleri doldurun. Eşleştirme kaydedilmeden öğrenme çıktısı girişi açılmaz.</Uyari>}
+      {sikHatasiVar && <Uyari tur="hata">Kırmızı şık eşlemelerini düzeltin ya da silin (örn. ABCD harflerinin her biri bir kez: CABD).</Uyari>}
       <div className="flex flex-wrap items-center gap-2">
         <Button varyant="hayalet" className="text-red-600" onClick={() => setSifirlaAcik(true)}>
           Sıfırla
@@ -171,13 +250,14 @@ export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCikt
             varyant="ikincil"
             onClick={() => {
               setDegerler(baslangic(v))
+              setSikler(siklarBaslangic(v))
               setAcik(false)
             }}
           >
             Vazgeç
           </Button>
         )}
-        <Button className="ml-auto" disabled={eksik || tekrarVar} yukleniyor={islem.isPending && islem.variables?.tur === 'esleme-kaydet'} onClick={kaydet}>
+        <Button className="ml-auto" disabled={eksik || tekrarVar || sikHatasiVar} yukleniyor={islem.isPending && islem.variables?.tur === 'esleme-kaydet'} onClick={kaydet}>
           Eşleştirmeyi Kaydet
         </Button>
       </div>
@@ -195,6 +275,7 @@ export function KitapcikEslestirmePaneli({ s, v }: { s: SinavRef; v: OgrenmeCikt
             {
               onSuccess: (yeni) => {
                 setDegerler(baslangic(yeni))
+                setSikler(siklarBaslangic(yeni))
                 setSifirlaAcik(false)
                 setAcik(true)
               },

@@ -19,7 +19,7 @@ import { CiktiBasarilari, HarfDagilimiKarti } from './RaporBolumleri'
 import type { AcikUcluAnalizi } from './types'
 import { IokKagitlariKarti } from './IokKagitlariKarti'
 import { useRaporGezinme } from '@/features/raporlar/api'
-import { YapayZekaKarti } from '@/features/yapay-zeka/YapayZekaKarti'
+import { DegerlendirmeKarti } from '@/features/yapay-zeka/DegerlendirmeKarti'
 
 /**
  * Açık Uçlu Sınav Analizi (GEREKSINIMLER §9.2): kartlar, öğrenci seçimi, puan dağılımı, soru bazlı ortalamalar ve
@@ -156,7 +156,7 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
         )}
       </Card>
       <IokKagitlariKarti dersId={ders.id} tur={tur} />
-      {duzenlenebilir && <YapayZekaKarti />}
+      <DegerlendirmeKarti s={{ dersId: ders.id, tur }} metin={a.genel.degerlendirme ?? null} duzenlenebilir={duzenlenebilir} />
     </div>
   )
 }

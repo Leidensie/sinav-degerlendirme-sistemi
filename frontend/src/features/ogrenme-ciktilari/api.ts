@@ -24,7 +24,7 @@ export const useKopyaKaynaklari = (s: SinavRef, etkin: boolean) =>
   })
 
 export type CiktiIslemi =
-  | { tur: 'esleme-kaydet'; eslemeler: Record<string, number[]> }
+  | { tur: 'esleme-kaydet'; eslemeler: Record<string, number[]>; sikEslemeleri?: Record<string, (string | null)[]> }
   | { tur: 'esleme-sifirla' }
   | { tur: 'kaydet'; ciktilar: TaslakCikti[] }
   | { tur: 'tamamla' }
@@ -32,7 +32,7 @@ export type CiktiIslemi =
 function istek(yol: string, i: CiktiIslemi): Promise<OgrenmeCiktilari> {
   switch (i.tur) {
     case 'esleme-kaydet':
-      return apiPut(`${yol}/kitapcik-eslemesi`, { eslemeler: i.eslemeler })
+      return apiPut(`${yol}/kitapcik-eslemesi`, { eslemeler: i.eslemeler, sikEslemeleri: i.sikEslemeleri })
     case 'esleme-sifirla':
       return apiPost(`${yol}/kitapcik-eslemesi/sifirla`)
     case 'kaydet':

@@ -22,7 +22,7 @@ import { CiktiBasarilari, HarfDagilimiKarti, OgrenciIncelemesi, SikDagilimiTablo
 import type { SinavAnalizi } from './types'
 import { IokKagitlariKarti } from './IokKagitlariKarti'
 import { useRaporGezinme } from '@/features/raporlar/api'
-import { YapayZekaKarti } from '@/features/yapay-zeka/YapayZekaKarti'
+import { DegerlendirmeKarti } from '@/features/yapay-zeka/DegerlendirmeKarti'
 
 /** /dersler/:dersId/:sinavTuru/analiz — Sınav Başarı Analiz Raporu (GEREKSINIMLER §9.1) ya da Açık Uçlu Sınav Analizi (§9.2). */
 export function SinavAnalizSayfasi() {
@@ -166,7 +166,7 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
       <SikDagilimiTablosu a={a} />
       <OgrenciIncelemesi a={a} />
       <IokKagitlariKarti dersId={ders.id} tur={tur} />
-      {duzenlenebilir && <YapayZekaKarti />}
+      <DegerlendirmeKarti s={{ dersId: ders.id, tur }} metin={a.genel.degerlendirme ?? null} duzenlenebilir={duzenlenebilir} />
     </div>
   )
 }

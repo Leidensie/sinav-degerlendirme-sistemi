@@ -21,13 +21,13 @@ export const BILGI_METINLERI = {
   coktanSecmeliDosyaYukleme:
     'Optik okuyucudan alınan .txt dosyasını ve OBİS sisteminden indirdiğiniz sınıf listesini yükleyin, iki şubeli derslerde iki liste yükleyebilirsiniz. Sınav tarihi isteğe bağlıdır, girilirse raporlarda gösterilir. Dosyada okunamayan satırlar satır numarasıyla listelenir, bu kayıtları eşleştirme adımında kontrol edin.',
   coktanSecmeliCevapAnahtari:
-    'Her kitapçık için doğru cevapları girin. Anahtarı optik dosyasındaki bir satırdan seçebilir, şıkları tek tek işaretleyebilir ya da ABCDE şeklinde metin olarak yapıştırabilirsiniz. Birden fazla doğru şık için köşeli parantez kullanın, örneğin AB[CD]E.',
+    'Her kitapçık için doğru cevapları girin. Anahtarı optik dosyasındaki bir satırdan seçebilir, şıkları tek tek işaretleyebilir, ABCDE şeklinde metin olarak yapıştırabilir ya da soru kitapçığını (PDF veya DOCX) yükleyip yapay zekaya okutabilirsiniz. Yapay zekanın okuduğu sorular siz onaylamadan anahtara aktarılmaz. Birden fazla doğru şık için köşeli parantez kullanın, örneğin AB[CD]E.',
   coktanSecmeliEslestirme:
     'Optik kayıtlar sınıf listesindeki öğrencilerle öğrenci numarasına göre eşleştirilir. Numarası tutmayan kayıtlar için önerileri kontrol edip onaylayın ya da iki listeden seçerek elle eşleştirin. Sınıf listesinde olup optik dosyasında bulunmayan öğrenciler sınava girmemiş sayılır.',
   coktanSecmeliNotDuzenleme:
     'Tabloda ham puanlar, ek not kalemleri, düzeltilmiş puanlar ve harf notları birlikte gösterilir. Proje, ödev gibi notları ya da ek puanları kalem olarak ekleyebilir, değerleri tablodan veya Excel dosyasından girebilirsiniz. Elle yapılan her puan değişikliği açıklamasıyla kaydedilir.',
   coktanSecmeliOgrenmeCiktilari:
-    'Dersin öğrenme çıktılarını ekleyin ya da bu ders için daha önce tanımlanmış çıktıları getirin, ardından her çıktıyı ilgili sorularla eşleştirin. Birden fazla kitapçık varsa önce kitapçık soru eşleştirmesini kaydetmeniz gerekir. "Kaydet ve Analizi Gör" düğmesiyle sınav tamamlanır ve analiz raporu açılır.',
+    'Dersin öğrenme çıktılarını ekleyin ya da bu ders için daha önce tanımlanmış çıktıları getirin, ardından her çıktıyı ilgili sorularla eşleştirin. Birden fazla kitapçık varsa önce kitapçık soru eşleştirmesini (isteğe bağlı şık eşlemesiyle) kaydetmeniz gerekir. Soru metinleri yüklendiyse eşleştirmeleri yapay zekadan önerebilirsiniz, öneriler siz kaydedene kadar geçerli olmaz. "Kaydet ve Analizi Gör" düğmesiyle sınav tamamlanır ve analiz raporu açılır.',
 
   // Açık uçlu sınav sihirbazı
   acikUcluSinifListesi:
@@ -43,9 +43,9 @@ export const BILGI_METINLERI = {
 
   // Raporlar
   sinavAnalizi:
-    'Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Öğrenci cevapları Öğrenci Performans İncelemesi bölümünde, seçilen sayıda iyi, orta ve kötü kağıt da İyi / Orta / Kötü Kağıtlar bölümünde görünür. Resmi form (TF-BM-SBA-01) bu kağıt seçimiyle, analiz Excel dosyasıyla birlikte sağ üstteki düğmelerden indirilir.',
+    'Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Öğrenci cevapları Öğrenci Performans İncelemesi bölümünde, seçilen sayıda iyi, orta ve kötü kağıt da İyi / Orta / Kötü Kağıtlar bölümünde görünür. Sınavın Değerlendirmesi bölümüne yazdığınız ya da yapay zekaya taslağını hazırlattığınız metin resmi forma (TF-BM-SBA-01) aktarılır ve form analiz Excel dosyasıyla birlikte sağ üstteki düğmelerden indirilir.',
   acikUcluAnaliz:
-    'Açık uçlu sınavın puan ve harf notu dağılımı, soru bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
+    'Açık uçlu sınavın puan ve harf notu dağılımı, soru bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Sınavın Değerlendirmesi bölümüne yazılan metin resmi forma (TF-BM-SBA-01) aktarılır ve form analiz Excel dosyasıyla birlikte sağ üstteki düğmelerle indirilir.',
   donemDegerlendirme:
     'Ağırlıklı ortalama, harf notu ve Geçti, Şartlı, Kaldı durumları tamamlanmış sınavlardan hesaplanır. Şartlı harf (DC) alan öğrenciler Şartlı olarak gösterilir. Yönetmelik sonradan değişirse sonuçlar değişmez, güncel kurallar için yeniden hesaplama yapın.',
 
