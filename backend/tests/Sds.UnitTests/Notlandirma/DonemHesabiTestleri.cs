@@ -50,7 +50,7 @@ public class DonemHesabiTestleri
         var final = Sinav(SinavTuru.Final, ("1001", 70), ("1002", 30), ("1003", null), ("1004", null), ("1005", 70));
         var but = Sinav(SinavTuru.Butunleme, ("1002", 75));
 
-        var r = DonemHesabi.Hesapla(Kurallar, [vize, final, but], new Dictionary<string, decimal>());
+        var r = DonemHesabi.Hesapla(Kurallar, [vize, final, but]);
 
         r.Ogrenciler.Select(o => o.OgrenciNo).Should().Equal("1001", "1002", "1003", "1004", "1005");
         var o1 = r.Ogrenciler[0];
@@ -99,26 +99,24 @@ public class DonemHesabiTestleri
         var vize = Sinav(SinavTuru.Vize, ("1001", 60), ("1002", 50));
         var but = Sinav(SinavTuru.Butunleme, ("1001", 65));
 
-        var r = DonemHesabi.Hesapla(Kurallar, [vize, but], new Dictionary<string, decimal>());
+        var r = DonemHesabi.Hesapla(Kurallar, [vize, but]);
 
         r.Ogrenciler[0].Not.Agirlikli.Should().Be(63);
         r.Ogrenciler[1].EksikListeler.Should().Equal(SinavTuru.Butunleme);
     }
 
     [Fact]
-    public void GANO_DC_ogrencisinin_durumunu_belirler()
+    public void DC_alan_ogrenciler_sartli_sayilir()
     {
-        var vize = Sinav(SinavTuru.Vize, ("1001", 63), ("1002", 63), ("1003", 63));
-        var final = Sinav(SinavTuru.Final, ("1001", 52), ("1002", 52), ("1003", 52));
+        var vize = Sinav(SinavTuru.Vize, ("1001", 63), ("1002", 63));
+        var final = Sinav(SinavTuru.Final, ("1001", 52), ("1002", 52));
 
-        var r = DonemHesabi.Hesapla(Kurallar, [vize, final], new Dictionary<string, decimal> { ["1001"] = 2.60m, ["1002"] = 2.40m });
+        var r = DonemHesabi.Hesapla(Kurallar, [vize, final]);
 
         r.Ogrenciler.Select(o => o.Not.Harf).Should().AllBe("DC");
-        r.Ogrenciler.Select(o => o.Not.Durum).Should().Equal(DonemDurumu.Gecti, DonemDurumu.Kaldi, DonemDurumu.Sartli);
-        r.Ogrenciler[0].Gano.Should().Be(2.60m);
-        r.Ozet.Gecti.Should().Be(1);
-        r.Ozet.Sartli.Should().Be(1);
-        r.Ozet.Kaldi.Should().Be(1);
+        r.Ogrenciler.Should().OnlyContain(o => o.Not.Durum == DonemDurumu.Sartli);
+        r.Ozet.Sartli.Should().Be(2);
+        r.Ozet.Gecti.Should().Be(0);
     }
 
     [Fact]
@@ -127,7 +125,7 @@ public class DonemHesabiTestleri
         var vize = Sinav(SinavTuru.Vize, 50, ("1001", 25));
         var final = Sinav(SinavTuru.Final, ("1001", 70));
 
-        var r = DonemHesabi.Hesapla(Kurallar, [vize, final], new Dictionary<string, decimal>());
+        var r = DonemHesabi.Hesapla(Kurallar, [vize, final]);
 
         r.Ogrenciler[0].Vize.Should().Be(50);
         r.Ogrenciler[0].Not.Agirlikli.Should().Be(62);
@@ -150,7 +148,7 @@ public class DonemHesabiTestleri
         var final = Sinav(SinavTuru.Final, ("1001", 80), ("1002", null), ("1003", 20));
         var but = Sinav(SinavTuru.Butunleme, ("1003", 90));
 
-        var r = DonemHesabi.Hesapla(Kurallar, [vize, final, but], new Dictionary<string, decimal>());
+        var r = DonemHesabi.Hesapla(Kurallar, [vize, final, but]);
 
         var c = r.Ciktilar.Should().ContainSingle().Subject;
         c.OgrenmeCiktisiId.Should().Be(Oc1);
@@ -168,7 +166,7 @@ public class DonemHesabiTestleri
     {
         var taslak = new Sinav(Ders, SinavTuru.Vize, SinavFormati.AcikUclu, Hoca, Zaman);
 
-        var islem = () => DonemHesabi.Hesapla(Kurallar, [taslak], new Dictionary<string, decimal>());
+        var islem = () => DonemHesabi.Hesapla(Kurallar, [taslak]);
 
         islem.Should().Throw<ArgumentException>();
     }
@@ -177,13 +175,6 @@ public class DonemHesabiTestleri
     public void Dönem_kaydi_kurallari_snapshot_olarak_tutar_GANO_yazar_ve_siler()
     {
         var d = new DonemDegerlendirmesi(Ders, Kurallar, Hoca, Zaman);
-
-        d.GanoYaz([("1001", 2.555m), ("1002", 3)], Hoca, Zaman);
-        d.GanoYaz([("1002", null), ("1001", 2.4m)], Hoca, Zaman);
-
-        d.GanoTablosu().Should().BeEquivalentTo(new Dictionary<string, decimal> { ["1001"] = 2.4m });
-        var hatali = () => d.GanoYaz([("1003", 4.5m)], Hoca, Zaman);
-        hatali.Should().Throw<IsKuraliHatasi>().WithMessage("*0 ile 4*");
 
         var yeni = new DonemKurallari(NotlandirmaYonetmeligi.Varsayilan with { VizeAgirligi = 30, FinalAgirligi = 70 }, 50);
         d.Kurallar.AyniMi(yeni).Should().BeFalse();

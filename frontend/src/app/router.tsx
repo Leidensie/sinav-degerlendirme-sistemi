@@ -9,13 +9,15 @@ import { BolumDersleriSayfasi } from '@/features/bolum/BolumDersleriSayfasi'
 import { BolumKullanicilariSayfasi } from '@/features/bolum/BolumKullanicilariSayfasi'
 import { BolumLayout } from '@/features/bolum/BolumLayout'
 import { BolumSifreTalepleriSayfasi } from '@/features/bolum/BolumSifreTalepleriSayfasi'
+import { GonderilenRaporlarSayfasi } from '@/features/raporlar/GonderilenRaporlarSayfasi'
+import { IslemKayitlariSayfasi } from '@/features/islem-kayitlari/IslemKayitlariSayfasi'
 import { GirisSayfasi } from '@/features/auth/GirisSayfasi'
 import { SifreDegistirSayfasi } from '@/features/auth/SifreDegistirSayfasi'
 import { SifremiUnuttumSayfasi } from '@/features/auth/SifremiUnuttumSayfasi'
 import { DersPanosuSayfasi } from '@/features/dersler/DersPanosuSayfasi'
 import { DersSayfasi } from '@/features/dersler/DersSayfasi'
 import { SinavGirisiSayfasi } from '@/features/dersler/SinavGirisiSayfasi'
-import { DERS_ROLLERI } from '@/features/auth/yonlendirme'
+import { DERS_ROLLERI, RAPOR_ROLLERI } from '@/features/auth/yonlendirme'
 import { AnaSayfaYonlendirici, MisafirGerekli, OturumGerekli, RolGerekli } from './korumalar'
 import { AnaLayout } from './layout/AnaLayout'
 
@@ -39,6 +41,7 @@ export const router = createBrowserRouter([
             element: <RolGerekli roller={DERS_ROLLERI} />,
             children: [
               { path: '/dersler', element: <DersPanosuSayfasi /> },
+              { path: '/islem-kayitlari', element: <IslemKayitlariSayfasi kapsam="Kendi" /> },
               { path: '/dersler/:dersId', element: <DersSayfasi /> },
               { path: '/dersler/:dersId/:sinavTuru/yeni', element: <SinavGirisiSayfasi /> },
               // Sihirbaz (5 adım) ayrı parça olarak, ilk açılışta yüklenir.
@@ -46,12 +49,17 @@ export const router = createBrowserRouter([
                 path: '/dersler/:dersId/:sinavTuru/sihirbaz',
                 lazy: async () => ({ Component: (await import('@/features/sinav-sihirbazi/SihirbazSayfasi')).SihirbazSayfasi }),
               },
-              // Dönem değerlendirmesi (Recharts) ayrı parça.
+            ],
+          },
+          // Rapor ekranları: eğitmen/yardımcının yanında, gönderilmiş raporu salt okunur açan bölüm başkanı ve Dekanlık (§4).
+          // Erişimi sunucu denetler. Recharts'lı sayfalar ayrı parça.
+          {
+            element: <RolGerekli roller={RAPOR_ROLLERI} />,
+            children: [
               {
                 path: '/dersler/:dersId/donem-degerlendirme',
                 lazy: async () => ({ Component: (await import('@/features/donem/DonemDegerlendirmeSayfasi')).DonemDegerlendirmeSayfasi }),
               },
-              // Analiz raporu (Recharts) ayrı parça.
               {
                 path: '/dersler/:dersId/:sinavTuru/analiz',
                 lazy: async () => ({ Component: (await import('@/features/analiz/SinavAnalizSayfasi')).SinavAnalizSayfasi }),
@@ -69,6 +77,8 @@ export const router = createBrowserRouter([
                   { path: 'dersler', element: <BolumDersleriSayfasi /> },
                   { path: 'kullanicilar', element: <BolumKullanicilariSayfasi /> },
                   { path: 'sifre-talepleri', element: <BolumSifreTalepleriSayfasi /> },
+                  { path: 'raporlar', element: <GonderilenRaporlarSayfasi kapsam="bolum" /> },
+                  { path: 'islem-kayitlari', element: <IslemKayitlariSayfasi kapsam="Bolum" /> },
                 ],
               },
             ],
@@ -87,6 +97,8 @@ export const router = createBrowserRouter([
                     path: 'sifre-talepleri',
                     element: <SifreTalepleriSayfasi taban="/yonetim" bilgiAnahtari="yonetimSifreTalepleri" kimler="bölüm başkanlarının" />,
                   },
+                  { path: 'raporlar', element: <GonderilenRaporlarSayfasi kapsam="fakulte" /> },
+                  { path: 'islem-kayitlari', element: <IslemKayitlariSayfasi kapsam="Fakulte" /> },
                   { path: 'notlandirma', element: <NotlandirmaSayfasi /> },
                   { path: 'optik-form', element: <OptikFormSayfasi /> },
                 ],

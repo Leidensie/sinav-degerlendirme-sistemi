@@ -123,7 +123,7 @@ public class DersServisi(
             donemAcik,
             donemAcik ? null : DonemDegerlendirmeKurali.KapaliAciklamasi,
             DersSilmeKurali.SilinebilirMi(girilen.Select(g => g.Tur)),
-            ders.EgitmenMi(kullaniciId) ? DersteRol.Egitmen : DersteRol.Yardimci,
+            ders.EgitmenMi(kullaniciId) ? DersteRol.Egitmen : ders.YardimciMi(kullaniciId) ? DersteRol.Yardimci : DersteRol.Okuyucu,
             Kisiler(ders.Yardimcilar.Select(y => y.KullaniciId), kisiler),
             donem.Durum,
             (await kurum.BolumAsync(ders.BolumId, ct))?.Ad);

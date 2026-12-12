@@ -7,7 +7,7 @@ using Sds.OrnekVeri;
 // Kullanım:
 //   dotnet run -- uret [--tohum 2026] [--cikti <klasör>]
 //   dotnet run -- oku optik|sinif <dosya>
-//   dotnet run -- oku puan|eknot|gano <dosya> [--sutun <no>]
+//   dotnet run -- oku puan|eknot <dosya> [--sutun <no>]
 var komut = args.FirstOrDefault() ?? "uret";
 try
 {
@@ -32,7 +32,7 @@ static int Yardim()
           uret [--tohum N] [--cikti KLASOR]       Örnek dosyaları üretir (varsayılan: tools/ornek-veri/cikti)
           oku optik DOSYA                         Optik .txt dosyasını varsayılan optik form ayarıyla okur
           oku sinif DOSYA                         Sınıf listesi .xlsx okur
-          oku puan|eknot|gano DOSYA [--sutun N]   Puan / ek not / GANO listesini okur
+          oku puan|eknot DOSYA [--sutun N]        Puan / ek not listesini okur
         """);
     return 2;
 }
@@ -102,12 +102,11 @@ static async Task<int> Oku(string tur, string yol, string[] args)
 
             return Mesajlar(s.Hatalar, s.Uyarilar);
         }
-        case "puan" or "eknot" or "gano":
+        case "puan" or "eknot":
         {
             var secenekler = tur switch
             {
                 "eknot" => PuanListesiSecenekleri.EkNot,
-                "gano" => PuanListesiSecenekleri.Gano,
                 _ => PuanListesiSecenekleri.SinavPuani,
             };
             if (Secenek(args, "--sutun") is { } sutun)

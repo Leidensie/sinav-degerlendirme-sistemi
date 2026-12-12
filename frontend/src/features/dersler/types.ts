@@ -1,7 +1,8 @@
 export type Donem = 'Guz' | 'Bahar'
 export type AkademikDonemDurumu = 'Acik' | 'Kapali' | 'Arsiv'
 /** Kullanıcının dersteki yeri. */
-export type DersteRol = 'Egitmen' | 'Yardimci'
+/** Okuyucu: dersle bağı olmayan bölüm başkanı ya da Dekanlık, yalnız gönderilmiş raporu salt okunur görür. */
+export type DersteRol = 'Egitmen' | 'Yardimci' | 'Okuyucu'
 export type OgretimTuru = 'NormalOgretim' | 'IkinciOgretim' | 'NormalVeIkinciOgretim'
 export type SinavTuru = 'Vize' | 'Final' | 'Butunleme'
 export type SinavFormati = 'CoktanSecmeli' | 'AcikUclu'

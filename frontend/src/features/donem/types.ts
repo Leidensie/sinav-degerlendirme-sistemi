@@ -1,6 +1,5 @@
 import type { Donem, SinavFormati, SinavTuru } from '@/features/dersler/types'
-import type { DosyaMesaji } from '@/features/sinav-sihirbazi/types'
-import type { HarfNotuSemasi, HarfSayisi, OzetIstatistik, SutunBilgisi } from '@/features/not-duzenleme/types'
+import type { HarfNotuSemasi, HarfSayisi, OzetIstatistik } from '@/features/not-duzenleme/types'
 
 export type DonemDurumu = 'Gecti' | 'Sartli' | 'Kaldi'
 export type EtkinSinav = 'Yok' | 'Final' | 'Butunleme'
@@ -11,7 +10,6 @@ export type NotlandirmaYonetmeligi = {
   finalAgirligi: number
   gecmeEsigi: number
   sartliHarfler: string[]
-  ganoEsigi: number
 }
 
 /** Dönem kaydına kopyalanmış kurallar (snapshot). */
@@ -54,8 +52,6 @@ export type DonemOgrencisi = {
   durum: DonemDurumu
   /** Hiçbir sınava girmedi (düşük notla kalandan ayrı). */
   sinavlaraGirmedi: boolean
-  ganoIleKarar: boolean
-  gano: number | null
   /** Bulunmadığı ana sınav listeleri. */
   eksikListeler: SinavTuru[]
 }
@@ -84,15 +80,4 @@ export type DonemDegerlendirmesi = {
   ogrenciler: DonemOgrencisi[]
   ciktilar: DonemCiktisi[]
   uyarilar: string[]
-}
-
-export type GanoYuklemeSonucu = {
-  sutunSecimiGerekli: boolean
-  sutunlar: SutunBilgisi[]
-  yazilan: number
-  listedeOlmayanlar: { satirNo: number; ogrenciNo: string; adSoyad: string }[]
-  bosDeger: number
-  hatalar: DosyaMesaji[]
-  uyarilar: DosyaMesaji[]
-  rapor: DonemDegerlendirmesi | null
 }

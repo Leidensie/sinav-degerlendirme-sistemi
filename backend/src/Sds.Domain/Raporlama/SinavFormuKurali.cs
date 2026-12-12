@@ -7,7 +7,32 @@ namespace Sds.Domain.Raporlama;
 /// <param name="HamPuan">Ham puan (soru puanlarının toplamı ya da elle girilen ham puan); sınava girmediyse boş.</param>
 /// <param name="Puan">Düzeltilmiş puan (ek not kalemleri ve elle düzeltme dahil); sınava girmediyse boş. Formun istatistikleri bundan hesaplanır.</param>
 /// <param name="SoruPuanlari">A kitapçığı soru sırasıyla alınan puanlar; soru bazlı verisi yoksa (elle puan, yalnız toplam) boş.</param>
-public record FormOgrencisi(string OgrenciNo, string AdSoyad, decimal? HamPuan, decimal? Puan, IReadOnlyList<decimal>? SoruPuanlari);
+/// <param name="Cevaplar">Çoktan seçmelide A kitapçığı soru sırasıyla verilen cevaplar (İOK kağıdında gösterilir); açık uçluda boş.</param>
+public record FormOgrencisi(
+    string OgrenciNo,
+    string AdSoyad,
+    decimal? HamPuan,
+    decimal? Puan,
+    IReadOnlyList<decimal>? SoruPuanlari,
+    IReadOnlyList<KagitCevabi>? Cevaplar = null);
+
+public enum CevapDurumu
+{
+    Dogru,
+    Yanlis,
+    Bos,
+}
+
+/// <summary>Kağıttaki bir sorunun cevabı: öğrencinin işaretlediği şık, öğrencinin kitapçığındaki doğru şık(lar) ve durum.</summary>
+public record KagitCevabi(string Verilen, string Dogru, CevapDurumu Durum)
+{
+    /// <summary>Boş ya da "-" (optikte boş/geçersiz) cevap Boş sayılır.</summary>
+    public static KagitCevabi Olustur(string verilen, string dogruSiklar, bool dogru)
+    {
+        var bos = string.IsNullOrWhiteSpace(verilen) || verilen.Trim() == "-";
+        return new KagitCevabi(bos ? string.Empty : verilen.Trim(), dogruSiklar, bos ? CevapDurumu.Bos : dogru ? CevapDurumu.Dogru : CevapDurumu.Yanlis);
+    }
+}
 
 /// <param name="Yuzde">Sınava girenlere oranı; kimse girmediyse boş.</param>
 public record FormAraligi(string Etiket, int Alt, int Ust, int Sayi, decimal? Yuzde);
@@ -17,13 +42,14 @@ public record FormAraligi(string Etiket, int Alt, int Ust, int Sayi, decimal? Yu
 /// <param name="Zorluk">1 (Çok Kolay) … 5 (Çok Zor); başarı hesaplanamıyorsa boş.</param>
 public record FormSorusu(int SoruNo, decimal Puan, decimal? SinifOrtalamasi, decimal? Basari, int? Zorluk);
 
-/// <summary>İyi / Orta / Kötü kağıt: seçilen öğrenci ve soru bazlı puanları.</summary>
-public record FormKagidi(string OgrenciNo, string AdSoyad, decimal Puan, IReadOnlyList<decimal> SoruPuanlari);
+/// <summary>İyi / Orta / Kötü kağıt: seçilen öğrenci, soru bazlı puanları ve (çoktan seçmelide) cevapları.</summary>
+public record FormKagidi(string OgrenciNo, string AdSoyad, decimal Puan, IReadOnlyList<decimal> SoruPuanlari, IReadOnlyList<KagitCevabi>? Cevaplar = null);
 
 /// <param name="Ortalama">Düzeltilmiş puan ortalaması (girenler).</param>
 /// <param name="HamOrtalama">Ham puanı olan girenlerin ham puan ortalaması; Liste sayfasında gösterilir.</param>
 /// <param name="OrtalamaDusukHaric">100 üzerinden 0–15 aralığındaki öğrenciler hariç ortalama.</param>
 /// <param name="SoruBazliOgrenciSayisi">Soru ortalamalarına ve İOK seçimine katılan öğrenci sayısı.</param>
+/// <param name="KagitSayisi">Her gruptan istenen kağıt sayısı (§6); aday azsa gruplar daha kısa kalır.</param>
 public record SinavFormuHesabi(
     int Toplam,
     int Giren,
@@ -35,9 +61,15 @@ public record SinavFormuHesabi(
     IReadOnlyList<FormAraligi> Araliklar,
     IReadOnlyList<FormSorusu> Sorular,
     int SoruBazliOgrenciSayisi,
-    FormKagidi? Iyi,
-    FormKagidi? Orta,
-    FormKagidi? Kotu);
+    int KagitSayisi,
+    IReadOnlyList<FormKagidi> IyiKagitlar,
+    IReadOnlyList<FormKagidi> OrtaKagitlar,
+    IReadOnlyList<FormKagidi> KotuKagitlar)
+{
+    public FormKagidi? Iyi => IyiKagitlar.FirstOrDefault();
+    public FormKagidi? Orta => OrtaKagitlar.FirstOrDefault();
+    public FormKagidi? Kotu => KotuKagitlar.FirstOrDefault();
+}
 
 /// <summary>Zorluk derecesi alt sınırları (soru başarı yüzdesi): ≥ ÇokKolay → 1, ≥ Kolay → 2, ≥ Orta → 3, ≥ Zor → 4, altı → 5.</summary>
 public record ZorlukEsikleri(decimal CokKolay, decimal Kolay, decimal Orta, decimal Zor)
@@ -51,8 +83,9 @@ public record ZorlukEsikleri(decimal CokKolay, decimal Kolay, decimal Orta, deci
 /// <item>Puan aralıkları 100 üzerindendir (maks. puan 100 değilse <see cref="HarfNotuKurali.YuzlukPuan"/> ile ölçeklenir); yüzde = sayı / giren.</item>
 /// <item>Ortalama, standart sapma ve aralıklar düzeltilmiş puandandır (ek not kalemleri dahil); ham puan ortalaması ayrıca verilir.</item>
 /// <item>Ortalama ve standart sapma (n−1) sınavın kendi ölçeğindedir; "0–15 hariç" ortalama 100 üzerinden son aralığa (0–15) düşenleri dışarıda bırakır.</item>
-/// <item>Soru sınıf ortalaması ve İyi/Orta/Kötü kağıt yalnız soru bazlı verisi olan öğrencilerden. İyi = en yüksek, Kötü = en düşük,
-/// Orta = sınıf ortalamasına en yakın puan; eşitlikte küçük öğrenci numarası seçilir.</item>
+/// <item>Soru sınıf ortalaması ve İyi/Orta/Kötü kağıt yalnız soru bazlı verisi olan öğrencilerden. Her gruptan n kağıt (1–10,
+/// varsayılan 1; GEREKSINIMLER-v2 §6): İyi = en yüksek n, Kötü = en düşük n, Orta = sınıf ortalamasına en yakın n puan; eşitlikte küçük
+/// öğrenci numarası önce gelir. Gruplar örtüşebilir (küçük sınıfta aynı öğrenci iki grupta görünebilir).</item>
 /// <item>Değerler hesaplanmış olarak yazılır (formül yok); mevcut sistemdeki "#DEĞER!" başlık hatası böylece oluşmaz.</item>
 /// </list>
 /// </summary>
@@ -61,13 +94,21 @@ public static class SinavFormuKurali
     public static readonly IReadOnlyList<(int Alt, int Ust)> AralikSinirlari =
         [(88, 100), (80, 87), (73, 79), (66, 72), (60, 65), (55, 59), (50, 54), (16, 49), (0, 15)];
 
+    public const int EnFazlaKagit = 10;
+
     public static SinavFormuHesabi Hesapla(
         IReadOnlyList<FormOgrencisi> ogrenciler,
         IReadOnlyList<decimal> soruPuanlari,
         decimal maksPuan,
         IReadOnlyList<decimal?> soruBasarilari,
-        ZorlukEsikleri? esikler = null)
+        ZorlukEsikleri? esikler = null,
+        int kagitSayisi = 1)
     {
+        if (kagitSayisi is < 1 or > EnFazlaKagit)
+        {
+            throw new IsKuraliHatasi($"Her gruptan alınacak kağıt sayısı 1 ile {EnFazlaKagit} arasında olmalıdır.");
+        }
+
         if (soruBasarilari.Count != soruPuanlari.Count)
         {
             throw new ArgumentException("Soru başarıları soru sayısıyla aynı uzunlukta olmalı.", nameof(soruBasarilari));
@@ -96,11 +137,13 @@ public static class SinavFormuKurali
             soruBasarilari[i],
             Zorluk(soruBasarilari[i], esikler))).ToList();
 
-        FormKagidi? Kagit(FormOgrencisi? o) => o is null ? null : new FormKagidi(o.OgrenciNo, o.AdSoyad, o.Puan!.Value, o.SoruPuanlari!);
+        List<FormKagidi> Kagitlar(IEnumerable<FormOgrencisi> sira) =>
+            sira.Take(kagitSayisi).Select(o => new FormKagidi(o.OgrenciNo, o.AdSoyad, o.Puan!.Value, o.SoruPuanlari!, o.Cevaplar)).ToList();
+        // Sıralama kararlıdır: önce numaraya göre dizilir, eşit puanda küçük numara önde kalır.
         var sirali = soruBazli.OrderBy(o => o.OgrenciNo, StringComparer.Ordinal).ToList();
-        var iyi = sirali.OrderByDescending(o => o.Puan).FirstOrDefault();
-        var kotu = sirali.OrderBy(o => o.Puan).FirstOrDefault();
-        var orta = ozet.Ortalama is { } ort ? sirali.OrderBy(o => Math.Abs(o.Puan!.Value - ort)).FirstOrDefault() : null;
+        var iyi = Kagitlar(sirali.OrderByDescending(o => o.Puan));
+        var kotu = Kagitlar(sirali.OrderBy(o => o.Puan));
+        var orta = ozet.Ortalama is { } ort ? Kagitlar(sirali.OrderBy(o => Math.Abs(o.Puan!.Value - ort))) : [];
 
         return new SinavFormuHesabi(
             ogrenciler.Count,
@@ -113,9 +156,10 @@ public static class SinavFormuKurali
             araliklar,
             sorular,
             soruBazli.Count,
-            Kagit(iyi),
-            Kagit(orta),
-            Kagit(kotu));
+            kagitSayisi,
+            iyi,
+            orta,
+            kotu);
     }
 
     /// <summary>Sorunun zorluk derecesi (1 Çok Kolay … 5 Çok Zor); başarı hesaplanamıyorsa boş.</summary>

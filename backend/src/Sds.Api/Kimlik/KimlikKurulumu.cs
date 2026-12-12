@@ -81,4 +81,10 @@ public static class KimlikKurulumu
         Guid.TryParse(user.FindFirstValue(SdsClaimTipleri.KullaniciId), out var id)
             ? id
             : throw new InvalidOperationException("Token'da kullanıcı kimliği yok.");
+
+    /// <summary>İsteği yapan kullanıcının kimliği, rolleri ve bölümü (token'dan).</summary>
+    public static Sds.Application.IslemKayitlari.IsteyenKullanici Isteyen(this ClaimsPrincipal user) => new(
+        user.KullaniciId(),
+        user.FindAll(SdsClaimTipleri.Rol).Aggregate(Rol.Yok, (t, c) => Enum.TryParse<Rol>(c.Value, out var r) ? t | r : t),
+        Guid.TryParse(user.FindFirstValue(SdsClaimTipleri.Bolum), out var b) ? b : null);
 }

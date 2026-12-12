@@ -17,11 +17,11 @@ import { DersHatasi } from '@/features/dersler/DersSayfasi'
 import { analizYolu, donemAdi, sinavFormatiAdi, sinavTuruAdi } from '@/features/dersler/etiketler'
 import type { DersDetay } from '@/features/dersler/types'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
+import { useRaporGezinme } from '@/features/raporlar/api'
 import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
-import { donemExcelIndir, useDonemDegerlendirmesi, useDonemIslemi } from './api'
+import { donemExcelIndir, useDonemDegerlendirmesi, useYenidenHesapla } from './api'
 import { BasariHalkasi, SinavOrtalamalariGrafigi } from './DonemGrafikleri'
 import { DURUM_RENKLERI, ortalamaAraligi } from './donemYardimcilari'
-import { GanoYuklemeModali } from './GanoYuklemeModali'
 import { OgrenciListesi } from './OgrenciListesi'
 import type { DonemDegerlendirmesi } from './types'
 
@@ -38,7 +38,7 @@ export function DonemDegerlendirmeSayfasi() {
 
 function DonemIcerigi({ ders }: { ders: DersDetay }) {
   const rapor = useDonemDegerlendirmesi(ders.id)
-  const dersYolu = `/dersler/${ders.id}`
+  const { dersYolu, geriEtiketi } = useRaporGezinme(ders)
   const breadcrumb = (
     <div className="print:hidden">
       <Breadcrumb ogeler={[{ etiket: `${ders.kod} – ${ders.ad}`, yol: dersYolu }, { etiket: 'Dönem Değerlendirme' }]} />
@@ -52,7 +52,7 @@ function DonemIcerigi({ ders }: { ders: DersDetay }) {
         {breadcrumb}
         <Uyari tur="hata">{rapor.error.message}</Uyari>
         <Link to={dersYolu} className="text-sm text-gray-600 hover:underline">
-          ← Ders sayfasına dön
+          ← {geriEtiketi}
         </Link>
       </div>
     )
@@ -67,11 +67,10 @@ function DonemIcerigi({ ders }: { ders: DersDetay }) {
 }
 
 function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
-  const [ganoAcik, setGanoAcik] = useState(false)
   const [seciliHarf, setSeciliHarf] = useState<string | null>(null)
   const bilgi = useBilgiKutusu('donemDegerlendirme')
   const y = r.kurallar.yonetmelik
-  const dersYolu = `/dersler/${ders.id}`
+  const { dersYolu, geriEtiketi, duzenlenebilir } = useRaporGezinme(ders)
 
   return (
     <>
@@ -87,9 +86,10 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <Link to={dersYolu} className="rounded-md px-4 py-2 text-sm text-gray-600 hover:bg-gray-100">
-            ← Derse Geri Dön
+            ← {geriEtiketi}
           </Link>
-          {r.sinavlar.map((s) => (
+          {duzenlenebilir &&
+            r.sinavlar.map((s) => (
             <Link
               key={s.tur}
               to={analizYolu(ders.id, s.tur)}
@@ -108,7 +108,7 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
       </div>
       <BilgiKutusu bilgi={bilgi} />
 
-      <KuralBilgisi dersId={ders.id} r={r} />
+      <KuralBilgisi dersId={ders.id} r={r} duzenlenebilir={duzenlenebilir} />
       {r.uyarilar.map((u) => (
         <Uyari key={u} tur="uyari">
           {u}
@@ -143,7 +143,7 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
           <BasariHalkasi
             dilimler={[
               { ad: 'Başarılı (Geçti)', sayi: r.ozet.gecti, renk: DURUM_RENKLERI.Gecti },
-              { ad: 'Şartlı (GANO bekliyor)', sayi: r.ozet.sartli, renk: DURUM_RENKLERI.Sartli },
+              { ad: 'Şartlı', sayi: r.ozet.sartli, renk: DURUM_RENKLERI.Sartli },
               { ad: 'Başarısız (Kaldı)', sayi: r.ozet.kaldi, renk: DURUM_RENKLERI.Kaldi },
             ]}
             ortaMetin={yuzde(r.ozet.basariOrani)}
@@ -183,38 +183,36 @@ function Rapor({ ders, r }: { ders: DersDetay; r: DonemDegerlendirmesi }) {
 
       <DonemCiktilari r={r} />
 
-      <OgrenciListesi dersId={ders.id} r={r} seciliHarf={seciliHarf} setSeciliHarf={setSeciliHarf} ganoYukle={() => setGanoAcik(true)} />
-      <GanoYuklemeModali acik={ganoAcik} kapat={() => setGanoAcik(false)} dersId={ders.id} ganoEsigi={y.ganoEsigi} />
+      <OgrenciListesi r={r} seciliHarf={seciliHarf} setSeciliHarf={setSeciliHarf} />
     </>
   )
 }
 
 const yuzluk = (puan: number | null, maks: number) => (puan === null ? null : maks === 100 ? puan : (puan / maks) * 100)
 
-function KuralBilgisi({ dersId, r }: { dersId: string; r: DonemDegerlendirmesi }) {
-  const islem = useDonemIslemi(dersId)
+function KuralBilgisi({ dersId, r, duzenlenebilir }: { dersId: string; r: DonemDegerlendirmesi; duzenlenebilir: boolean }) {
+  const islem = useYenidenHesapla(dersId)
   const toast = useToast()
   const [onay, setOnay] = useState(false)
   const y = r.kurallar.yonetmelik
-  const ganoMetni = y.ganoEsigi.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-gray-200 bg-white px-4 py-2 text-xs text-gray-600">
         <span>
           <span className="font-medium text-gray-700">Kurallar:</span> Vize %{y.vizeAgirligi} · Final %{y.finalAgirligi} (Bütünleme finalin yerine) · Geçme{' '}
-          {y.gecmeEsigi} · {y.sartliHarfler.join(', ')}: GANO ≥ {ganoMetni} ise geçer
+          {y.gecmeEsigi} · {y.sartliHarfler.join(', ')}: Şartlı
         </span>
         <span>
           {y.harfSemasi.ad} şeması, sürüm {y.harfSemasi.surum}
         </span>
         <span>{tarihYaz(r.kuralTarihi)} tarihinde kopyalandı</span>
-        {!r.guncelKurallarFarkli && (
+        {duzenlenebilir && !r.guncelKurallarFarkli && (
           <Button varyant="hayalet" boyut="kucuk" className="ml-auto print:hidden" onClick={() => setOnay(true)}>
             Yeniden hesapla
           </Button>
         )}
       </div>
-      {r.guncelKurallarFarkli && (
+      {duzenlenebilir && r.guncelKurallarFarkli && (
         <Uyari tur="uyari">
           <div className="flex flex-wrap items-center gap-3">
             <span className="mr-auto">
@@ -236,20 +234,17 @@ function KuralBilgisi({ dersId, r }: { dersId: string; r: DonemDegerlendirmesi }
         yukleniyor={islem.isPending}
         hata={islem.error?.message ?? null}
         onayla={() =>
-          islem.mutate(
-            { tur: 'yeniden-hesapla' },
-            {
-              onSuccess: () => {
-                setOnay(false)
-                toast('Dönem değerlendirmesi güncel kurallarla yeniden hesaplandı')
-              },
+          islem.mutate(undefined, {
+            onSuccess: () => {
+              setOnay(false)
+              toast('Dönem değerlendirmesi güncel kurallarla yeniden hesaplandı')
             },
-          )
+          })
         }
       >
         <p className="text-sm text-gray-700">
-          Notlandırma yönetmeliğinin güncel hali (ağırlıklar, harf şeması, geçme ve GANO kuralı) bu dönem değerlendirmesine kopyalanacak. Harf notları ve
-          durumlar değişebilir. Girilen GANO'lar korunur.
+          Notlandırma yönetmeliğinin güncel hali (ağırlıklar, harf şeması, geçme kuralı) bu dönem değerlendirmesine kopyalanacak. Harf notları ve
+          durumlar değişebilir.
         </p>
       </OnayModali>
     </>

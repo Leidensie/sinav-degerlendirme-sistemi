@@ -123,3 +123,23 @@ export type AcikUcluAnalizi = {
   harfSemasi: HarfNotuSemasi
   harfDagilimi: HarfSayisi[]
 }
+
+export type CevapDurumu = 'Dogru' | 'Yanlis' | 'Bos'
+
+/** Kağıttaki cevap: öğrencinin işaretlediği şık ve kendi kitapçığındaki doğru şık(lar). */
+export type KagitCevabi = { verilen: string; dogru: string; durum: CevapDurumu }
+
+export type IokKagidi = { ogrenciNo: string; adSoyad: string; puan: number; soruPuanlari: number[]; cevaplar: KagitCevabi[] | null }
+
+export type IokSorusu = { soruNo: number; puan: number; sinifOrtalamasi: number | null }
+
+export type IokKagitlari = {
+  kagitSayisi: number
+  enFazlaKagit: number
+  ortalama: number | null
+  cevapli: boolean
+  sorular: IokSorusu[]
+  iyi: IokKagidi[]
+  orta: IokKagidi[]
+  kotu: IokKagidi[]
+}

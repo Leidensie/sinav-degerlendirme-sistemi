@@ -13,7 +13,9 @@ using Sds.Application.Optik;
 using Sds.Application.Ortak;
 using Sds.Application.Puanlama;
 using Sds.Application.PuanListesi;
+using Sds.Application.IslemKayitlari;
 using Sds.Application.Raporlama;
+using Sds.Application.Raporlar;
 using Sds.Application.Sinavlar;
 using Sds.Application.SinifListesi;
 using Sds.Infrastructure.Depolar;
@@ -51,6 +53,8 @@ public static class DependencyInjection
         services.AddScoped<ISistemAyariDeposu, SistemAyariDeposu>();
         services.AddScoped<IDonemDegerlendirmesiDeposu, DonemDegerlendirmesiDeposu>();
         services.AddScoped<IOgrenmeCiktisiDeposu, OgrenmeCiktisiDeposu>();
+        services.AddScoped<IIslemKaydiDeposu, IslemKaydiDeposu>();
+        services.AddScoped<IRaporGonderimiDeposu, RaporGonderimiDeposu>();
         services.AddScoped<IOgrenmeCiktisiKaynagi, SistemOgrenmeCiktisiKaynagi>();
         services.AddSingleton<ISifreHasher, SifreHasher>();
 
@@ -60,10 +64,12 @@ public static class DependencyInjection
 
         services.AddSingleton<IRaporOlusturucu<NotTablosuRaporVerisi>, NotTablosuRaporu>();
         services.AddSingleton<IRaporOlusturucu<EkNotSablonuVerisi>, EkNotSablonu>();
+        services.AddSingleton<IRaporOlusturucu<IslemKayitlariExcelVerisi>, IslemKayitlariRaporu>();
         services.AddSingleton<IRaporOlusturucu<SinavAnalizRaporVerisi>, SinavAnalizRaporu>();
         services.AddSingleton<IRaporOlusturucu<AcikUcluAnalizRaporVerisi>, AcikUcluAnalizRaporu>();
         services.AddSingleton<IRaporOlusturucu<PuanSablonuVerisi>, PuanSablonu>();
         services.AddSingleton<IRaporOlusturucu<SinavFormuVerisi>, SinavFormuRaporu>();
+        services.AddSingleton<IRaporOlusturucu<IokKagitVerisi>, IokKagitRaporu>();
         services.AddSingleton<IRaporOlusturucu<DonemExcelVerisi>, DonemExcelRaporu>();
 
         return services;

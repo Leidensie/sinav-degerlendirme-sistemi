@@ -43,7 +43,6 @@ public static class OrnekVeriYazici
             ["proje-notlari.xlsx"] = ProjeNotlari(veri),
             ["acik-uclu-puanlar.xlsx"] = AcikUcluPuanlar(veri),
             ["acik-uclu-yalniz-puan.xlsx"] = AcikUcluYalnizPuan(veri),
-            ["gano.xlsx"] = Gano(veri),
             ["OZET.md"] = Encoding.UTF8.GetBytes(OzetMetni(veri)),
         };
     }
@@ -324,21 +323,6 @@ public static class OrnekVeriYazici
         }
     }
 
-    private static byte[] Gano(OrnekVeriSeti veri) => Kaydet(kitap =>
-    {
-        var s = kitap.AddWorksheet("GANO");
-        s.Cell(1, 1).SetValue("OGRENCINO");
-        s.Cell(1, 2).SetValue("GANO");
-        var i = 2;
-        foreach (var o in veri.Ogrenciler)
-        {
-            s.Cell(i, 1).SetValue(o.No);
-            s.Cell(i, 2).SetValue(veri.Ganolar[o.No]);
-            s.Cell(i, 2).Style.NumberFormat.Format = "0.00";
-            i++;
-        }
-    });
-
     private static string CevapAnahtariMetni(OrnekVeriSeti veri)
     {
         var sb = new StringBuilder();
@@ -379,7 +363,6 @@ public static class OrnekVeriYazici
         sb.AppendLine($"- `proje-notlari.xlsx`: OGRENCINO, ADSOYAD, SINAVNOTU ({veri.ProjeNotlari.Count} satır; son satır sınıf listesinde olmayan bir numara).");
         sb.AppendLine($"- `acik-uclu-puanlar.xlsx`: gerçek liste biçiminde OGRENCINO, ADSOYAD, S1..S{veri.AcikUcluSoruSayisi} (soru başına {veri.AcikUcluSoruPuani:0} puan, yarım puanlar var), SINAVNOTU; girmeyenlerin hücreleri boş (biri \"GR\").");
         sb.AppendLine("- `acik-uclu-yalniz-puan.xlsx`: OGRENCINO, ADSOYAD, SINAVNOTU (soru bazlı puan yok → çıktı analizi \"hesaplanamadı\"); girmeyenler boş ve \"G\".");
-        sb.AppendLine("- `gano.xlsx`: OGRENCINO, GANO (1,60–3,90).");
         sb.AppendLine();
         sb.AppendLine("## Optik dosyasındaki özel durumlar");
         sb.AppendLine($"- Cevap anahtarı satırları: {veri.AnahtarSatirNo('A')}. satır (A) ve {veri.AnahtarSatirNo('B')}. satır (B); numara `000000000`, ad ve sınav türü boş. " +

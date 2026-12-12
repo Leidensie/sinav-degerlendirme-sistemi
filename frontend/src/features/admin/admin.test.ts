@@ -101,9 +101,9 @@ describe('notlandırma yönetmeliği', () => {
   })
 
   it('ağırlık toplamı ve şartlı harf denetlenir', () => {
-    const k = { vize: 40, final: 60, gecme: 60, gano: 2.5, cikti: 50, sartli: ['DC'], harfler: ['AA', 'DC', 'FF'] }
+    const k = { vize: 40, final: 60, gecme: 60, cikti: 50, sartli: ['DC'], harfler: ['AA', 'DC', 'FF'] }
     expect(kuralHatalari(k)).toEqual([])
     expect(kuralHatalari({ ...k, vize: 50 })).toEqual(['Vize ve final ağırlıklarının toplamı %100 olmalıdır.'])
-    expect(kuralHatalari({ ...k, harfler: ['A', 'F'], gano: 5 })).toEqual(['GANO eşiği 0 ile 4 arasında olmalıdır.', 'Şartlı harf DC harf şemasında yok.'])
+    expect(kuralHatalari({ ...k, harfler: ['A', 'F'] })).toEqual(['Şartlı harf DC harf şemasında yok.'])
   })
 })

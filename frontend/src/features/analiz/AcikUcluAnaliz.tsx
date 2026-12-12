@@ -12,11 +12,13 @@ import { donemAdi, sihirbazYolu, sinavTuruAdi } from '@/features/dersler/etiketl
 import type { DersDetay, SinavTuru } from '@/features/dersler/types'
 import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
 import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
-import { acikUcluAnalizExcelIndir, resmiFormIndir, useAcikUcluAnalizi } from './api'
+import { acikUcluAnalizExcelIndir, resmiFormIndir, useAcikUcluAnalizi, useKagitSayisi } from './api'
 import { sayiYaz } from './analizYardimcilari'
 import { PuanDagilimiGrafigi, SeviyeLejanti, SoruHalkasi } from './Grafikler'
 import { CiktiBasarilari, HarfDagilimiKarti } from './RaporBolumleri'
 import type { AcikUcluAnalizi } from './types'
+import { IokKagitlariKarti } from './IokKagitlariKarti'
+import { useRaporGezinme } from '@/features/raporlar/api'
 import { YapayZekaKarti } from '@/features/yapay-zeka/YapayZekaKarti'
 
 /**
@@ -26,7 +28,8 @@ import { YapayZekaKarti } from '@/features/yapay-zeka/YapayZekaKarti'
 export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   const analiz = useAcikUcluAnalizi(ders.id, tur)
   const bilgi = useBilgiKutusu('acikUcluAnaliz')
-  const dersYolu = `/dersler/${ders.id}`
+  const { dersYolu, geriEtiketi, duzenlenebilir } = useRaporGezinme(ders)
+  const [kagit] = useKagitSayisi()
 
   const breadcrumb = (
     <div className="print:hidden">
@@ -47,11 +50,13 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
         {breadcrumb}
         <Uyari tur="hata">{analiz.error.message}</Uyari>
         <div className="flex gap-4 text-sm">
-          <Link to={sihirbazYolu(ders.id, tur)} className="text-gray-700 underline">
-            Sınav girişine git
-          </Link>
+          {duzenlenebilir && (
+            <Link to={sihirbazYolu(ders.id, tur)} className="text-gray-700 underline">
+              Sınav girişine git
+            </Link>
+          )}
           <Link to={dersYolu} className="text-gray-600 hover:underline">
-            ← Ders sayfasına dön
+            ← {geriEtiketi}
           </Link>
         </div>
       </div>
@@ -75,18 +80,20 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <Link to={dersYolu} className="rounded-md px-4 py-2 text-sm text-gray-600 hover:bg-gray-100">
-            ← Derse Geri Dön
+            ← {geriEtiketi}
           </Link>
-          <Link to={sihirbazYolu(ders.id, tur)} className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-            Sınavı Düzenle
-          </Link>
+          {duzenlenebilir && (
+            <Link to={sihirbazYolu(ders.id, tur)} className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+              Sınavı Düzenle
+            </Link>
+          )}
           <Button varyant="ikincil" onClick={() => window.print()}>
             Yazdır
           </Button>
           <IndirDugmesi varyant="ikincil" indir={() => acikUcluAnalizExcelIndir(ders.id, tur)} title="Sade analiz Excel'i (özet, sorular, öğrenme çıktıları)">
             Excel İndir
           </IndirDugmesi>
-          <IndirDugmesi indir={() => resmiFormIndir(ders.id, tur)} title="TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İOK Kağıt)">
+          <IndirDugmesi indir={() => resmiFormIndir(ders.id, tur, kagit)} title="TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İOK Kağıt)">
             Resmi Form (TF-BM-SBA-01)
           </IndirDugmesi>
         </div>
@@ -148,7 +155,8 @@ export function AcikUcluAnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: Sin
           </>
         )}
       </Card>
-      <YapayZekaKarti />
+      <IokKagitlariKarti dersId={ders.id} tur={tur} />
+      {duzenlenebilir && <YapayZekaKarti />}
     </div>
   )
 }

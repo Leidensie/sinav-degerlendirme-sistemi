@@ -133,7 +133,6 @@ export type NotlandirmaIstegi = {
   finalAgirligi: number
   gecmeEsigi: number
   sartliHarfler: string[]
-  ganoEsigi: number
   ciktiEsigi: number
 }
 

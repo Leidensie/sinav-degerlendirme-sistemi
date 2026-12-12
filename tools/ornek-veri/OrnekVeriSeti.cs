@@ -58,8 +58,6 @@ public class OrnekVeriSeti
     /// <summary>Açık uçlu listede "Toplam" sütunu bilerek yanlış yazılan öğrenci.</summary>
     public required OrnekOgrenci ToplamiHataliOgrenci { get; init; }
 
-    public required IReadOnlyDictionary<string, decimal> Ganolar { get; init; }
-
     public int SatirNo(OrnekOgrenci ogrenci) =>
         OptikSatirlari.Select((s, i) => (s, i)).First(x => x.s.Ogrenci == ogrenci).i + 1;
 

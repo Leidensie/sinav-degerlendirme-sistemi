@@ -18,7 +18,6 @@ public record DonemOgrencisi(
     decimal? Final,
     decimal? Butunleme,
     DonemNotu Not,
-    decimal? Gano,
     IReadOnlyList<SinavTuru> EksikListeler);
 
 /// <summary>Bir öğrenme çıktısının (katalog kimliğiyle) dönem düzeyindeki başarısı.</summary>
@@ -36,7 +35,7 @@ public record DonemRaporu(
     IReadOnlyList<DonemCiktisi> Ciktilar);
 
 /// <summary>
-/// Dönem değerlendirmesinin hesabı (GEREKSINIMLER §9.4, §10), saf: tamamlanmış sınavlar + kural snapshot'ı + GANO'lar → rapor.
+/// Dönem değerlendirmesinin hesabı (GEREKSINIMLER §9.4, §10), saf: tamamlanmış sınavlar + kural snapshot'ı → rapor.
 /// <list type="bullet">
 /// <item>Öğrenciler: sınavların not tablolarının (göz ardı edilenler hariç) numaraya göre birleşimi.</item>
 /// <item>Sınav puanı düzeltilmiş puandır, maks. puan 100 değilse 100'e ölçeklenir; girmeyen boş.</item>
@@ -48,7 +47,7 @@ public static class DonemHesabi
 {
     private static readonly SinavTuru[] Sira = [SinavTuru.Vize, SinavTuru.Final, SinavTuru.Butunleme];
 
-    public static DonemRaporu Hesapla(DonemKurallari kurallar, IReadOnlyCollection<Sinav> sinavlar, IReadOnlyDictionary<string, decimal> ganolar)
+    public static DonemRaporu Hesapla(DonemKurallari kurallar, IReadOnlyCollection<Sinav> sinavlar)
     {
         if (sinavlar.Any(s => s.Durum != SinavDurumu.Tamamlandi))
         {
@@ -77,15 +76,13 @@ public static class DonemHesabi
         var ogrenciler = adlar.Keys.Order(StringComparer.Ordinal).Select(no =>
         {
             var p = new DonemPuanlari(Puan(SinavTuru.Vize, no), Puan(SinavTuru.Final, no), Puan(SinavTuru.Butunleme, no));
-            decimal? gano = ganolar.TryGetValue(no, out var g) ? g : null;
             return new DonemOgrencisi(
                 no,
                 adlar[no],
                 p.Vize,
                 p.Final,
                 p.Butunleme,
-                DonemNotuKurali.Hesapla(y, p, gano),
-                gano,
+                DonemNotuKurali.Hesapla(y, p),
                 anaTurler.Where(t => !puanlar[t].ContainsKey(no)).ToList());
         }).ToList();
 

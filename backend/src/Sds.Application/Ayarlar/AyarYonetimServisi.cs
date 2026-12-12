@@ -24,7 +24,6 @@ public record NotlandirmaIstegi(
     decimal FinalAgirligi,
     decimal GecmeEsigi,
     IReadOnlyList<string> SartliHarfler,
-    decimal GanoEsigi,
     decimal CiktiEsigi);
 
 /// <param name="SinavTuruKodlari">Sınav türü → optikteki kodu.</param>
@@ -58,8 +57,7 @@ public class AyarYonetimServisi(SistemAyarlari ayarlar, IBirimIs birimIs)
             istek.VizeAgirligi,
             istek.FinalAgirligi,
             istek.GecmeEsigi,
-            (istek.SartliHarfler ?? []).Select(h => TurkceMetin.BuyukHarf(h.Trim())).Distinct().ToList(),
-            istek.GanoEsigi);
+            (istek.SartliHarfler ?? []).Select(h => TurkceMetin.BuyukHarf(h.Trim())).Distinct().ToList());
         var analiz = new AnalizKurallari(istek.GecmeEsigi, istek.CiktiEsigi);
         var hatalar = yonetmelik.Dogrula().Concat(analiz.Dogrula()).Distinct().ToList();
         if (hatalar.Count > 0)

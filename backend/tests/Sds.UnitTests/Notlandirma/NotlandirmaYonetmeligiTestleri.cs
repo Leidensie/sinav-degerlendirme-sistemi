@@ -1,4 +1,6 @@
+using System.Text.Json;
 using FluentAssertions;
+using Sds.Application.Ayarlar;
 using Sds.Domain.Notlandirma;
 
 namespace Sds.UnitTests.Notlandirma;
@@ -15,7 +17,6 @@ public class NotlandirmaYonetmeligiTestleri
         y.FinalAgirligi.Should().Be(60);
         y.GecmeEsigi.Should().Be(60);
         y.SartliHarfler.Should().Equal("DC");
-        y.GanoEsigi.Should().Be(2.50m);
         y.HarfSemasi.Araliklar.Select(a => (a.Harf, a.AltSinir)).Should().Equal(
             ("AA", 90m), ("BA", 85m), ("BB", 80m), ("CB", 70m), ("CC", 60m), ("DC", 50m), ("FF", 0m));
     }
@@ -32,14 +33,6 @@ public class NotlandirmaYonetmeligiTestleri
     {
         (NotlandirmaYonetmeligi.Varsayilan with { SartliHarfler = ["DD"] }).Dogrula()
             .Should().ContainSingle().Which.Should().Contain("DD");
-    }
-
-    [Theory]
-    [InlineData(-0.1)]
-    [InlineData(4.1)]
-    public void GANO_esigi_0_4_araliginda_olmalidir(decimal esik)
-    {
-        (NotlandirmaYonetmeligi.Varsayilan with { GanoEsigi = esik }).Dogrula().Should().NotBeEmpty();
     }
 
     [Fact]
@@ -62,5 +55,16 @@ public class NotlandirmaYonetmeligiTestleri
 
         kopya.AyniMi(NotlandirmaYonetmeligi.Varsayilan).Should().BeTrue();
         (kopya with { GecmeEsigi = 65 }).AyniMi(NotlandirmaYonetmeligi.Varsayilan).Should().BeFalse();
+    }
+
+    /// <summary>GEREKSINIMLER-v2 §5: eski ayar ve dönem snapshot'larındaki ganoEsigi alanı okunurken yok sayılır.</summary>
+    [Fact]
+    public void Eski_kayittaki_gano_esigi_okunurken_yok_sayilir()
+    {
+        var json = JsonSerializer.Serialize(NotlandirmaYonetmeligi.Varsayilan, SistemAyarlari.Json).TrimEnd('}') + ",\"ganoEsigi\":2.5}";
+
+        var y = JsonSerializer.Deserialize<NotlandirmaYonetmeligi>(json, SistemAyarlari.Json)!;
+
+        y.AyniMi(NotlandirmaYonetmeligi.Varsayilan).Should().BeTrue();
     }
 }

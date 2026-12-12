@@ -46,7 +46,6 @@ function NotlandirmaFormu({ ayarlar }: { ayarlar: NotlandirmaAyarlari }) {
   const [araliklar, setAraliklar] = useState<Satir[]>(satirlar(y.harfSemasi.araliklar))
   const [vize, setVize] = useState(String(y.vizeAgirligi))
   const [gecme, setGecme] = useState(String(y.gecmeEsigi))
-  const [gano, setGano] = useState(String(y.ganoEsigi))
   const [cikti, setCikti] = useState(String(ayarlar.ciktiEsigi))
   const [sartli, setSartli] = useState<string[]>(y.sartliHarfler)
   const [silinecek, setSilinecek] = useState<string | null>(null)
@@ -57,7 +56,7 @@ function NotlandirmaFormu({ ayarlar }: { ayarlar: NotlandirmaAyarlari }) {
   const harfler = sayisal.map((a) => a.harf)
   const hatalar = [
     ...semaHatalari(semaAdi, sayisal),
-    ...kuralHatalari({ vize: vizeSayi, final: finalSayi, gecme: sayi(gecme), gano: sayi(gano), cikti: sayi(cikti), sartli, harfler }),
+    ...kuralHatalari({ vize: vizeSayi, final: finalSayi, gecme: sayi(gecme), cikti: sayi(cikti), sartli, harfler }),
   ]
   const kayitli = ayarlar.semalar.find((s) => s.ad.toLocaleLowerCase('tr-TR') === semaAdi.trim().toLocaleLowerCase('tr-TR'))
   const surumArtar = kayitli !== undefined && JSON.stringify(kayitli.araliklar) !== JSON.stringify(sayisal)
@@ -90,7 +89,6 @@ function NotlandirmaFormu({ ayarlar }: { ayarlar: NotlandirmaAyarlari }) {
           finalAgirligi: finalSayi,
           gecmeEsigi: sayi(gecme),
           sartliHarfler: sartli,
-          ganoEsigi: sayi(gano),
           ciktiEsigi: sayi(cikti),
         },
       },
@@ -257,16 +255,11 @@ function NotlandirmaFormu({ ayarlar }: { ayarlar: NotlandirmaAyarlari }) {
             ağırlığa sahiptir.
           </p>
 
-          <div className="grid gap-3 text-sm sm:grid-cols-3">
+          <div className="grid gap-3 text-sm sm:grid-cols-2">
             <label>
               <span className="mb-1 block font-medium text-gray-700">Geçme eşiği</span>
               <input inputMode="decimal" value={gecme} onChange={(e) => setGecme(e.target.value)} className={sayiKutusu} />
               <span className="mt-1 block text-xs text-gray-500">Dönem notu (100'lük). Sınav analizindeki başarı oranı da bu eşiği kullanır.</span>
-            </label>
-            <label>
-              <span className="mb-1 block font-medium text-gray-700">GANO eşiği</span>
-              <input inputMode="decimal" value={gano} onChange={(e) => setGano(e.target.value)} className={sayiKutusu} />
-              <span className="mt-1 block text-xs text-gray-500">Şartlı harfle geçmek için gereken en düşük GANO (4'lük).</span>
             </label>
             <label>
               <span className="mb-1 block font-medium text-gray-700">Çıktı eşiği (%)</span>
@@ -290,7 +283,7 @@ function NotlandirmaFormu({ ayarlar }: { ayarlar: NotlandirmaAyarlari }) {
               ))}
             </div>
             <p className="mt-1 text-xs text-gray-500">
-              Bu harfleri alan öğrenci GANO'su eşiğe ulaşırsa <em>Şartlı Geçti</em>, ulaşmazsa <em>Kaldı</em> olur.
+              Bu harfleri alan öğrenci dönem değerlendirmesinde <em>Şartlı</em> gösterilir.
             </p>
           </fieldset>
         </Card>

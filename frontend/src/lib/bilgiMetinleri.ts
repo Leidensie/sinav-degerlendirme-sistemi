@@ -43,11 +43,11 @@ export const BILGI_METINLERI = {
 
   // Raporlar
   sinavAnalizi:
-    'Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Bir öğrencinin cevaplarını Öğrenci Performans İncelemesi bölümünden tek tek inceleyebilirsiniz. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
+    'Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Öğrenci cevapları Öğrenci Performans İncelemesi bölümünde, seçilen sayıda iyi, orta ve kötü kağıt da İyi / Orta / Kötü Kağıtlar bölümünde görünür. Resmi form (TF-BM-SBA-01) bu kağıt seçimiyle, analiz Excel dosyasıyla birlikte sağ üstteki düğmelerden indirilir.',
   acikUcluAnaliz:
     'Açık uçlu sınavın puan ve harf notu dağılımı, soru bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
   donemDegerlendirme:
-    'Ağırlıklı ortalama, harf notu ve Geçti, Şartlı, Kaldı durumları tamamlanmış sınavlardan hesaplanır. Şartlı öğrencilerin sonucu için GANO bilgilerini tabloya girin ya da "GANO Yükle" ile dosyadan yükleyin. Yönetmelik sonradan değişirse sonuçlar değişmez, güncel kurallar için yeniden hesaplama yapın.',
+    'Ağırlıklı ortalama, harf notu ve Geçti, Şartlı, Kaldı durumları tamamlanmış sınavlardan hesaplanır. Şartlı harf (DC) alan öğrenciler Şartlı olarak gösterilir. Yönetmelik sonradan değişirse sonuçlar değişmez, güncel kurallar için yeniden hesaplama yapın.',
 
   // Dekanlık
   dekanlikBolumler:
@@ -62,6 +62,16 @@ export const BILGI_METINLERI = {
     'Bölümünüzdeki öğretim elemanı ve yardımcı öğretim elemanı hesapları bu sayfada yönetilir. Yeni hesabın ilk şifresi rastgele üretilir, yalnız bir kez gösterilir ve ilk girişte değiştirilmesi gerekir. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.',
   bolumSifreTalepleri:
     'Bölümünüzdeki öğretim elemanlarının ve yardımcıların şifre sıfırlama talepleri burada listelenir. Onayladığınız talepte rastgele bir geçici şifre üretilir ve yalnız bir kez gösterilir. Talebi gönderenin kimliğinden emin değilseniz onaylamadan önce kullanıcıyla iletişime geçin.',
+
+  // Rapor gönderme
+  bolumRaporlar:
+    'Öğretim elemanlarının bölümünüze gönderdiği sınav analizleri ve dönem değerlendirmeleri burada listelenir. Görüntüle ile raporu salt okunur açabilir, yazdırabilir ve Excel olarak indirebilirsiniz. Düzeltilmesi gereken bir nokta varsa Revizyon İste ile açıklamanızı yazın. Rapor öğretim elemanına geri döner ve yeniden gönderilene kadar bu listede görünmez.',
+  dekanlikRaporlar:
+    'Bölüm başkanlıklarına gönderilmiş tüm sınav analizleri ve dönem değerlendirmeleri burada listelenir. Raporları salt okunur açabilir, yazdırabilir ve indirebilirsiniz. Revizyon isteğini bölüm başkanı yapar.',
+
+  // İşlem kayıtları
+  islemKayitlari:
+    'Sistemde yapılan işlemler kim tarafından, hangi rolle ve ne zaman yapıldığıyla birlikte listelenir. Tarih aralığı, kullanıcı, işlem türü ve ders filtreleriyle arama yapabilir, listeyi Excel olarak indirebilirsiniz. Kayıtlar değiştirilemez ve silinmez.',
 
   // Dekanlık ayarları
   yonetimSifreTalepleri:
@@ -98,6 +108,9 @@ export const BILGI_SAYFA_ADLARI: Record<BilgiAnahtari, string> = {
   bolumDersler: 'Bölüm Yönetimi · Bölüm Dersleri',
   bolumKullanicilar: 'Bölüm Yönetimi · Bölüm Kullanıcıları',
   bolumSifreTalepleri: 'Bölüm Yönetimi · Şifre Sıfırlama Talepleri',
+  islemKayitlari: 'İşlem Kayıtları (üç rolde ortak)',
+  bolumRaporlar: 'Bölüm Yönetimi · Raporlar',
+  dekanlikRaporlar: 'Dekanlık · Raporlar',
   yonetimSifreTalepleri: 'Dekanlık · Şifre Sıfırlama Talepleri',
   yonetimNotlandirma: 'Dekanlık · Notlandırma Yönetmeliği',
   yonetimOptikForm: 'Dekanlık · Optik Form Ayarları',

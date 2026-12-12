@@ -18,13 +18,19 @@ Sütun adları ise C# özellik adlarıyla aynıdır ve büyük harfle başlar (`
 
 ```mermaid
 erDiagram
+    fakulteler ||--o{ bolumler : "bölümleri"
+    bolumler ||--o{ kullanicilar : "çalışanları"
+    bolumler ||--o{ dersler : "dersleri"
     kullanicilar ||--o{ ders_egitmenleri : "eğitmenidir"
     dersler ||--o{ ders_egitmenleri : "eğitmenleri"
+    kullanicilar ||--o{ ders_yardimcilari : "yardımcısıdır"
+    dersler ||--o{ ders_yardimcilari : "yardımcıları"
+    dersler ||--o{ rapor_gonderimleri : "gönderilen raporlar"
+    rapor_gonderimleri ||--o{ rapor_durum_gecmisi : "durum geçmişi"
     akademik_donemler ||--o{ dersler : "içerir"
     kullanicilar ||--o{ dersler : "oluşturur"
     dersler ||--o{ sinavlar : "Vize/Final/Bütünleme"
     dersler ||--o| donem_degerlendirmeleri : "dönem kuralları"
-    donem_degerlendirmeleri ||--o{ ogrenci_ganolari : "GANO"
     kullanicilar ||--o{ sifre_sifirlama_talepleri : "talep eder"
     kullanicilar ||--o{ ogrenme_ciktilari : "oluşturur"
 
@@ -48,11 +54,13 @@ erDiagram
         varchar AdSoyad
         varchar PersonelNo
         int Roller
+        uuid BolumId FK
         varchar GuvenlikDamgasi
     }
     dersler {
         uuid Id PK
         uuid AkademikDonemId FK
+        uuid BolumId FK
         varchar Kod
         varchar Ad
     }
@@ -84,7 +92,16 @@ erDiagram
         uuid DersId FK
         jsonb Kurallar
     }
+    rapor_gonderimleri {
+        uuid Id PK
+        uuid DersId FK
+        int Tur
+        int SinavTuru
+        int Durum
+    }
 ```
+
+`islem_kayitlari` hiçbir tabloya yabancı anahtarla bağlı değildir: kayıt, kullanıcı ya da ders silinse de olduğu gibi kalır.
 
 Şemada yalnızca önemli sütunlar gösterilmiştir. Tam liste aşağıdadır.
 Kullanıcıya giden `RESTRICT` bağlantılarının çoğu (OlusturanId, YukleyenId, KullaniciId) yalnızca "kim yaptı" bilgisini tuttuğu için şemaya çizilmemiştir.
@@ -105,10 +122,11 @@ Sütun tablolarında "Boş" sütunu, alanın `NULL` olabileceğini gösterir.
 | PersonelNo | varchar | | İlk şifre bundan türetilir |
 | Unvan | varchar | evet | |
 | SifreHash | text | | ASP.NET Core `PasswordHasher` çıktısı |
-| Roller | int | | Bit bayrağı: 1 = Admin, 2 = Öğretim Üyesi, 3 = ikisi birden |
+| Roller | int | | Bit bayrağı: 1 Dekanlık, 2 Öğretim Elemanı, 4 Bölüm Başkanı, 8 Yardımcı (toplanır; örn. 6 = başkan + öğretim elemanı) |
 | MustChangePassword | boolean | | İlk girişte şifre değiştirme zorunluluğu |
 | Aktif | boolean | | Pasif kullanıcı giriş yapamaz |
 | GuvenlikDamgasi | varchar | | Şifre veya rol değişince yenilenir. Eski token'ları geçersiz kılar |
+| BolumId | uuid | evet | → `bolumler` (RESTRICT). Dekanlıkta boş olabilir |
 
 **`giris_denemeleri`**: hatalı giriş sayacı ve kilit. Birincil anahtar `Eposta`'dır.
 
@@ -118,7 +136,7 @@ Sütun tablolarında "Boş" sütunu, alanın `NULL` olabileceğini gösterir.
 | HataliSayisi | int | | Art arda hatalı deneme sayısı |
 | KilitBitis | timestamptz | evet | Dolu ve gelecekteyse giriş kilitlidir |
 
-**`sifre_sifirlama_talepleri`**: "Şifremi unuttum" talepleri. Yönetici onaylar veya reddeder.
+**`sifre_sifirlama_talepleri`**: "Şifremi unuttum" talepleri. Öğretim elemanı ve yardımcınınkini bölüm başkanı, bölüm başkanınınkini Dekanlık işler.
 
 | Sütun | Tür | Boş | Açıklama |
 |---|---|---|---|
@@ -126,18 +144,28 @@ Sütun tablolarında "Boş" sütunu, alanın `NULL` olabileceğini gösterir.
 | KullaniciId | uuid | | → `kullanicilar` (CASCADE) |
 | Tarih | timestamptz | | Talep zamanı |
 | Durum | int | | 0 Bekleyen, 1 Onaylanan, 2 Reddedilen |
-| IsleyenId | uuid | evet | → `kullanicilar` (SET NULL). Talebi işleyen yönetici |
+| IsleyenId | uuid | evet | → `kullanicilar` (SET NULL). Talebi işleyen kişi |
 | IslemTarihi | timestamptz | evet | |
+
+### Kurum
+
+**`fakulteler`** ve **`bolumler`**: kurum yapısı. Bölümleri Dekanlık yönetir.
+
+| Tablo | Sütunlar |
+|---|---|
+| fakulteler | Id (uuid), Ad (varchar) |
+| bolumler | Id (uuid), FakulteId (uuid → `fakulteler`, RESTRICT), Ad (varchar) |
 
 ### Dersler
 
-**`akademik_donemler`**: `(Yil, Donem)` ikilisi tekildir.
+**`akademik_donemler`**: `(Yil, Donem)` ikilisi tekildir. Dönemi Dekanlık açar, kapatır ve arşivler.
 
 | Sütun | Tür | Boş | Açıklama |
 |---|---|---|---|
 | Id | uuid | | |
 | Yil | varchar | | "2026-2027" biçiminde |
 | Donem | int | | 1 Güz, 2 Bahar |
+| Durum | int | | 0 Açık, 1 Kapalı (ders eklenmez), 2 Arşiv (salt okunur) |
 
 **`dersler`**: `(AkademikDonemId, Kod)` tekildir. Aynı ders kodu her dönem ayrı bir ders kaydıdır.
 
@@ -151,14 +179,73 @@ Sütun tablolarında "Boş" sütunu, alanın `NULL` olabileceğini gösterir.
 | Sinif | int | evet | Sınıf düzeyi (1–6) |
 | OlusturanId | uuid | | → `kullanicilar` |
 | OlusturmaTarihi | timestamptz | | |
+| BolumId | uuid | | → `bolumler` (RESTRICT). Dersi bölüm başkanı açar |
 
-**`ders_egitmenleri`**: ders ile öğretim üyesi arasındaki çoka-çok bağlantı tablosu. Birincil anahtar `(DersId, KullaniciId)`'dir.
-Ders erişim yetkisi (`DersErisimHandler`) bu tabloya bakar.
+**`ders_egitmenleri`**: ders ile öğretim elemanı arasındaki çoka-çok bağlantı tablosu. Birincil anahtar `(DersId, KullaniciId)`'dir.
+Ders erişim yetkisi (`DersErisimHandler`) bu tabloya ve `ders_yardimcilari`'na bakar.
 
 | Sütun | Tür | Açıklama |
 |---|---|---|
 | DersId | uuid | → `dersler` (CASCADE) |
 | KullaniciId | uuid | → `kullanicilar` (RESTRICT) |
+
+**`ders_yardimcilari`**: dersin eğitmeninin atadığı yardımcı öğretim elemanları. Birincil anahtar `(DersId, KullaniciId)`.
+
+| Sütun | Tür | Açıklama |
+|---|---|---|
+| DersId | uuid | → `dersler` (CASCADE) |
+| KullaniciId | uuid | → `kullanicilar` (RESTRICT) |
+| AtayanId | uuid | Atayan eğitmen |
+| Tarih | timestamptz | |
+
+### Rapor gönderme
+
+**`rapor_gonderimleri`**: sınav analizinin ve dönem değerlendirmesinin bölüm başkanlığına gönderim durumu.
+`(DersId, Tur, SinavTuru)` tekildir (`NULLS NOT DISTINCT`: dönem değerlendirmesinde sınav türü boştur). Rapor, dayandığı sınav değişince Taslak'a döner.
+
+| Sütun | Tür | Boş | Açıklama |
+|---|---|---|---|
+| Id | uuid | | |
+| DersId | uuid | | → `dersler` (CASCADE) |
+| BolumId | uuid | | → `bolumler` (RESTRICT). Raporu gören bölüm başkanlığı |
+| Tur | int | | 1 Sınav analizi, 2 Dönem değerlendirmesi |
+| SinavTuru | int | evet | Sınav analizinde 1 Vize, 2 Final, 3 Bütünleme |
+| Durum | int | | 0 Taslak, 1 Gönderildi, 2 Revizyon İstendi |
+| GonderimTarihi | timestamptz | evet | Son gönderim |
+| GonderenId | uuid | evet | Son gönderen eğitmen |
+| RevizyonAciklamasi | varchar(1000) | evet | Son revizyon isteğinin açıklaması (yeniden gönderilince silinir) |
+
+**`rapor_durum_gecmisi`**: her durum geçişi (gönderme, revizyon isteği, değişiklikle taslağa dönüş).
+
+| Sütun | Tür | Boş | Açıklama |
+|---|---|---|---|
+| Id | uuid | | |
+| RaporId | uuid | | → `rapor_gonderimleri` (CASCADE) |
+| Tarih | timestamptz | | |
+| KullaniciId | uuid | evet | Sistem taslağa döndürdüyse boş |
+| KullaniciAdi | varchar | | O anki ad ("Sistem" otomatik dönüşte) |
+| Durum | int | | Geçilen durum |
+| Aciklama | varchar(1000) | evet | Revizyon açıklaması ya da dönüş nedeni |
+
+### İşlem kayıtları
+
+**`islem_kayitlari`**: veri değiştiren her başarılı istek ile giriş ve çıkış (GEREKSINIMLER-v2 §3). Yabancı anahtar yoktur; kullanıcı adı,
+rol ve ders etiketi o anki haliyle kopyalanır. Kayıtlar değiştirilmez ve silinmez. `Tarih`, `(BolumId, Tarih)`, `(KullaniciId, Tarih)` ve `DersId` dizinlidir.
+
+| Sütun | Tür | Boş | Açıklama |
+|---|---|---|---|
+| Id | uuid | | |
+| Tarih | timestamptz | | |
+| KullaniciId | uuid | evet | Başarısız girişte ya da anonim istekte boş |
+| KullaniciAdi | varchar | | |
+| Rol | varchar | | İşlemi yaptığı rol (örn. "Yardımcı Öğretim Elemanı"; derste eğitmen mi yardımcı mı olduğuna göre) |
+| Tur | int | | İşlem türü (aşağıda) |
+| BolumId | uuid | evet | Bölüm başkanının görebilmesi için |
+| DersId | uuid | evet | |
+| DersEtiketi | varchar | evet | "BIL301 – Veri Yapıları ve Algoritmalar" |
+| Sinav | varchar | evet | "Vize", "Final", "Bütünleme" |
+| Aciklama | varchar(500) | | Kısa açıklama; yapay zeka çağrısında model adı da yazılır |
+| Ayrinti | varchar(8000) | evet | İsteğin içeriği (JSON). Şifre içeren isteklerde yazılmaz |
 
 ### Sınav
 
@@ -361,16 +448,6 @@ Böylece aynı kodlu dersin sonraki dönemleri de aynı çıktıları kullanabil
 | KuralTarihi | timestamptz | Kuralların kopyalandığı an |
 | KuralKopyalayanId | uuid | → `kullanicilar` |
 
-**`ogrenci_ganolari`**: Şartlı geçme kontrolü için yüklenen GANO değerleri. Birincil anahtar `(DegerlendirmeId, OgrenciNo)`'dur.
-
-| Sütun | Tür | Açıklama |
-|---|---|---|
-| DegerlendirmeId | uuid | → `donem_degerlendirmeleri` (CASCADE) |
-| OgrenciNo | varchar | |
-| Gano | numeric | |
-| KullaniciId | uuid | → `kullanicilar` |
-| Tarih | timestamptz | |
-
 ### Ayarlar
 
 **`sistem_ayarlari`**: yönetim panelinden değiştirilen ayarlar. Her satır bir anahtar ve bir JSON değerdir.
@@ -390,8 +467,12 @@ Sınav veya dönem tamamlanınca bunların o anki değerleri ilgili kayda kopyal
 
 | Alan | Değerler |
 |---|---|
-| `kullanicilar.Roller` | 1 Admin, 2 Öğretim Üyesi (bit bayrağı, 3 = ikisi) |
+| `kullanicilar.Roller` | 1 Dekanlık, 2 Öğretim Elemanı, 4 Bölüm Başkanı, 8 Yardımcı (bit bayrağı) |
 | `akademik_donemler.Donem` | 1 Güz, 2 Bahar |
+| `akademik_donemler.Durum` | 0 Açık, 1 Kapalı, 2 Arşiv |
+| `rapor_gonderimleri.Tur` | 1 Sınav analizi, 2 Dönem değerlendirmesi |
+| `rapor_gonderimleri.Durum`, `rapor_durum_gecmisi.Durum` | 0 Taslak, 1 Gönderildi, 2 Revizyon İstendi |
+| `islem_kayitlari.Tur` | 1 Giriş, 2 Çıkış, 3 Şifre değiştirme, 4 Şifre talebi, 5 Şifre sıfırlama, 6 Kullanıcı işlemi, 7 Rol atama, 8 Yardımcı atama, 9 Eğitmen atama, 10 Bölüm işlemi, 11 Dönem işlemi, 12 Ders işlemi, 13 Sınav oluşturma, 14 Sınav silme, 15 Sınav girişi, 16 Cevap anahtarı, 17 Eşleştirme, 18 Not değişikliği, 19 Ek not, 20 Öğrenme çıktısı, 21 Adım tamamlama, 22 Rapor gönderme, 23 Rapor revizyonu, 24 Ayar değişikliği, 25 Yapay zeka, 26 Ders aktarımı |
 | `dersler.OgretimTuru` | 1 Normal, 2 İkinci, 3 Normal ve İkinci Öğretim |
 | `sinavlar.Tur` | 1 Vize, 2 Final, 3 Bütünleme |
 | `sinavlar.Format` | 1 Çoktan seçmeli, 2 Açık uçlu |

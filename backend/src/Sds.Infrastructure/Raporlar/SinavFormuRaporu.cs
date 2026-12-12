@@ -406,7 +406,11 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
 
     // ---- İOK Kağıt ----
 
-    private static void Iok(IXLWorksheet s, SinavFormuVerisi v, string tur)
+    /// <summary>
+    /// İyi / Orta / Kötü kağıtlar (GEREKSINIMLER-v2 §6). Satırlar sorular; her kağıt bir sütun (açık uçlu: soru puanı) ya da dört sütun
+    /// (çoktan seçmeli: cevap, doğru cevap, durum D/Y/B, soru puanı). Ayrı İOK Excel'i de bu sayfayı kullanır.
+    /// </summary>
+    internal static void Iok(IXLWorksheet s, SinavFormuVerisi v, string tur)
     {
         var g = v.Genel;
         var h = v.Hesap;
@@ -414,47 +418,97 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
         s.Cell(1, 1).Value = $"{g.DersKodu} – {g.DersAdi} · {tur} Sınavı · İyi / Orta / Kötü Kağıt";
         s.Cell(1, 1).Style.Font.Bold = true;
         s.Cell(1, 1).Style.Font.FontSize = 12;
+        var kac = h.KagitSayisi == 1 ? string.Empty : $"{h.KagitSayisi} ";
         s.Cell(2, 1).Value =
-            $"İyi: en yüksek puan · Orta: sınıf ortalamasına ({(h.Ortalama is { } o ? o.ToString("0.00", Tr) : Yok)}) en yakın puan · Kötü: en düşük puan. " +
-            "Yalnız soru bazlı puanı olan öğrenciler arasından seçilir; eşitlikte küçük öğrenci numarası.";
+            $"İyi: en yüksek {kac}puan · Orta: sınıf ortalamasına ({(h.Ortalama is { } o ? o.ToString("0.00", Tr) : Yok)}) en yakın {kac}puan · " +
+            $"Kötü: en düşük {kac}puan. Yalnız soru bazlı puanı olan öğrenciler arasından seçilir; eşitlikte küçük öğrenci numarası.";
         s.Cell(2, 1).Style.Font.Italic = true;
 
-        if (h.Iyi is null || h.Orta is null || h.Kotu is null)
+        if (h.IyiKagitlar.Count == 0 || h.OrtaKagitlar.Count == 0 || h.KotuKagitlar.Count == 0)
         {
             s.Cell(4, 1).Value = "Soru bazlı puan olmadığı için İyi / Orta / Kötü kağıt seçilemedi.";
             s.Column(1).Width = 30;
             return;
         }
 
-        FormKagidi[] kagitlar = [h.Iyi, h.Orta, h.Kotu];
-        string[] adlar = ["İyi Kağıt", "Orta Kağıt", "Kötü Kağıt"];
-        string[] basliklar = ["Soru", "Soru Puanı", "Sınıf Ortalaması", .. adlar.Select((a, i) => $"{a} ({Puan(kagitlar[i].Puan)} puan)")];
-        var r = 4;
-        for (var i = 0; i < basliklar.Length; i++)
+        var kagitlar = new List<(string Baslik, FormKagidi Kagit)>();
+        foreach (var (ad, grup) in new[] { ("İyi", h.IyiKagitlar), ("Orta", h.OrtaKagitlar), ("Kötü", h.KotuKagitlar) })
         {
-            s.Cell(r, i + 1).Value = basliklar[i];
+            for (var i = 0; i < grup.Count; i++)
+            {
+                var sira = h.KagitSayisi == 1 ? string.Empty : $" {i + 1}";
+                kagitlar.Add(($"{ad} Kağıt{sira} ({Puan(grup[i].Puan)} puan)", grup[i]));
+            }
         }
 
-        RaporYardimcisi.BaslikSatiri(s.Row(r), basliklar.Length);
+        var cevapli = kagitlar.All(k => k.Kagit.Cevaplar is { } c && c.Count == h.Sorular.Count);
+        var genislik = cevapli ? 4 : 1;
+        var sonSutun = 3 + (kagitlar.Count * genislik);
+        var r = 4;
+        s.Cell(r, 1).Value = "Soru";
+        s.Cell(r, 2).Value = "Soru Puanı";
+        s.Cell(r, 3).Value = "Sınıf Ortalaması";
+        for (var k = 0; k < kagitlar.Count; k++)
+        {
+            var ilkSutun = 4 + (k * genislik);
+            s.Cell(r, ilkSutun).Value = kagitlar[k].Baslik;
+            if (genislik > 1)
+            {
+                s.Range(r, ilkSutun, r, ilkSutun + genislik - 1).Merge();
+            }
+        }
+
+        RaporYardimcisi.BaslikSatiri(s.Row(r), sonSutun);
         r++;
         Etiket(s.Cell(r, 1), "Öğrenci No");
         Etiket(s.Cell(r + 1, 1), "Ad Soyad");
-        for (var k = 0; k < kagitlar.Length; k++)
+        for (var k = 0; k < kagitlar.Count; k++)
         {
-            RaporYardimcisi.MetinYaz(s.Cell(r, 4 + k), kagitlar[k].OgrenciNo);
-            s.Cell(r + 1, 4 + k).Value = kagitlar[k].AdSoyad;
+            var ilkSutun = 4 + (k * genislik);
+            RaporYardimcisi.MetinYaz(s.Cell(r, ilkSutun), kagitlar[k].Kagit.OgrenciNo);
+            s.Cell(r + 1, ilkSutun).Value = kagitlar[k].Kagit.AdSoyad;
+            if (genislik > 1)
+            {
+                s.Range(r, ilkSutun, r, ilkSutun + genislik - 1).Merge();
+                s.Range(r + 1, ilkSutun, r + 1, ilkSutun + genislik - 1).Merge();
+            }
         }
 
         r += 2;
+        if (cevapli)
+        {
+            for (var k = 0; k < kagitlar.Count; k++)
+            {
+                string[] alt = ["Cevap", "Doğru", "Durum", "Puan"];
+                for (var a = 0; a < alt.Length; a++)
+                {
+                    Etiket(s.Cell(r, 4 + (k * genislik) + a), alt[a]);
+                }
+            }
+
+            r++;
+        }
+
         var ilk = r;
         foreach (var q in h.Sorular)
         {
             s.Cell(r, 1).Value = $"S{q.SoruNo}";
             s.Cell(r, 2).Value = Yuvarla(q.Puan);
             s.Cell(r, 3).Value = Deger(q.SinifOrtalamasi);
-            for (var k = 0; k < kagitlar.Length; k++)
+            for (var k = 0; k < kagitlar.Count; k++)
             {
-                s.Cell(r, 4 + k).Value = Yuvarla(kagitlar[k].SoruPuanlari[q.SoruNo - 1]);
+                var kagit = kagitlar[k].Kagit;
+                var sutun = 4 + (k * genislik);
+                if (cevapli)
+                {
+                    var c = kagit.Cevaplar![q.SoruNo - 1];
+                    s.Cell(r, sutun).Value = c.Durum == CevapDurumu.Bos ? Yok : c.Verilen;
+                    s.Cell(r, sutun + 1).Value = c.Dogru;
+                    s.Cell(r, sutun + 2).Value = CevapDurumuKisa(c.Durum);
+                    sutun += 3;
+                }
+
+                s.Cell(r, sutun).Value = Yuvarla(kagit.SoruPuanlari[q.SoruNo - 1]);
             }
 
             r++;
@@ -463,21 +517,35 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
         Etiket(s.Cell(r, 1), "Soru puanları toplamı");
         s.Cell(r, 2).Value = Yuvarla(h.Sorular.Sum(q => q.Puan));
         s.Cell(r, 3).Value = Deger(h.Sorular.All(q => q.SinifOrtalamasi is not null) ? h.Sorular.Sum(q => q.SinifOrtalamasi) : null);
-        for (var k = 0; k < kagitlar.Length; k++)
+        for (var k = 0; k < kagitlar.Count; k++)
         {
-            s.Cell(r, 4 + k).Value = Yuvarla(kagitlar[k].SoruPuanlari.Sum());
+            s.Cell(r, 4 + (k * genislik) + genislik - 1).Value = Yuvarla(kagitlar[k].Kagit.SoruPuanlari.Sum());
         }
 
         s.Row(r).Style.Font.Bold = true;
         s.Range(ilk, 3, r, 3).Style.NumberFormat.Format = "0.00";
-        s.Range(4, 2, r, basliklar.Length).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        Cerceve(s.Range(4, 1, r, basliklar.Length));
-        s.Columns(1, basliklar.Length).AdjustToContents();
+        s.Range(4, 2, r, sonSutun).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        Cerceve(s.Range(4, 1, r, sonSutun));
+        if (cevapli)
+        {
+            s.Cell(r + 2, 1).Value = "Durum: D = doğru, Y = yanlış, B = boş. Doğru: öğrencinin kendi kitapçığındaki doğru şık(lar).";
+            s.Cell(r + 2, 1).Style.Font.Italic = true;
+        }
+
+        s.Columns(1, sonSutun).AdjustToContents();
         s.Column(1).Width = Math.Max(s.Column(1).Width, 22);
         s.PageSetup.PaperSize = XLPaperSize.A4Paper;
+        s.PageSetup.PageOrientation = sonSutun > 8 ? XLPageOrientation.Landscape : XLPageOrientation.Portrait;
         s.PageSetup.FitToPages(1, 0);
         s.PageSetup.Footer.Center.AddText($"{DokumanNo} · İOK Kağıt · Sayfa &P / &N");
     }
+
+    public static string CevapDurumuKisa(CevapDurumu d) => d switch
+    {
+        CevapDurumu.Dogru => "D",
+        CevapDurumu.Yanlis => "Y",
+        _ => "B",
+    };
 
     // ---- Yardımcılar ----
 

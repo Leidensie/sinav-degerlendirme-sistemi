@@ -140,7 +140,6 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
             y.FinalAgirligi,
             y.GecmeEsigi,
             y.SartliHarfler,
-            y.GanoEsigi,
             ciktiEsigi,
         }, JsonAyarlari.Api);
         await OkuAsync<NotlandirmaAyarlariDto>(yanit);
@@ -203,25 +202,10 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
         r.Ciktilar.Should().HaveCount(3, "her sınavda yeni çıktı açıldı (farklı kimlik)");
         r.Ciktilar.Should().OnlyContain(c => c.Ortalama == null, "yalnız toplam puan var; soru bazlı puan yok");
 
-        // GANO: tablodan (kabul ölçütü 9) ve Excel'den.
-        r = await PutAsync<DonemDegerlendirmeDto>($"{Donem}/gano", new { degerler = new[] { new { ogrenciNo = "240000003", gano = 2.60m } } });
-        r.Ogrenciler.Single(x => x.OgrenciNo == "240000003").Should().Match<DonemOgrencisiDto>(x => x.Durum == DonemDurumu.Gecti && x.GanoIleKarar);
-        r.Ozet.Gecti.Should().Be(3);
-        r.Ozet.Sartli.Should().Be(0);
-
-        var yukleme = await OkuAsync<GanoYuklemeSonucuDto>(await YukleAsync($"{Donem}/gano/excel-yukle", Excel("GANO", ("240000003", 2.40m), ("249999999", 3), ("240000001", null))));
-        yukleme.Yazilan.Should().Be(1);
-        yukleme.ListedeOlmayanlar.Should().ContainSingle(x => x.OgrenciNo == "249999999");
-        yukleme.BosDeger.Should().Be(1);
-        yukleme.Rapor!.Ogrenciler.Single(x => x.OgrenciNo == "240000003").Durum.Should().Be(DonemDurumu.Kaldi);
-
-        r = await PutAsync<DonemDegerlendirmeDto>($"{Donem}/gano", new { degerler = new[] { new { ogrenciNo = "240000003", gano = (decimal?)null } } });
-        r.Ogrenciler.Single(x => x.OgrenciNo == "240000003").Durum.Should().Be(DonemDurumu.Sartli);
-
-        var yok = await Istemci(_token).PutAsJsonAsync($"{Donem}/gano", new { degerler = new[] { new { ogrenciNo = "249999999", gano = 3m } } });
-        yok.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var aralik = await Istemci(_token).PutAsJsonAsync($"{Donem}/gano", new { degerler = new[] { new { ogrenciNo = "240000001", gano = 4.5m } } });
-        aralik.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        // GEREKSINIMLER-v2 §5: GANO yok; DC alan öğrenci Şartlı kalır, GANO uçları kaldırıldı.
+        o["240000003"].Durum.Should().Be(DonemDurumu.Sartli);
+        var gano = await Istemci(_token).PutAsJsonAsync($"{Donem}/gano", new { degerler = new[] { new { ogrenciNo = "240000003", gano = 2.60m } } });
+        gano.IsSuccessStatusCode.Should().BeFalse();
     }
 
     [Fact]
@@ -255,9 +239,9 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
         new[] { 4, 6, 8, 11, 12 }.Select(c => iki.Cell(c).GetString()).Should().Equal("FF", "FF", "CB", "CC", "Geçti");
         iki.Cell(9).GetString().Should().Be("75 (Büt)");
         satirlar["240000003"].Cell(12).GetString().Should().Be("Şartlı");
-        satirlar["240000005"].Cell(14).GetString().Should().Be("Sınavlara girmedi");
+        satirlar["240000005"].Cell(13).GetString().Should().Be("Sınavlara girmedi");
         satirlar["240000006"].Cell(3).GetString().Should().Be("-");
-        satirlar["240000006"].Cell(14).GetString().Should().Be("Vize listesinde yok");
+        satirlar["240000006"].Cell(13).GetString().Should().Be("Vize listesinde yok");
 
         var ist = kitap.Worksheet("Sınav İstatistikleri");
         ist.Cell(5, 1).GetString().Should().Be("Dönem (ağırlıklı ortalama)");

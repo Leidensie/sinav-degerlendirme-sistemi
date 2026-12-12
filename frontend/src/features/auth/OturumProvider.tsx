@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { apiPost } from '@/lib/api'
 import { OTURUM_SONA_ERDI_OLAYI, tokenOku, tokenSil, tokenYaz } from '@/lib/oturumDeposu'
 import { benAnahtari, useBen } from './api'
 import { OturumContext, type Oturum } from './OturumContext'
@@ -28,6 +29,8 @@ export function OturumProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   const cikisYap = useCallback(() => {
+    // Çıkış işlem kaydına yazılsın diye sunucuya bildirilir; yanıt beklenmez, hata çıkışı engellemez.
+    void apiPost('/auth/cikis').catch(() => undefined)
     oturumuKapat()
     setElleCikildi(true)
   }, [oturumuKapat])

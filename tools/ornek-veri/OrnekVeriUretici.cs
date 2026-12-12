@@ -5,7 +5,7 @@ namespace Sds.OrnekVeri;
 /// <summary>
 /// GEREKSINIMLER §15'teki sahte veri setini üretir: 110 öğrenci (2 şube), A/B kitapçıklı 25 soruluk optik
 /// (en üstte A ve B cevap anahtarı satırları, 2 numarası boş, 1 hatalı numara, 1 okunamayan haneli numara, 2 girmeyen),
-/// proje notu, soru bazlı açık uçlu puanlar ve GANO. Dosya biçimleri hocanın verdiği gerçek dosyalarınkiyle aynıdır.
+/// proje notu ve soru bazlı açık uçlu puanlar. Dosya biçimleri hocanın verdiği gerçek dosyalarınkiyle aynıdır.
 /// Aynı tohum her zaman aynı veriyi üretir.
 /// </summary>
 public static class OrnekVeriUretici
@@ -99,8 +99,6 @@ public static class OrnekVeriUretici
                 .ToArray());
         var toplamiHatali = katilanlar[rastgele.Next(katilanlar.Count)];
 
-        var ganolar = ogrenciler.ToDictionary(o => o.No, _ => Math.Round((decimal)(1.6 + rastgele.NextDouble() * 2.3), 2));
-
         return new OrnekVeriSeti
         {
             Tohum = tohum,
@@ -122,7 +120,6 @@ public static class OrnekVeriUretici
             AcikUcluSoruPuani = soruPuani,
             AcikUcluPuanlar = acikUclu,
             ToplamiHataliOgrenci = toplamiHatali,
-            Ganolar = ganolar,
         };
     }
 

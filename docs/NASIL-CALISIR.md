@@ -197,7 +197,7 @@ Bu durumda değer boş kalır, %0 gösterilmez. Çoktan seçmeli ve açık uçlu
 **Dosyalar:** `Sds.Domain/Notlandirma/DonemNotuKurali.cs` (`HarfNotuKurali.Harf`, `DonemNotuKurali.Etkin`, `AgirlikliOrtalama`, `Durum`, `Hesapla`, `Ozet`),
 `Sds.Domain/Notlandirma/DonemHesabi.cs` (`Hesapla`), `Sds.Domain/Notlandirma/NotlandirmaYonetmeligi.cs`, `Sds.Application/DonemDegerlendirme/DonemDegerlendirmeServisi.cs`.
 
-`DonemHesabi.Hesapla`; tamamlanmış sınavları, kural snapshot'ını ve GANO'ları alır ve raporu üretir.
+`DonemHesabi.Hesapla`; tamamlanmış sınavları ve kural snapshot'ını alır ve raporu üretir.
 
 1. **Öğrenciler:** sınavların not tablolarındaki öğrenciler (göz ardı edilenler hariç) numaraya göre birleştirilir.
    Öğrenci ana listelerden birinde yoksa "eksik" diye işaretlenir. Ana listeler vize ve finaldir, final yoksa bütünlemedir.
@@ -209,12 +209,12 @@ Bu durumda değer boş kalır, %0 gösterilmez. Çoktan seçmeli ve açık uçlu
 5. **Harf** (`HarfNotuKurali.Harf`): yuvarlanmış ortalamadan büyük olmayan en yüksek alt sınırın harfi verilir.
    Varsayılan şema: AA 90, BA 85, BB 80, CB 70, CC 60, DC 50, FF 0.
 6. **Durum** (`Durum`):
-   - Harf şartlı harflerdense (varsayılan DC) GANO'ya bakılır. GANO yoksa "Şartlı", GANO ≥ eşik (varsayılan 2,50) ise Geçti, değilse Kaldı.
+   - Harf şartlı harflerdense (varsayılan DC) durum "Şartlı" olur. GANO sistemden kaldırıldı (GEREKSINIMLER-v2 §5).
    - Diğer harflerde ortalama ≥ geçme eşiği (varsayılan 60) ise Geçti, değilse Kaldı.
 7. **Hiçbir sınava girmeyen** öğrenci FF ve Kaldı olur. Ancak "Sınavlara girmedi" diye ayrı sayılır ve "Giren" sayısına katılmaz.
 8. **Özet** (`Ozet`): başarı oranı Geçti / Giren × 100'dür ve şartlılar başarılı sayılmaz. Harf dağılımı ve ağırlıklı puan istatistiği yalnızca girenlerden hesaplanır.
 
-GANO'lar Excel'den yüklenir ve `ogrenci_ganolari` tablosunda tutulur. Notlar her açılışta tamamlanmış sınavlardan yeniden okunur, saklanmaz.
+Notlar her açılışta tamamlanmış sınavlardan yeniden okunur, saklanmaz.
 
 ## 8. Kural snapshot'ı
 
@@ -253,6 +253,8 @@ Yönetici ayarları değiştirebilir, ama tamamlanmış işlerin raporları değ
   `Dekanlik` fakülte uçları, `DersPanosu` öğretim elemanı ya da yardımcı rolü ister. `BolumBaskani`, `BolumErisimHandler` ile rotadaki `{bolumId}` bölümünün başkanı olmayı ister.
   `DersErisimi`, `DersErisimHandler` ile rotadaki `{dersId}` dersinin eğitmeni ya da yardımcısı olmayı, `DersSorumlusu` yalnız eğitmeni olmayı ister.
   Ders yoksa da 403 döner, böylece başkasının dersinin var olup olmadığı belli olmaz. Varsayılan politika her uç için geçerlidir (fallback). Anonim uçlar açıkça işaretlenir.
+  Tek istisna gönderilmiş rapordur (bölüm 13): `DersErisimHandler`, dersle bağı olmayan bölüm başkanına (kendi bölümü) ve Dekanlığa yalnız GET
+  isteğinde ve yalnız raporun ekranlarında (ders başlığı, o sınavın analizi, dönem değerlendirmesi) izin verir; ders detayında `Rolum` "Okuyucu" olur.
 - **Frontend:** token tarayıcının `localStorage` alanında saklanır (`frontend/src/lib/oturumDeposu.ts`).
   Her isteğe `Authorization: Bearer ...` başlığıyla eklenir (`frontend/src/lib/api.ts`, `apiIstegi`).
   401 gelirse `sds:oturum-sona-erdi` olayı yayınlanır, `OturumProvider` oturumu kapatır ve kullanıcı giriş sayfasına döner.
@@ -281,7 +283,9 @@ Yönetici ayarları değiştirebilir, ama tamamlanmış işlerin raporları değ
      `IsKuraliHatasi` 400, `BulunamadiHatasi` 404, `KimlikDogrulamaHatasi` 401, `GirisKilitliHatasi` 429, diğer hatalar 500 olur. Yalnızca 500 hataları günlüğe yazılır.
    - `UseAuthentication` JWT'yi doğrular, ardından güvenlik damgası kontrolü için veritabanına bakar (bölüm 9).
    - `UseAuthorization` uç noktanın politikasını uygular. `SinavlarController` `DersErisimi` politikasını taşıdığı için `DersErisimHandler`
-     `DersServisi.ErisebilirMiAsync` ile `ders_egitmenleri` tablosuna bakar.
+     `DersServisi.ErisimAsync` ile `ders_egitmenleri` ve `ders_yardimcilari` tablolarına bakar.
+   - Controller'dan önce ve sonra global MVC filtreleri çalışır (`Program.cs`, `AddControllers`): `ArsivFiltresi` arşiv dönemindeki derse yazmayı 409 ile durdurur,
+     `IslemKaydiFiltresi` başarılı isteği işlem kaydına yazar, `RaporTaslakFiltresi` gönderilmiş raporu taslağa döndürür (bölüm 12 ve 13).
    - `MapControllers` isteği eşleşen controller metoduna yönlendirir. `{tur}` değeri `SinavTuru` enum'una çevrilir, gövde JSON'dan `SinavTarihiIstegi`'ne okunur.
 3. **Controller** (`Sds.Api/Controllers/SinavlarController.cs`, `TarihBelirle`): yalnızca servisi çağırır, iş mantığı içermez.
 4. **Servis** (`Sds.Application/Sinavlar/SinavServisi.cs`, `TarihBelirleAsync`): `ISinavDeposu.GetirVeyaHataAsync` ile sınavı yükler.
@@ -295,3 +299,36 @@ Yönetici ayarları değiştirebilir, ama tamamlanmış işlerin raporları değ
 
 Servisler, depolar ve okuyucular `Sds.Application/DependencyInjection.cs` ile `Sds.Infrastructure/DependencyInjection.cs` içinde kaydedilir.
 Saat `TimeProvider` üzerinden alınır, bu sayede testler zamanı sabitleyebilir.
+
+## 12. İşlem kayıtları
+
+**Dosyalar:** `Sds.Api/Altyapi/IslemKaydiFiltresi.cs` (`IslemAttribute`, `IslemKaydiYokAttribute`, `IslemKaydiFiltresi`), `Sds.Domain/IslemKayitlari/IslemKaydi.cs`,
+`Sds.Application/IslemKayitlari/IslemKayitlari.cs` (`IslemKaydiServisi.Sorgu`, `IslemBaglami`), `Sds.Infrastructure/Depolar/IslemKaydiDeposu.cs`.
+
+- Veri değiştiren her uç (POST/PUT/DELETE) `[Islem(tür, açıklama)]` ile işaretlidir; bilerek kaydedilmeyen uç `[IslemKaydiYok(gerekçe)]` taşır.
+  `IslemKayitlariTestleri.Her_degistirme_ucu_islem_kaydi_icin_isaretlidir` işaretsiz uç bırakmaz.
+- Filtre işlem **başarılı olduktan sonra** yazar; hata veren istek kaydedilmez. Kayıt yazılamazsa istek bozulmaz, hata günlüğe düşer.
+- Kim: token'daki kullanıcı (girişte yanıttaki kullanıcı). Rol isteğin bağlamından çıkar: `{bolumId}` rotası Bölüm Başkanı, `/api/yonetim` Dekanlık,
+  `{dersId}` rotası o dersteki rol (eğitmen ise Öğretim Elemanı, yardımcı ise Yardımcı Öğretim Elemanı). Yardımcının işlemi kendi kimliğiyle yazılır.
+- Ayrıntı, eylemin argümanlarının JSON'udur (dosyada ad ve boyut). Giriş ve şifre değiştirmede ayrıntı yazılmaz. Servis ek bilgiyi
+  `IslemBaglami.Ekle` ile ekleyebilir (örn. yapay zeka çağrısında model adı).
+- Görünürlük (`IslemKaydiServisi.Sorgu`): Dekanlık tümü (`Fakulte`), bölüm başkanı kendi bölümü (`Bolum`), öğretim elemanı kendisi ve kendi derslerindeki
+  yardımcıları, yardımcı yalnız kendisi (`Kendi`). İstenen kapsam rolle uyuşmazsa 403. Tarih aralığı Türkiye saatine (+03:00) göre, bitiş günü dahil.
+  Ekranda en yeni 1000, Excel'de en yeni 20000 kayıt.
+
+## 13. Rapor gönderme
+
+**Dosyalar:** `Sds.Domain/Raporlar/RaporGonderimi.cs`, `Sds.Application/Raporlar/RaporGonderimServisi.cs`, `Sds.Api/Controllers/RaporlarController.cs`,
+`Sds.Api/Altyapi/RaporTaslakFiltresi.cs`, `Sds.Api/Kimlik/DersErisimHandler.cs`.
+
+- Ders başına her sınav analizi ve dönem değerlendirmesi için bir kayıt; durum **Taslak → Gönderildi → (Revizyon İstendi → Taslak) …**, her geçiş `rapor_durum_gecmisi`'ne yazılır.
+- Yalnız dersin eğitmeni gönderir (`DersSorumlusu`). Sınav analizi için sınav tamamlanmış, dönem değerlendirmesi için Vize + Final/Bütünleme tamamlanmış olmalıdır.
+  Revizyon istenmiş rapor doğrudan yeniden gönderilebilir.
+- Bölüm başkanı yalnız kendi bölümünün **Gönderildi** durumundaki raporlarını görür ve açıklamalı revizyon ister; Dekanlık tümünü görür, revizyon istemez.
+- **Taslağa dönüş:** `RaporTaslakFiltresi`, ders rotasında içerik değiştiren bir işlem (sınav oluşturma/silme, sınav girişi, cevap anahtarı, eşleştirme,
+  not değişikliği, ek not, öğrenme çıktısı, adım tamamlama) başarılı olunca `TaslagaDondurAsync`'i çağırır. O sınavın analizi ve, her sınav dönem notunu
+  etkilediği için, dönem değerlendirmesi Taslak'a döner. Geçmişe "Sistem" adıyla nedeniyle yazılır.
+- **İyi / orta / kötü kağıtlar** (`Sds.Domain/Raporlama/SinavFormuKurali.cs`): her gruptan n kağıt (1–10, varsayılan 1). İyi en yüksek n, Kötü en düşük n,
+  Orta sınıf ortalamasına en yakın n puan; eşitlikte küçük öğrenci numarası önce. Yalnız soru bazlı puanı olan öğrenciler aday olur; gruplar örtüşebilir.
+  Çoktan seçmelide kağıtta soru soru verilen cevap, öğrencinin kendi kitapçığındaki doğru şık, D/Y/B ve puan yer alır. n, `?kagit=` ile analiz ekranına,
+  TF-BM-SBA-01'in İOK Kağıt sayfasına ve ayrı İOK Excel'ine aynı şekilde geçer.
