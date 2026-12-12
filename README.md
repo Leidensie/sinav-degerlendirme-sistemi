@@ -67,7 +67,7 @@ Yeni hesapları bölüm başkanı (Bölüm Yönetimi › Bölüm Kullanıcılar�
 Betik API üzerinden gerçek akışı izler: Dekanlık 2026-2027 Güz dönemini açar, bölüm başkanı dersleri ekleyip `hoca@selcuk.edu.tr`'yi eğitmen atar,
 hoca BIL301'e `yardimci@selcuk.edu.tr`'yi yardımcı atar ve sınavları girer:
 - **BIL301 Veri Yapıları ve Algoritmalar**: çoktan seçmeli Vize (A/B kitapçık, Proje %30, 2 öğrenme çıktısı) ve açık uçlu Final tamamlanmış; analizler hazır.
-- **MAT102 Ayrık Matematik**: boş, canlı sınav girişi için. Örnek dosyalar: `tools/ornek-veri/cikti/` (`optik.txt`, `sinif-listesi.xlsx`, `cevap-anahtari.txt`, `proje-notlari.xlsx`, `gano.xlsx` …).
+- **MAT102 Ayrık Matematik**: boş, canlı sınav girişi için. Örnek dosyalar: `tools/ornek-veri/cikti/` (`optik.txt`, `sinif-listesi.xlsx`, `cevap-anahtari.txt`, `proje-notlari.xlsx` …).
 
 ## Demo senaryosu (yaklaşık 10 dakika)
 
@@ -80,7 +80,7 @@ hoca BIL301'e `yardimci@selcuk.edu.tr`'yi yardımcı atar ve sınavları girer:
    3. Eşleştirme: önerileri onayla
    4. Not düzenleme: istenirse `proje-notlari.xlsx` ile Proje %30
    5. Öğrenme çıktıları: B kitapçığını `cevap-anahtari.txt`'teki eşlemeyle eşleştir, çıktıları yaz → Tamamla → Analiz.
-4. **Dönem değerlendirme**: BIL301 › Dönem Değerlendirme: ağırlıklı ortalama, harf notu, Geçti/Şartlı/Kaldı; `gano.xlsx` yükle; **Excel İndir** (4 sayfa).
+4. **Dönem değerlendirme**: BIL301 › Dönem Değerlendirme: ağırlıklı ortalama, harf notu, Geçti/Şartlı/Kaldı (DC alan öğrenci Şartlı); **Excel İndir** (4 sayfa).
 5. **Bölüm başkanı**: çıkış yapıp `bolum.baskani@selcuk.edu.tr` / `Baskan.2026!` → üst çubukta Derslerim ve Bölüm Yönetimi:
    - Bölüm Dersleri: açık döneme ders ekle, düzenle, sil, eğitmen ata.
    - Bölüm Kullanıcıları: öğretim elemanı/yardımcı ekle (geçici şifre bir kez gösterilir), rol ver, pasifleştir, şifre sıfırla.

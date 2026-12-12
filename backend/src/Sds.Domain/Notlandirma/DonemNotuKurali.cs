@@ -49,9 +49,8 @@ public record DonemPuanlari(decimal? Vize, decimal? Final, decimal? Butunleme);
 /// <param name="Etkin">Etkin sınav puanı; ikisine de girmediyse boş (ağırlıklıda 0).</param>
 /// <param name="Agirlikli">Tam sayıya yuvarlanmış ağırlıklı ortalama; harf buna göre verilir.</param>
 /// <param name="SinavlaraGirmedi">Hiçbir sınava girmedi (düşük notla kalandan ayrı gösterilir, "Giren" sayılmaz).</param>
-/// <param name="GanoIleKarar">Şartlı harf aldı ve durumu girilen GANO'ya göre belirlendi.</param>
 public record DonemNotu(
-    decimal? Etkin, EtkinSinav EtkinSinav, decimal Agirlikli, string Harf, DonemDurumu Durum, bool SinavlaraGirmedi, bool GanoIleKarar);
+    decimal? Etkin, EtkinSinav EtkinSinav, decimal Agirlikli, string Harf, DonemDurumu Durum, bool SinavlaraGirmedi);
 
 /// <param name="Giren">En az bir sınava giren öğrenci sayısı.</param>
 /// <param name="Kaldi">Sınavlara girip kalanlar (hiçbir sınava girmeyenler <see cref="SinavlaraGirmedi"/>'de).</param>
@@ -64,7 +63,7 @@ public record DonemOzeti(int Toplam, int Giren, int Gecti, int Sartli, int Kaldi
 /// <list type="bullet">
 /// <item>Etkin sınav = final ile bütünlemeden yüksek olanı (bütünlemeye girdiyse); eşitse final.</item>
 /// <item>Ağırlıklı ortalama = vize × Vize% + etkin × Final%; girilmeyen sınav 0 sayılır; sonuç tam sayıya yuvarlanır.</item>
-/// <item>Harf yuvarlanmış ortalamaya göre. Şartlı harfte (DC) GANO yoksa "Şartlı", GANO ≥ eşik ise Geçti, değilse Kaldı;
+/// <item>Harf yuvarlanmış ortalamaya göre. Şartlı harf (DC) alan öğrenci "Şartlı" (GANO yok, GEREKSINIMLER-v2 §5);
 /// diğer harflerde ortalama ≥ geçme eşiği ise Geçti, değilse Kaldı.</item>
 /// </list>
 /// </summary>
@@ -78,30 +77,23 @@ public static class DonemNotuKurali
     public static decimal AgirlikliOrtalama(NotlandirmaYonetmeligi y, decimal? vize, decimal? etkin) =>
         PuanYuvarlama.TamSayiya(((vize ?? 0) * y.VizeAgirligi + (etkin ?? 0) * y.FinalAgirligi) / 100);
 
-    public static DonemDurumu Durum(NotlandirmaYonetmeligi y, decimal agirlikli, string harf, decimal? gano)
-    {
-        if (y.SartliHarfler.Contains(harf))
-        {
-            return gano is null ? DonemDurumu.Sartli : gano >= y.GanoEsigi ? DonemDurumu.Gecti : DonemDurumu.Kaldi;
-        }
+    public static DonemDurumu Durum(NotlandirmaYonetmeligi y, decimal agirlikli, string harf) =>
+        y.SartliHarfler.Contains(harf) ? DonemDurumu.Sartli
+        : agirlikli >= y.GecmeEsigi ? DonemDurumu.Gecti
+        : DonemDurumu.Kaldi;
 
-        return agirlikli >= y.GecmeEsigi ? DonemDurumu.Gecti : DonemDurumu.Kaldi;
-    }
-
-    public static DonemNotu Hesapla(NotlandirmaYonetmeligi y, DonemPuanlari p, decimal? gano)
+    public static DonemNotu Hesapla(NotlandirmaYonetmeligi y, DonemPuanlari p)
     {
         var (etkin, kaynak) = Etkin(p.Final, p.Butunleme);
         var agirlikli = AgirlikliOrtalama(y, p.Vize, etkin);
         var harf = HarfNotuKurali.Harf(y.HarfSemasi, agirlikli);
-        var sartli = y.SartliHarfler.Contains(harf);
         return new DonemNotu(
             etkin,
             kaynak,
             agirlikli,
             harf,
-            Durum(y, agirlikli, harf, gano),
-            p.Vize is null && p.Final is null && p.Butunleme is null,
-            sartli && gano is not null);
+            Durum(y, agirlikli, harf),
+            p.Vize is null && p.Final is null && p.Butunleme is null);
     }
 
     public static DonemOzeti Ozet(IReadOnlyCollection<DonemNotu> notlar)

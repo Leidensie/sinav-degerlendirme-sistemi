@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { donemListesi, ganoAyristir, ortalamaAraligi, suzgeceUyar, type DonemSuzgeci } from './donemYardimcilari'
+import { donemListesi, ortalamaAraligi, suzgeceUyar, type DonemSuzgeci } from './donemYardimcilari'
 import type { DonemOgrencisi } from './types'
 
 const HARFLER = ['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'FF']
@@ -16,15 +16,13 @@ const ogrenci = (no: string, ad: string, agirlikli: number, harf: string, durum:
   harf,
   durum,
   sinavlaraGirmedi: false,
-  ganoIleKarar: false,
-  gano: null,
   eksikListeler: [],
   ...ek,
 })
 
 const liste = [
   ogrenci('240000001', 'Ali Şen', 62, 'CC', 'Gecti'),
-  ogrenci('240000002', 'Çağrı Öz', 56, 'DC', 'Sartli', { gano: 2.4 }),
+  ogrenci('240000002', 'Çağrı Öz', 56, 'DC', 'Sartli'),
   ogrenci('240000003', 'İpek Ay', 36, 'FF', 'Kaldi', { final: null }),
   ogrenci('240000004', 'Oya Su', 0, 'FF', 'Kaldi', { vize: null, final: null, etkin: null, sinavlaraGirmedi: true }),
   ogrenci('240000005', 'Ece Al', 48, 'FF', 'Kaldi', { vize: null, eksikListeler: ['Vize'] }),
@@ -65,18 +63,6 @@ describe('dönem listesi sıralama', () => {
       '240000004',
     ])
     expect(donemListesi(liste, tum, { anahtar: 'agirlikli', artan: false }, HARFLER)[0].ogrenciNo).toBe('240000001')
-    expect(donemListesi(liste, tum, { anahtar: 'gano', artan: true }, HARFLER)[0].ogrenciNo).toBe('240000002')
-  })
-})
-
-describe('GANO girişi', () => {
-  it('virgül ve nokta kabul eder, boş siler, aralık dışını reddeder', () => {
-    expect(ganoAyristir('2,60')).toEqual({ gano: 2.6 })
-    expect(ganoAyristir(' 3.456 ')).toEqual({ gano: 3.46 })
-    expect(ganoAyristir('')).toEqual({ gano: null })
-    expect(ganoAyristir('4,5')).toHaveProperty('hata')
-    expect(ganoAyristir('abc')).toHaveProperty('hata')
-    expect(ganoAyristir('-1')).toHaveProperty('hata')
   })
 })
 

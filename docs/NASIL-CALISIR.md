@@ -197,7 +197,7 @@ Bu durumda değer boş kalır, %0 gösterilmez. Çoktan seçmeli ve açık uçlu
 **Dosyalar:** `Sds.Domain/Notlandirma/DonemNotuKurali.cs` (`HarfNotuKurali.Harf`, `DonemNotuKurali.Etkin`, `AgirlikliOrtalama`, `Durum`, `Hesapla`, `Ozet`),
 `Sds.Domain/Notlandirma/DonemHesabi.cs` (`Hesapla`), `Sds.Domain/Notlandirma/NotlandirmaYonetmeligi.cs`, `Sds.Application/DonemDegerlendirme/DonemDegerlendirmeServisi.cs`.
 
-`DonemHesabi.Hesapla`; tamamlanmış sınavları, kural snapshot'ını ve GANO'ları alır ve raporu üretir.
+`DonemHesabi.Hesapla`; tamamlanmış sınavları ve kural snapshot'ını alır ve raporu üretir.
 
 1. **Öğrenciler:** sınavların not tablolarındaki öğrenciler (göz ardı edilenler hariç) numaraya göre birleştirilir.
    Öğrenci ana listelerden birinde yoksa "eksik" diye işaretlenir. Ana listeler vize ve finaldir, final yoksa bütünlemedir.
@@ -209,12 +209,12 @@ Bu durumda değer boş kalır, %0 gösterilmez. Çoktan seçmeli ve açık uçlu
 5. **Harf** (`HarfNotuKurali.Harf`): yuvarlanmış ortalamadan büyük olmayan en yüksek alt sınırın harfi verilir.
    Varsayılan şema: AA 90, BA 85, BB 80, CB 70, CC 60, DC 50, FF 0.
 6. **Durum** (`Durum`):
-   - Harf şartlı harflerdense (varsayılan DC) GANO'ya bakılır. GANO yoksa "Şartlı", GANO ≥ eşik (varsayılan 2,50) ise Geçti, değilse Kaldı.
+   - Harf şartlı harflerdense (varsayılan DC) durum "Şartlı" olur. GANO sistemden kaldırıldı (GEREKSINIMLER-v2 §5).
    - Diğer harflerde ortalama ≥ geçme eşiği (varsayılan 60) ise Geçti, değilse Kaldı.
 7. **Hiçbir sınava girmeyen** öğrenci FF ve Kaldı olur. Ancak "Sınavlara girmedi" diye ayrı sayılır ve "Giren" sayısına katılmaz.
 8. **Özet** (`Ozet`): başarı oranı Geçti / Giren × 100'dür ve şartlılar başarılı sayılmaz. Harf dağılımı ve ağırlıklı puan istatistiği yalnızca girenlerden hesaplanır.
 
-GANO'lar Excel'den yüklenir ve `ogrenci_ganolari` tablosunda tutulur. Notlar her açılışta tamamlanmış sınavlardan yeniden okunur, saklanmaz.
+Notlar her açılışta tamamlanmış sınavlardan yeniden okunur, saklanmaz.
 
 ## 8. Kural snapshot'ı
 

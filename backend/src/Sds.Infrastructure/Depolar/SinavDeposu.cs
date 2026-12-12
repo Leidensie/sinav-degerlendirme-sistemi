@@ -60,7 +60,7 @@ public class SistemAyariDeposu(SdsDbContext db) : ISistemAyariDeposu
 public class DonemDegerlendirmesiDeposu(SdsDbContext db) : IDonemDegerlendirmesiDeposu
 {
     public Task<DonemDegerlendirmesi?> GetirAsync(Guid dersId, CancellationToken ct = default) =>
-        db.DonemDegerlendirmeleri.Include(d => d.Ganolar).FirstOrDefaultAsync(d => d.DersId == dersId, ct);
+        db.DonemDegerlendirmeleri.FirstOrDefaultAsync(d => d.DersId == dersId, ct);
 
     public void Ekle(DonemDegerlendirmesi kayit) => db.DonemDegerlendirmeleri.Add(kayit);
 }

@@ -25,12 +25,11 @@ export function semaHatalari(ad: string, araliklar: HarfAraligi[]): string[] {
 }
 
 /** Ağırlıklar ve eşikler (sunucudaki NotlandirmaYonetmeligi.Dogrula ve AnalizKurallari.Dogrula ile aynı). */
-export function kuralHatalari(k: { vize: number; final: number; gecme: number; gano: number; cikti: number; sartli: string[]; harfler: string[] }): string[] {
+export function kuralHatalari(k: { vize: number; final: number; gecme: number; cikti: number; sartli: string[]; harfler: string[] }): string[] {
   const hatalar: string[] = []
   const gecersiz = (x: number, en: number, ust: number) => !Number.isFinite(x) || x < en || x > ust
   if (gecersiz(k.vize, 0, 100) || gecersiz(k.final, 0, 100) || k.vize + k.final !== 100) hatalar.push('Vize ve final ağırlıklarının toplamı %100 olmalıdır.')
   if (gecersiz(k.gecme, 0, 100)) hatalar.push('Geçme eşiği 0 ile 100 arasında olmalıdır.')
-  if (gecersiz(k.gano, 0, 4)) hatalar.push('GANO eşiği 0 ile 4 arasında olmalıdır.')
   if (gecersiz(k.cikti, 0, 100)) hatalar.push('Çıktı eşiği 0 ile 100 arasında olmalıdır.')
   for (const h of k.sartli.filter((h) => !k.harfler.includes(h))) hatalar.push(`Şartlı harf ${h} harf şemasında yok.`)
   return hatalar

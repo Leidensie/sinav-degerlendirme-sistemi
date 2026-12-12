@@ -1,15 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/Button'
+import { useState } from 'react'
 import { Card } from '@/components/ui/Card'
-import { useToast } from '@/components/ui/toast/useToast'
 import { sayiYaz } from '@/features/analiz/analizYardimcilari'
 import { sinavTuruAdi } from '@/features/dersler/etiketler'
-import { useDonemIslemi } from './api'
 import {
   donemListesi,
   durumAdi,
-  ganoAyristir,
-  ganoYaz,
   suzgeceUyar,
   type DonemSiralama,
   type DonemSiralamaAnahtari,
@@ -33,18 +28,16 @@ const DURUM_ROZETI = {
 } as const
 
 type Props = {
-  dersId: string
   r: DonemDegerlendirmesi
   seciliHarf: string | null
   setSeciliHarf: (h: string | null) => void
-  ganoYukle: () => void
 }
 
 /**
- * Tüm Öğrenci Listesi (GEREKSINIMLER §9.4): Öğrenci No, Ad Soyad, Vize, Final, Büt, Etkin Sınav, Ağırlıklı Ort., Harf, Durum, GANO.
- * Harf ve durum süzgeçleri, arama, sıralama; GANO hücrede düzenlenir (boş = sil).
+ * Tüm Öğrenci Listesi (GEREKSINIMLER §9.4): Öğrenci No, Ad Soyad, Vize, Final, Büt, Etkin Sınav, Ağırlıklı Ort., Harf, Durum.
+ * Harf ve durum süzgeçleri, arama, sıralama.
  */
-export function OgrenciListesi({ dersId, r, seciliHarf, setSeciliHarf, ganoYukle }: Props) {
+export function OgrenciListesi({ r, seciliHarf, setSeciliHarf }: Props) {
   const [arama, setArama] = useState('')
   const [durum, setDurum] = useState<DurumSuzgeci>('tumu')
   const [siralama, setSiralama] = useState<DonemSiralama>({ anahtar: 'no', artan: true })
@@ -93,9 +86,6 @@ export function OgrenciListesi({ dersId, r, seciliHarf, setSeciliHarf, ganoYukle
           aria-label="Öğrenci ara"
           className="w-56 rounded-md border border-gray-300 px-3 py-1.5 text-sm print:hidden"
         />
-        <Button varyant="ikincil" onClick={ganoYukle} className="print:hidden">
-          GANO Yükle
-        </Button>
       </div>
 
       <div className="space-y-2 print:hidden">
@@ -129,19 +119,18 @@ export function OgrenciListesi({ dersId, r, seciliHarf, setSeciliHarf, ganoYukle
               {baslik('agirlikli', 'Ağırlıklı Ort.')}
               {baslik('harf', 'Harf', 'text-center')}
               <th className="px-2 py-2 font-medium">Durum</th>
-              {baslik('gano', 'GANO')}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {gorunen.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-3 py-6 text-center text-gray-500">
+                <td colSpan={9} className="px-3 py-6 text-center text-gray-500">
                   Süzgece uyan öğrenci yok.
                 </td>
               </tr>
             )}
             {gorunen.map((o) => (
-              <Satir key={o.ogrenciNo} dersId={dersId} o={o} finalVar={finalVar} butVar={butVar} />
+              <Satir key={o.ogrenciNo} o={o} finalVar={finalVar} butVar={butVar} />
             ))}
           </tbody>
         </table>
@@ -152,7 +141,7 @@ export function OgrenciListesi({ dersId, r, seciliHarf, setSeciliHarf, ganoYukle
 
 const puan = (p: number | null) => (p === null ? '–' : sayiYaz(p))
 
-function Satir({ dersId, o, finalVar, butVar }: { dersId: string; o: DonemOgrencisi; finalVar: boolean; butVar: boolean }) {
+function Satir({ o, finalVar, butVar }: { o: DonemOgrencisi; finalVar: boolean; butVar: boolean }) {
   return (
     <tr className={o.sinavlaraGirmedi ? 'text-gray-500' : ''}>
       <td className="px-2 py-1 font-mono">{o.ogrenciNo}</td>
@@ -190,52 +179,12 @@ function Satir({ dersId, o, finalVar, butVar }: { dersId: string; o: DonemOgrenc
         ) : (
           <span
             className={`rounded px-1.5 py-0.5 text-xs font-medium ${DURUM_ROZETI[o.durum]}`}
-            title={o.durum === 'Sartli' ? 'GANO girilince eşiğe göre Geçti ya da Kaldı olur.' : o.ganoIleKarar ? 'Durum girilen GANO\'ya göre belirlendi.' : undefined}
+            title={o.durum === 'Sartli' ? 'Şartlı harf (DC) aldı.' : undefined}
           >
             {durumAdi[o.durum]}
-            {o.ganoIleKarar && ' (GANO)'}
           </span>
         )}
       </td>
-      <td className="px-2 py-1 text-right">
-        <GanoHucresi dersId={dersId} o={o} />
-      </td>
     </tr>
-  )
-}
-
-/** GANO hücrede düzenlenir; Enter ya da hücreden çıkınca kaydedilir, boş bırakmak siler. */
-function GanoHucresi({ dersId, o }: { dersId: string; o: DonemOgrencisi }) {
-  const islem = useDonemIslemi(dersId)
-  const toast = useToast()
-  const [metin, setMetin] = useState(ganoYaz(o.gano))
-  useEffect(() => setMetin(ganoYaz(o.gano)), [o.gano])
-
-  const kaydet = () => {
-    const sonuc = ganoAyristir(metin)
-    if ('hata' in sonuc) {
-      toast(sonuc.hata, 'hata')
-      setMetin(ganoYaz(o.gano))
-      return
-    }
-    if (sonuc.gano === o.gano) return
-    islem.mutate(
-      { tur: 'gano', degerler: [{ ogrenciNo: o.ogrenciNo, gano: sonuc.gano }] },
-      { onError: (h) => toast(h.message, 'hata') },
-    )
-  }
-
-  return (
-    <input
-      value={metin}
-      onChange={(e) => setMetin(e.target.value)}
-      onBlur={kaydet}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-      disabled={islem.isPending}
-      inputMode="decimal"
-      placeholder="–"
-      aria-label={`${o.ogrenciNo} GANO`}
-      className={`w-16 rounded border px-1.5 py-0.5 text-right tabular-nums ${o.durum === 'Sartli' ? 'border-vurgu-400' : 'border-gray-200'} print:border-0`}
-    />
   )
 }

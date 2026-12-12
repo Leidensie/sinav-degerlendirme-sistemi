@@ -32,24 +32,4 @@ public class DonemDegerlendirmeController(DonemDegerlendirmeServisi donem) : Con
 
     [HttpPost("yeniden-hesapla")]
     public Task<DonemDegerlendirmeDto> YenidenHesapla(Guid dersId, CancellationToken ct) => donem.YenidenHesaplaAsync(dersId, User.KullaniciId(), ct);
-
-    /// <summary>Tek ya da çok öğrencinin GANO'su; boş değer siler.</summary>
-    [HttpPut("gano")]
-    public Task<DonemDegerlendirmeDto> GanoYaz(Guid dersId, GanoIstegi istek, CancellationToken ct) =>
-        donem.GanoYazAsync(dersId, User.KullaniciId(), istek, ct);
-
-    /// <summary>Excel'den GANO (<c>OGRENCINO</c>, <c>GANO</c>); sütun bulunamazsa <c>degerSutunu</c> ile tekrar gönderilir.</summary>
-    [HttpPost("gano/excel-yukle")]
-    [RequestSizeLimit(IstekSiniri)]
-    [RequestFormLimits(MultipartBodyLengthLimit = IstekSiniri)]
-    public async Task<GanoYuklemeSonucuDto> GanoExcelYukle(Guid dersId, IFormFile? dosya, [FromForm] int? degerSutunu, CancellationToken ct)
-    {
-        if (dosya is not { Length: > 0 })
-        {
-            throw new IsKuraliHatasi("Dosya seçilmedi.");
-        }
-
-        await using var akis = dosya.OpenReadStream();
-        return await donem.GanoExcelYukleAsync(dersId, User.KullaniciId(), akis, degerSutunu, ct);
-    }
 }

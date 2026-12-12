@@ -9,6 +9,10 @@ public class PuanListesiOkuyucuTestleri
 {
     private readonly PuanListesiOkuyucu _okuyucu = new();
 
+    /// <summary>Üst sınırı olan genel bir değer listesi (okuyucunun aralık ve tekrar denetimleri için).</summary>
+    private static readonly PuanListesiSecenekleri DortlukListe = new(
+        DegerBasliklari: ["GANO"], DegerBasligiIcerir: ["GANO"], SoruSutunlariniOku: false, EnAz: 0, EnFazla: 4);
+
     private Task<PuanListesiOkumaSonucu> Oku(PuanListesiSecenekleri secenekler, params object?[][] satirlar) =>
         _okuyucu.OkuAsync(ExcelYardimcisi.Olustur(satirlar), secenekler);
 
@@ -148,9 +152,9 @@ public class PuanListesiOkuyucuTestleri
     }
 
     [Fact]
-    public async Task Gano_listesi_okunur_aralik_disi_deger_hata_verir()
+    public async Task Ust_sinirli_liste_okunur_aralik_disi_deger_hata_verir()
     {
-        var sonuc = await Oku(PuanListesiSecenekleri.Gano,
+        var sonuc = await Oku(DortlukListe,
             ["OGRENCINO", "GANO"],
             ["233301014", "2,60"],
             ["233301015", 2.4],
@@ -229,7 +233,7 @@ public class PuanListesiOkuyucuTestleri
     public async Task Ayni_ogrenci_farkli_degerle_tekrarlanirsa_hata_verir()
     {
         // Ad aynı olsa da hangi değerin geçerli olduğu bilinemez; tek kayıt sayılamaz.
-        var sonuc = await Oku(PuanListesiSecenekleri.Gano,
+        var sonuc = await Oku(DortlukListe,
             ["OGRENCINO", "GANO"],
             ["233301014", 2.5],
             ["233301014", 3.1]);
@@ -243,7 +247,7 @@ public class PuanListesiOkuyucuTestleri
     [Fact]
     public async Task Excel_olmayan_dosya_hata_doner()
     {
-        var sonuc = await _okuyucu.OkuAsync(new MemoryStream([1, 2, 3]), PuanListesiSecenekleri.Gano);
+        var sonuc = await _okuyucu.OkuAsync(new MemoryStream([1, 2, 3]), DortlukListe);
 
         sonuc.Hatalar.Should().ContainSingle().Which.Mesaj.Should().Contain(".xlsx");
     }

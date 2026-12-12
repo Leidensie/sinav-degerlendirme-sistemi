@@ -57,7 +57,7 @@ public class DonemExcelRaporu : IRaporOlusturucu<DonemExcelVerisi>
             ("Ağırlıklı ortalama (girenler)", Deger(o.Agirlikli.Ortalama)),
             ("Sınav ağırlıkları", $"Vize %{y.VizeAgirligi.ToString("0.##", Tr)} · Final / Bütünleme %{y.FinalAgirligi.ToString("0.##", Tr)}"),
             ("Geçme eşiği", y.GecmeEsigi),
-            ("Şartlı harf(ler) · GANO eşiği", $"{string.Join(", ", y.SartliHarfler)} · {y.GanoEsigi.ToString("0.00", Tr)}"),
+            ("Şartlı harf(ler)", string.Join(", ", y.SartliHarfler)),
             ("Harf şeması", $"{y.HarfSemasi.Ad} (sürüm {y.HarfSemasi.Surum})"),
             ("Kuralların kopyalandığı tarih", r.KuralTarihi.ToOffset(TimeSpan.FromHours(3)).ToString("dd.MM.yyyy HH:mm", Tr)),
         ];
@@ -113,7 +113,7 @@ public class DonemExcelRaporu : IRaporOlusturucu<DonemExcelVerisi>
             basliklar.Add($"{ad} Harf");
         }
 
-        basliklar.AddRange(["Etkin Sınav", "Ağırlıklı Ort.", "Harf", "Durum", "GANO", "Not"]);
+        basliklar.AddRange(["Etkin Sınav", "Ağırlıklı Ort.", "Harf", "Durum", "Not"]);
         for (var i = 0; i < basliklar.Count; i++)
         {
             s.Cell(1, i + 1).Value = basliklar[i];
@@ -139,11 +139,6 @@ public class DonemExcelRaporu : IRaporOlusturucu<DonemExcelVerisi>
             s.Cell(satir, c++).Value = o.Agirlikli;
             s.Cell(satir, c++).Value = o.Harf;
             s.Cell(satir, c++).Value = DurumAdi(o);
-            s.Cell(satir, c++).Value = o.Gano is { } g ? g : Yok;
-            if (o.Gano is not null)
-            {
-                s.Cell(satir, c - 1).Style.NumberFormat.Format = "0.00";
-            }
 
             var notlar = new List<string>();
             if (o.SinavlaraGirmedi)
@@ -271,9 +266,9 @@ public class DonemExcelRaporu : IRaporOlusturucu<DonemExcelVerisi>
 
     private static string DurumAdi(DonemOgrencisiDto o) => o.Durum switch
     {
-        DonemDurumu.Gecti => o.GanoIleKarar ? "Geçti (GANO)" : "Geçti",
+        DonemDurumu.Gecti => "Geçti",
         DonemDurumu.Sartli => "Şartlı",
-        _ => o.GanoIleKarar ? "Kaldı (GANO)" : "Kaldı",
+        _ => "Kaldı",
     };
 
     private static XLCellValue Deger(decimal? d) => d is { } v ? Math.Round(v, 2, MidpointRounding.AwayFromZero) : Yok;

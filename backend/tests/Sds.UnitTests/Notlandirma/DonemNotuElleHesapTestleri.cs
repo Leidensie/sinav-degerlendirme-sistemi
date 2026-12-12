@@ -5,14 +5,14 @@ namespace Sds.UnitTests.Notlandirma;
 
 /// <summary>
 /// Elle hesaplanmış küçük dönem örneği (GEREKSINIMLER §10). Vize %40, Final %60, varsayılan şema
-/// (AA 90, BA 85, BB 80, CB 70, CC 60, DC 50, FF 0), geçme 60, DC şartlı, GANO eşiği 2,50.
+/// (AA 90, BA 85, BB 80, CB 70, CC 60, DC 50, FF 0), geçme 60, DC şartlı (GANO yok, GEREKSINIMLER-v2 §5).
 /// <code>
 /// Öğr. | Vize | Final | Büt | Etkin          | 0,4·V + 0,6·E        | Yuvarlanmış | Harf | Durum
 /// 1    | 50   | 70    | –   | 70 (final)     | 20 + 42   = 62       | 62          | CC   | Geçti
 /// 2    | 40   | 30    | 75  | 75 (büt)       | 16 + 45   = 61       | 61          | CC   | Geçti
 /// 3    | 80   | 55    | 40  | 55 (final)     | 32 + 33   = 65       | 65          | CC   | Geçti
 /// 4    | 63   | 89    | –   | 89 (final)     | 25,2+53,4 = 78,6     | 79          | CB   | Geçti
-/// 5    | 63   | 52    | –   | 52 (final)     | 25,2+31,2 = 56,4     | 56          | DC   | Şartlı (GANO 2,60 → Geçti, 2,40 → Kaldı)
+/// 5    | 63   | 52    | –   | 52 (final)     | 25,2+31,2 = 56,4     | 56          | DC   | Şartlı
 /// 6    | 90   | –     | –   | – (0)          | 36 + 0    = 36       | 36          | FF   | Kaldı
 /// 7    | 95   | 92    | –   | 92 (final)     | 38 + 55,2 = 93,2     | 93          | AA   | Geçti
 /// 8    | –    | –     | –   | – (0)          | 0                    | 0           | FF   | Kaldı, "Sınavlara girmedi"
@@ -41,7 +41,7 @@ public class DonemNotuElleHesapTestleri
     public void Ornekteki_her_ogrenci_elle_hesapla_ayni_cikar(
         int ogrenci, decimal? vize, decimal? final, decimal? but, decimal? etkin, EtkinSinav kaynak, decimal agirlikli, string harf, DonemDurumu durum)
     {
-        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(vize, final, but), gano: null);
+        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(vize, final, but));
 
         n.Etkin.Should().Be(etkin, $"{ogrenci}. öğrencinin etkin sınavı");
         n.EtkinSinav.Should().Be(kaynak);
@@ -51,35 +51,20 @@ public class DonemNotuElleHesapTestleri
         n.SinavlaraGirmedi.Should().Be(ogrenci == 8);
     }
 
-    [Theory]
-    [InlineData(2.60, DonemDurumu.Gecti)]
-    [InlineData(2.50, DonemDurumu.Gecti)]
-    [InlineData(2.49, DonemDurumu.Kaldi)]
-    [InlineData(2.40, DonemDurumu.Kaldi)]
-    public void DC_alan_ogrenci_GANO_girilince_gecer_ya_da_kalir(decimal gano, DonemDurumu beklenen)
+    /// <summary>GEREKSINIMLER-v2 §5: GANO kaldırıldı, şartlı harf (DC) alan öğrenci yalnız "Şartlı" gösterilir.</summary>
+    [Fact]
+    public void DC_alan_ogrenci_her_zaman_sartlidir()
     {
-        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(63, 52, null), gano);
+        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(63, 52, null));
 
         n.Harf.Should().Be("DC");
-        n.Durum.Should().Be(beklenen);
-        n.GanoIleKarar.Should().BeTrue();
-    }
-
-    [Fact]
-    public void DC_olmayan_ogrencide_GANO_durumu_degistirmez()
-    {
-        var gecen = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(50, 70, null), gano: 1.20m);
-        var kalan = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(90, null, null), gano: 3.90m);
-
-        gecen.Durum.Should().Be(DonemDurumu.Gecti);
-        kalan.Durum.Should().Be(DonemDurumu.Kaldi);
-        gecen.GanoIleKarar.Should().BeFalse();
+        n.Durum.Should().Be(DonemDurumu.Sartli);
     }
 
     [Fact]
     public void Sinif_ozeti_elle_hesapla_ayni_cikar()
     {
-        var notlar = Ornek.Select(r => DonemNotuKurali.Hesapla(Y, new DonemPuanlari((decimal?)r[1], (decimal?)r[2], (decimal?)r[3]), null)).ToList();
+        var notlar = Ornek.Select(r => DonemNotuKurali.Hesapla(Y, new DonemPuanlari((decimal?)r[1], (decimal?)r[2], (decimal?)r[3]))).ToList();
 
         var ozet = DonemNotuKurali.Ozet(notlar);
 
@@ -100,7 +85,7 @@ public class DonemNotuElleHesapTestleri
     [Fact]
     public void Harf_dagilimi_semadaki_sirayla_ve_yalniz_girenlerle()
     {
-        var notlar = Ornek.Select(r => DonemNotuKurali.Hesapla(Y, new DonemPuanlari((decimal?)r[1], (decimal?)r[2], (decimal?)r[3]), null)).ToList();
+        var notlar = Ornek.Select(r => DonemNotuKurali.Hesapla(Y, new DonemPuanlari((decimal?)r[1], (decimal?)r[2], (decimal?)r[3]))).ToList();
 
         var dagilim = HarfNotuKurali.Dagilim(Y.HarfSemasi, notlar.Where(n => !n.SinavlaraGirmedi).Select(n => n.Harf));
 
@@ -111,7 +96,7 @@ public class DonemNotuElleHesapTestleri
     [Fact]
     public void Butunleme_finale_esitse_final_etkin_sayilir()
     {
-        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(50, 60, 60), null);
+        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(50, 60, 60));
 
         n.EtkinSinav.Should().Be(EtkinSinav.Final);
         n.Etkin.Should().Be(60);
@@ -120,7 +105,7 @@ public class DonemNotuElleHesapTestleri
     [Fact]
     public void Finale_girmeyip_butunlemeye_giren_icin_butunleme_etkindir()
     {
-        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(70, null, 80), null);
+        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(70, null, 80));
 
         n.EtkinSinav.Should().Be(EtkinSinav.Butunleme);
         n.Agirlikli.Should().Be(76); // 28 + 48
@@ -130,7 +115,7 @@ public class DonemNotuElleHesapTestleri
     [Fact]
     public void Yalniz_vize_ve_butunleme_girilmis_derste_butunleme_finalin_yerine_gecer()
     {
-        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(60, null, 65), null);
+        var n = DonemNotuKurali.Hesapla(Y, new DonemPuanlari(60, null, 65));
 
         n.Agirlikli.Should().Be(63); // 24 + 39
         n.Durum.Should().Be(DonemDurumu.Gecti);
@@ -141,7 +126,7 @@ public class DonemNotuElleHesapTestleri
     {
         var y = Y with { VizeAgirligi = 30, FinalAgirligi = 70 };
 
-        DonemNotuKurali.Hesapla(y, new DonemPuanlari(50, 70, null), null).Agirlikli.Should().Be(64); // 15 + 49
+        DonemNotuKurali.Hesapla(y, new DonemPuanlari(50, 70, null)).Agirlikli.Should().Be(64); // 15 + 49
     }
 
     [Theory]
@@ -172,7 +157,7 @@ public class DonemNotuElleHesapTestleri
     {
         var harf = HarfNotuKurali.Harf(Y.HarfSemasi, agirlikli, 100);
 
-        DonemNotuKurali.Durum(Y, agirlikli, harf, gano: null).Should().Be(durum);
+        DonemNotuKurali.Durum(Y, agirlikli, harf).Should().Be(durum);
     }
 
     [Fact]

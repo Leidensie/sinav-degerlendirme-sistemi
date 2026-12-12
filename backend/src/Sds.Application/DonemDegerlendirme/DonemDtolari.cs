@@ -17,7 +17,6 @@ public record DonemSinavOzetiDto(SinavTuru Tur, SinavFormati Format, decimal Mak
 /// <param name="Vize">100 üzerinden puan; girmediyse ya da listede yoksa boş ("-").</param>
 /// <param name="Etkin">Etkin sınav puanı (final ya da bütünleme, hangisi lehine ise).</param>
 /// <param name="SinavlaraGirmedi">Hiçbir sınava girmedi (düşük notla kalandan ayrı).</param>
-/// <param name="GanoIleKarar">Şartlı harf aldı, durumu girilen GANO'ya göre belirlendi.</param>
 /// <param name="EksikListeler">Bulunmadığı ana sınav listeleri (uyarı).</param>
 public record DonemOgrencisiDto(
     string OgrenciNo,
@@ -31,8 +30,6 @@ public record DonemOgrencisiDto(
     string Harf,
     DonemDurumu Durum,
     bool SinavlaraGirmedi,
-    bool GanoIleKarar,
-    decimal? Gano,
     IReadOnlyList<SinavTuru> EksikListeler);
 
 public record DonemCiktiSinavDto(SinavTuru Tur, decimal? Ortalama, decimal? UlasanOrani, int OgrenciSayisi);
@@ -72,28 +69,9 @@ public record DonemDegerlendirmeDto(
 /// <param name="SinavHarfleri">Öğrenci no → sınav türü → harf (yalnız girdiği sınavlar).</param>
 public record DonemExcelVerisi(DonemDegerlendirmeDto Rapor, IReadOnlyDictionary<string, IReadOnlyDictionary<SinavTuru, string>> SinavHarfleri);
 
-public record GanoGirdisi(string OgrenciNo, decimal? Gano);
-
-/// <summary>Tablodan tek tek GANO; boş değer siler.</summary>
-public record GanoIstegi(IReadOnlyList<GanoGirdisi>? Degerler);
-
-/// <param name="SutunSecimiGerekli">GANO sütunu bulunamadı; <see cref="Sutunlar"/>'dan seçilip yeniden gönderilmeli. Hiçbir şey yazılmadı.</param>
-/// <param name="Yazilan">GANO'su yazılan öğrenci sayısı.</param>
-/// <param name="ListedeOlmayanlar">Numarası dönem listesinde olmayan satırlar (alınmadı).</param>
-/// <param name="BosDeger">GANO'su boş olduğu için atlanan satırlar.</param>
-public record GanoYuklemeSonucuDto(
-    bool SutunSecimiGerekli,
-    IReadOnlyList<SutunBilgisi> Sutunlar,
-    int Yazilan,
-    IReadOnlyList<YuklenmeyenSatirDto> ListedeOlmayanlar,
-    int BosDeger,
-    IReadOnlyList<DosyaMesaji> Hatalar,
-    IReadOnlyList<DosyaMesaji> Uyarilar,
-    DonemDegerlendirmeDto? Rapor);
-
 public interface IDonemDegerlendirmesiDeposu
 {
-    /// <summary>Dersin dönem kaydını GANO'larıyla getirir.</summary>
+    /// <summary>Dersin dönem kaydını getirir.</summary>
     Task<DonemDegerlendirmesi?> GetirAsync(Guid dersId, CancellationToken ct = default);
 
     void Ekle(DonemDegerlendirmesi kayit);

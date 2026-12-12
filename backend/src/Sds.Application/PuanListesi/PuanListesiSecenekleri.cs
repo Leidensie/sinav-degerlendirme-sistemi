@@ -32,12 +32,4 @@ public record PuanListesiSecenekleri(
         SoruSutunlariniOku: false,
         EnAz: 0,
         EnFazla: null);
-
-    /// <summary>GANO listesi: OGRENCINO, GANO; değer 0–4 (GEREKSINIMLER §10).</summary>
-    public static readonly PuanListesiSecenekleri Gano = new(
-        DegerBasliklari: ["GANO", "AGNO", "GNO", "GENELNOTORTALAMASI"],
-        DegerBasligiIcerir: ["GANO", "AGNO"],
-        SoruSutunlariniOku: false,
-        EnAz: 0,
-        EnFazla: 4);
 }

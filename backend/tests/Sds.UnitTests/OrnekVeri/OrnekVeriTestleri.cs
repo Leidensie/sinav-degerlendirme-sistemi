@@ -151,7 +151,6 @@ public class OrnekVeriTestleri
 
         var puan = await okuyucu.OkuAsync(Ac("acik-uclu-yalniz-puan.xlsx"), PuanListesiSecenekleri.SinavPuani);
         var proje = await okuyucu.OkuAsync(Ac("proje-notlari.xlsx"), PuanListesiSecenekleri.EkNot);
-        var gano = await okuyucu.OkuAsync(Ac("gano.xlsx"), PuanListesiSecenekleri.Gano);
 
         puan.Hatalar.Should().BeEmpty();
         puan.Satirlar.Count(s => s.Puan is null).Should().Be(2);
@@ -160,10 +159,6 @@ public class OrnekVeriTestleri
         proje.Satirlar.Should().HaveCount(109);
         var sinif = Veri.Ogrenciler.Select(o => o.No).ToHashSet();
         proje.Satirlar.Where(s => !sinif.Contains(s.OgrenciNo)).Should().ContainSingle();
-
-        gano.Hatalar.Should().BeEmpty();
-        gano.Satirlar.Should().HaveCount(110).And.OnlyContain(s => s.Puan >= 0 && s.Puan <= 4);
-        gano.Satirlar[0].Puan.Should().Be(Veri.Ganolar[gano.Satirlar[0].OgrenciNo]);
     }
 
     [Fact]

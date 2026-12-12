@@ -24,7 +24,6 @@ erDiagram
     kullanicilar ||--o{ dersler : "oluşturur"
     dersler ||--o{ sinavlar : "Vize/Final/Bütünleme"
     dersler ||--o| donem_degerlendirmeleri : "dönem kuralları"
-    donem_degerlendirmeleri ||--o{ ogrenci_ganolari : "GANO"
     kullanicilar ||--o{ sifre_sifirlama_talepleri : "talep eder"
     kullanicilar ||--o{ ogrenme_ciktilari : "oluşturur"
 
@@ -360,16 +359,6 @@ Böylece aynı kodlu dersin sonraki dönemleri de aynı çıktıları kullanabil
 | Kurallar | jsonb | Vize/final ağırlıkları, bütünleme kuralı, harf şeması, geçme koşulları |
 | KuralTarihi | timestamptz | Kuralların kopyalandığı an |
 | KuralKopyalayanId | uuid | → `kullanicilar` |
-
-**`ogrenci_ganolari`**: Şartlı geçme kontrolü için yüklenen GANO değerleri. Birincil anahtar `(DegerlendirmeId, OgrenciNo)`'dur.
-
-| Sütun | Tür | Açıklama |
-|---|---|---|
-| DegerlendirmeId | uuid | → `donem_degerlendirmeleri` (CASCADE) |
-| OgrenciNo | varchar | |
-| Gano | numeric | |
-| KullaniciId | uuid | → `kullanicilar` |
-| Tarih | timestamptz | |
 
 ### Ayarlar
 

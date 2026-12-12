@@ -56,7 +56,7 @@ public class XlsOkumaTestleri
     }
 
     [Fact]
-    public async Task Xls_ek_not_ve_gano_listeleri_okunur()
+    public async Task Xls_ek_not_listesi_okunur()
     {
         using var ekNot = XlsYardimcisi.Olustur(
         [
@@ -64,15 +64,12 @@ public class XlsOkumaTestleri
             ["233301014", "AHMET YILMAZ", 90],
             ["233301015", "AYŞE DEMİR", "75,5"],
         ]);
-        using var gano = XlsYardimcisi.Olustur([["OGRENCINO", "GANO"], ["233301014", 2.6]]);
 
         var okuyucu = new PuanListesiOkuyucu();
         var ekNotSonuc = await okuyucu.OkuAsync(ekNot, PuanListesiSecenekleri.EkNot);
-        var ganoSonuc = await okuyucu.OkuAsync(gano, PuanListesiSecenekleri.Gano);
 
         ekNotSonuc.Hatalar.Should().BeEmpty();
         ekNotSonuc.Satirlar.Select(s => s.Puan).Should().Equal(90m, 75.5m);
-        ganoSonuc.Satirlar.Should().ContainSingle().Which.Puan.Should().Be(2.6m);
     }
 
     [Fact]

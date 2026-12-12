@@ -68,26 +68,22 @@ public record HarfNotuSemasi(string Ad, int Surum, IReadOnlyList<HarfAraligi> Ar
 }
 
 /// <summary>
-/// Notlandırma yönetmeliği (GEREKSINIMLER §10, §11): harf şeması, sınav ağırlıkları, geçme eşiği, şartlı harf(ler) ve GANO eşiği.
+/// Notlandırma yönetmeliği (GEREKSINIMLER §10, §11): harf şeması, sınav ağırlıkları, geçme eşiği ve şartlı harf(ler).
 /// <c>SistemAyari</c>'nda tutulur; dönem değerlendirmesi açılırken dönem kaydına, sınav tamamlanırken (yalnız şema) sınava kopyalanır.
 /// Bütünlemenin ağırlığı finalinkidir (finalin yerine geçer).
 /// </summary>
 /// <param name="VizeAgirligi">% (varsayılan 40).</param>
 /// <param name="FinalAgirligi">% (varsayılan 60); bütünleme de bu ağırlığı taşır.</param>
 /// <param name="GecmeEsigi">Ağırlıklı ortalama bu değer ve üzerindeyse (şartlı harf değilse) Geçti.</param>
-/// <param name="SartliHarfler">Bu harfi alan öğrenci GANO'ya göre geçer/kalır; GANO yoksa "Şartlı".</param>
-/// <param name="GanoEsigi">Şartlı harfte geçmek için gereken en düşük GANO (dahil).</param>
+/// <param name="SartliHarfler">Bu harfi alan öğrenci "Şartlı" gösterilir (GEREKSINIMLER-v2 §5: GANO kaldırıldı).</param>
 public record NotlandirmaYonetmeligi(
     HarfNotuSemasi HarfSemasi,
     decimal VizeAgirligi,
     decimal FinalAgirligi,
     decimal GecmeEsigi,
-    IReadOnlyList<string> SartliHarfler,
-    decimal GanoEsigi)
+    IReadOnlyList<string> SartliHarfler)
 {
-    public const decimal GanoEnFazla = 4;
-
-    public static readonly NotlandirmaYonetmeligi Varsayilan = new(HarfNotuSemasi.Varsayilan, 40, 60, 60, ["DC"], 2.50m);
+    public static readonly NotlandirmaYonetmeligi Varsayilan = new(HarfNotuSemasi.Varsayilan, 40, 60, 60, ["DC"]);
 
     public IReadOnlyList<string> Dogrula()
     {
@@ -111,11 +107,6 @@ public record NotlandirmaYonetmeligi(
             hatalar.Add("Geçme eşiği 0 ile 100 arasında olmalıdır.");
         }
 
-        if (GanoEsigi is < 0 or > GanoEnFazla)
-        {
-            hatalar.Add("GANO eşiği 0 ile 4 arasında olmalıdır.");
-        }
-
         var harfler = HarfSemasi?.Harfler() ?? [];
         foreach (var h in (SartliHarfler ?? []).Where(h => !harfler.Contains(h)))
         {
@@ -131,6 +122,5 @@ public record NotlandirmaYonetmeligi(
         && VizeAgirligi == diger.VizeAgirligi
         && FinalAgirligi == diger.FinalAgirligi
         && GecmeEsigi == diger.GecmeEsigi
-        && SartliHarfler.SequenceEqual(diger.SartliHarfler)
-        && GanoEsigi == diger.GanoEsigi;
+        && SartliHarfler.SequenceEqual(diger.SartliHarfler);
 }
