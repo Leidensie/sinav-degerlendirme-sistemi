@@ -15,6 +15,7 @@ builder.Services
     {
         o.Filters.Add<ArsivFiltresi>();
         o.Filters.Add<IslemKaydiFiltresi>();
+        o.Filters.Add<RaporTaslakFiltresi>();
     })
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();

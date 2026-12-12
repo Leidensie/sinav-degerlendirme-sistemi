@@ -15,6 +15,7 @@ using Sds.Application.Puanlama;
 using Sds.Application.PuanListesi;
 using Sds.Application.IslemKayitlari;
 using Sds.Application.Raporlama;
+using Sds.Application.Raporlar;
 using Sds.Application.Sinavlar;
 using Sds.Application.SinifListesi;
 using Sds.Infrastructure.Depolar;
@@ -53,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IDonemDegerlendirmesiDeposu, DonemDegerlendirmesiDeposu>();
         services.AddScoped<IOgrenmeCiktisiDeposu, OgrenmeCiktisiDeposu>();
         services.AddScoped<IIslemKaydiDeposu, IslemKaydiDeposu>();
+        services.AddScoped<IRaporGonderimiDeposu, RaporGonderimiDeposu>();
         services.AddScoped<IOgrenmeCiktisiKaynagi, SistemOgrenmeCiktisiKaynagi>();
         services.AddSingleton<ISifreHasher, SifreHasher>();
 

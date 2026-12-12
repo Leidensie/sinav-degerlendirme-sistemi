@@ -8,6 +8,9 @@ public enum DersteRol
 {
     Egitmen,
     Yardimci,
+
+    /// <summary>Dersle bağı olmayan bölüm başkanı ya da Dekanlık: yalnız gönderilmiş raporu salt okunur görür (§4).</summary>
+    Okuyucu,
 }
 
 public interface IDersDeposu

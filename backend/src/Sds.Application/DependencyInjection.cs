@@ -10,6 +10,7 @@ using Sds.Application.Kurum;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Puanlama;
 using Sds.Application.Raporlama;
+using Sds.Application.Raporlar;
 using Sds.Application.Sinavlar;
 using Sds.Application.YapayZeka;
 using Sds.Domain.Dersler;
@@ -44,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<SinavFormuServisi>();
         services.AddScoped<IslemKaydiServisi>();
         services.AddScoped<IslemBaglami>();
+        services.AddScoped<RaporGonderimServisi>();
         services.AddSingleton<IYapayZekaServisi, BosYapayZekaServisi>();
         return services;
     }

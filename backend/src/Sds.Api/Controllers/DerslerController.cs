@@ -10,15 +10,16 @@ namespace Sds.Api.Controllers;
 /// <summary>Ders panosu ve ders sayfası (öğretim elemanı ve yardımcı). Ders açma/düzenleme/silme bölüm başkanınındır (<see cref="Kurum.BolumController"/>).</summary>
 [ApiController]
 [Route("api")]
-[Authorize(Policy = Politikalar.DersPanosu)]
 public class DerslerController(DersServisi servis) : ControllerBase
 {
     /// <summary>Ders panosundaki yıl seçici: güncel yıl/dönem ve seçilebilecek yıllar.</summary>
     [HttpGet("akademik-yillar")]
+    [Authorize(Policy = Politikalar.DersPanosu)]
     public Task<AkademikYillarDto> AkademikYillar(CancellationToken ct) => servis.AkademikYillarAsync(User.KullaniciId(), ct);
 
     /// <summary>Giriş yapan kullanıcının eğitmen ya da yardımcı olduğu, verilen akademik yıldaki dersler.</summary>
     [HttpGet("dersler")]
+    [Authorize(Policy = Politikalar.DersPanosu)]
     public Task<IReadOnlyList<DersOzetiDto>> Listele([FromQuery] string? yil, CancellationToken ct) =>
         servis.ListeleAsync(User.KullaniciId(), yil, ct);
 

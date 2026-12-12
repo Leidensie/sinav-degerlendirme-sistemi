@@ -135,9 +135,12 @@ public class IslemKaydiFiltresi(
 
         foreach (var deger in context.ActionArguments.Values)
         {
-            if (deger?.GetType().GetProperty("Tur")?.GetValue(deger) is SinavTuru govde)
+            foreach (var ad in new[] { "Tur", "SinavTuru" })
             {
-                return govde;
+                if (deger?.GetType().GetProperty(ad)?.GetValue(deger) is SinavTuru govde)
+                {
+                    return govde;
+                }
             }
         }
 
