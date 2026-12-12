@@ -32,3 +32,40 @@ body {
     break-inside: avoid;
   }
 }
+
+/* Tanıtım turu (driver.js, features/tur): uygulamanın kart ve düğme görünümüyle. */
+.driver-popover.sds-tur {
+  @apply max-w-sm rounded-lg border border-gray-200 p-5 text-gray-900 shadow-lg;
+  font-family: inherit;
+}
+
+.driver-popover.sds-tur .driver-popover-title {
+  @apply pr-6 text-base leading-snug font-semibold;
+  font-family: inherit;
+}
+
+.driver-popover.sds-tur .driver-popover-description {
+  @apply mt-2 text-sm leading-relaxed text-gray-700;
+}
+
+.driver-popover.sds-tur .driver-popover-progress-text {
+  @apply text-xs text-gray-500;
+}
+
+.driver-popover.sds-tur .driver-popover-footer {
+  @apply mt-4;
+}
+
+.driver-popover.sds-tur .driver-popover-footer button {
+  @apply rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50;
+  text-shadow: none;
+  font-family: inherit;
+}
+
+.driver-popover.sds-tur .driver-popover-footer .driver-popover-next-btn {
+  @apply border-vurgu-500 bg-vurgu-500 text-gray-900 hover:bg-vurgu-600;
+}
+
+.driver-popover.sds-tur .driver-popover-close-btn {
+  @apply text-gray-400 hover:text-gray-700;
+}

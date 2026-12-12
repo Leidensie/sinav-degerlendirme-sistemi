@@ -33,7 +33,7 @@ export function DersPanosuSayfasi() {
           </div>
           <p className="text-sm text-gray-500">Eğitmeni ya da yardımcısı olduğunuz dersler</p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-gray-600">
+        <label data-tur="akademik-yil" className="flex items-center gap-2 text-sm text-gray-600">
           Akademik Yıl
           <select
             value={yil}
@@ -57,33 +57,36 @@ export function DersPanosuSayfasi() {
         </Uyari>
       )}
 
-      {dersler.isPending ? (
-        <div className="flex justify-center py-12 text-vurgu-500">
-          <Spinner />
-        </div>
-      ) : dersler.isError ? (
-        <Uyari tur="hata">{dersler.error.message}</Uyari>
-      ) : dersler.data.length === 0 ? (
-        <Card className="py-12 text-center">
-          <p className="font-medium">{yil} akademik yılında dersiniz yok.</p>
-          <p className="mt-1 text-sm text-gray-500">Dersler bölüm başkanı tarafından tanımlanır ve eğitmen olarak atanırsınız.</p>
-        </Card>
-      ) : (
-        donemlereAyir(dersler.data).map(({ donem, dersler: donemDersleri }) => (
-          <section key={donem} className="space-y-3">
-            <h2 className="text-sm font-semibold tracking-wide text-gray-500 uppercase">{donemAdi[donem]} Dönemi</h2>
-            {donemDersleri.length === 0 ? (
-              <p className="text-sm text-gray-400">Bu dönemde dersiniz yok.</p>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {donemDersleri.map((d) => (
-                  <DersKarti key={d.id} ders={d} />
-                ))}
-              </div>
-            )}
-          </section>
-        ))
-      )}
+      {/* Tanıtım turunun hedefi: dersler yüklendikten sonra işaretlenir ki tur boş listeyi göstermesin. */}
+      <div data-tur={dersler.isPending ? undefined : 'ders-listesi'} className="space-y-6">
+        {dersler.isPending ? (
+          <div className="flex justify-center py-12 text-vurgu-500">
+            <Spinner />
+          </div>
+        ) : dersler.isError ? (
+          <Uyari tur="hata">{dersler.error.message}</Uyari>
+        ) : dersler.data.length === 0 ? (
+          <Card className="py-12 text-center">
+            <p className="font-medium">{yil} akademik yılında dersiniz yok.</p>
+            <p className="mt-1 text-sm text-gray-500">Dersler bölüm başkanı tarafından tanımlanır ve eğitmen olarak atanırsınız.</p>
+          </Card>
+        ) : (
+          donemlereAyir(dersler.data).map(({ donem, dersler: donemDersleri }) => (
+            <section key={donem} className="space-y-3">
+              <h2 className="text-sm font-semibold tracking-wide text-gray-500 uppercase">{donemAdi[donem]} Dönemi</h2>
+              {donemDersleri.length === 0 ? (
+                <p className="text-sm text-gray-400">Bu dönemde dersiniz yok.</p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {donemDersleri.map((d) => (
+                    <DersKarti key={d.id} ders={d} />
+                  ))}
+                </div>
+              )}
+            </section>
+          ))
+        )}
+      </div>
     </div>
   )
 }

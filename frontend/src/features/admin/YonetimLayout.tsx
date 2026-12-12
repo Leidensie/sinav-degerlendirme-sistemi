@@ -26,7 +26,7 @@ export function YanMenuluDuzen({ baslik, altBaslik, menu }: { baslik: string; al
           </div>
           <ul className="space-y-1">
             {menu.map((m) => (
-              <li key={m.yol}>
+              <li key={m.yol} data-tur={`yan-menu-${m.yol}`}>
                 <NavLink
                   to={m.yol}
                   className={({ isActive }) =>

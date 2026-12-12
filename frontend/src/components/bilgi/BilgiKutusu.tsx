@@ -12,6 +12,7 @@ export function BilgiDugmesi({ bilgi, className = '' }: { bilgi: BilgiKutusuDuru
       onClick={bilgi.degistir}
       aria-expanded={bilgi.acik}
       aria-controls={kutuId(bilgi)}
+      data-tur="bilgi-dugmesi"
       title={bilgi.acik ? 'Bilgi kutusunu kapat' : 'Bu sayfa hakkında bilgi'}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 align-middle text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-400 print:hidden ${
         bilgi.acik ? 'border-gray-400 bg-gray-100 text-gray-800' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50'
