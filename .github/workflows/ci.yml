@@ -41,7 +41,7 @@ jobs:
       - run: npm run build
 
   docker:
-    name: Docker (imajlar + duman testi)
+    name: Docker (tek imaj + duman testi)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,16 +49,34 @@ jobs:
         run: |
           cp .env.example .env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-sifre/; s/^Jwt__Anahtar=.*/Jwt__Anahtar=$(openssl rand -base64 48 | tr -d '\n/+=')/" .env
+          sed -i "s/^Tohumlama__DekanlikEposta=.*/Tohumlama__DekanlikEposta=dekanlik@ci.local/; s/^Tohumlama__DekanlikSifre=.*/Tohumlama__DekanlikSifre=CiDekanlik.2026/" .env
+          sed -i "s/^Tohumlama__BolumBaskaniEposta=.*/Tohumlama__BolumBaskaniEposta=baskan@ci.local/; s/^Tohumlama__BolumBaskaniSifre=.*/Tohumlama__BolumBaskaniSifre=CiBaskan.20266/" .env
       - run: docker compose build
-      - name: Tüm sistemi aç ve dene
+      - name: Tüm sistemi aç ve dene (temiz kurulum)
         run: |
           docker compose up -d --wait
           curl -fsS http://localhost/api/saglik
           curl -fsS http://localhost/ | grep -q '<div id="root">'
           curl -fsS http://localhost/bolum/dersler | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/api/olmayan-uc)" = 404
           curl -fsS -X POST http://localhost/api/auth/giris -H 'Content-Type: application/json' \
-            -d '{"eposta":"hoca@selcuk.edu.tr","sifre":"Hoca.2026!"}' | grep -q token
+            -d '{"eposta":"dekanlik@ci.local","sifre":"CiDekanlik.2026"}' | grep -q '"mustChangePassword":true'
+          curl -fsS -X POST http://localhost/api/auth/giris -H 'Content-Type: application/json' \
+            -d '{"eposta":"baskan@ci.local","sifre":"CiBaskan.20266"}' | grep -q '"mustChangePassword":true'
+          # Temiz kurulumda demo hesabı yok.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost/api/auth/giris -H 'Content-Type: application/json' \
+            -d '{"eposta":"hoca@selcuk.edu.tr","sifre":"Hoca.2026!"}')" = 401
+      - name: Render gibi PORT verilince o port dinlenir
+        run: |
+          docker run -d --name port-denemesi --network "$(docker compose ps -q db | xargs docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')" \
+            -e PORT=10000 -e Jwt__Anahtar="$(openssl rand -base64 48)" \
+            -e "ConnectionStrings__Varsayilan=postgresql://sds:ci-sifre@db:5432/sds?sslmode=disable" \
+            -p 10000:10000 "$(docker compose images -q uygulama)"
+          for i in $(seq 1 30); do curl -fsS http://localhost:10000/api/saglik && break; sleep 2; done
+          curl -fsS http://localhost:10000/api/saglik
       - if: failure()
-        run: docker compose logs
+        run: |
+          docker compose logs
+          docker logs port-denemesi || true
       - if: always()
         run: docker compose down -v

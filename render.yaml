@@ -1,0 +1,45 @@
+# Render Blueprint – SDS tek Docker web servisi (API + arayüz). Veritabanı Render'da değil, Neon'da (PostgreSQL, SSL).
+# Adım adım kurulum: README.md › "Canlıya alma (Render + Neon)".
+# "sync: false" olan değerler depoya yazılmaz; Blueprint oluşturulurken Render panelinde bir kez girilir.
+services:
+  - type: web
+    name: sds
+    runtime: docker
+    plan: free
+    # Neon projesiyle aynı bölge (Neon: AWS eu-central-1 / Frankfurt) gecikmeyi düşürür.
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Veritabanını da yoklar; migration'lar ve başlangıç hesapları açılışta, port dinlenmeden önce uygulanır.
+    healthCheckPath: /api/saglik
+    autoDeploy: false
+    envVars:
+      # Neon panelindeki bağlantı dizesi olduğu gibi yapıştırılabilir:
+      #   postgresql://<kullanici>:<sifre>@<ep-...>.eu-central-1.aws.neon.tech/<veritabani>?sslmode=require&channel_binding=require
+      - key: ConnectionStrings__Varsayilan
+        sync: false
+      # Render rastgele 256 bitlik bir değer üretir; değişirse açık oturumlar düşer.
+      - key: Jwt__Anahtar
+        generateValue: true
+      - key: Jwt__Yayinci
+        value: sds-api
+      - key: Jwt__Hedef
+        value: sds-web
+      - key: Jwt__SureDakika
+        value: "480"
+      # Temiz kurulum: demo hesabı, ders ve öğrenci verisi yok. Boş veritabanında yalnız bu iki hesap açılır.
+      - key: Tohumlama__DemoVeri
+        value: "false"
+      - key: Tohumlama__DekanlikEposta
+        sync: false
+      - key: Tohumlama__DekanlikSifre
+        sync: false
+      - key: Tohumlama__BolumBaskaniEposta
+        sync: false
+      - key: Tohumlama__BolumBaskaniSifre
+        sync: false
+      # Yapay zeka (Google Gemini). Boş bırakılırsa yapay zeka düğmeleri "yapılandırılmadı" der, diğer her şey çalışır.
+      - key: YapayZeka__ApiKey
+        sync: false
+      - key: YapayZeka__Model
+        sync: false
