@@ -696,3 +696,33 @@ Kaynak: `docs/GEREKSINIMLER-v2.md` §3–§6.
 ### Sonraki adım
 Aşama 14: yapay zeka (Gemini), testlerde sahte servisle. Aşama 13 (Bologna aktarımı) veri biçimi gelince.
 
+
+## Aşama 14 – Yapay zeka (Google Gemini) (`asama-14-yapay-zeka`)
+
+Kaynak: `docs/GEREKSINIMLER-v2.md` §8.
+
+### Yapılanlar
+- **Servis:** `IYapayZekaServisi` dört işe göre yeniden tanımlandı; `GeminiYapayZekaServisi` (`generateContent`, JSON şemalı yanıt, PDF satır içi,
+  DOCX metni) ve anahtar yokken `BosYapayZekaServisi`. Anahtar ve model yalnız `YapayZeka__ApiKey` / `YapayZeka__Model` ortam değişkenlerinden;
+  koda, depoya ve loga girmez. Hata (yapılandırılmamış, kota, zaman aşımı, bozuk yanıt) 503 ve Türkçe mesaj olur, manuel yollar çalışır.
+- **(a) Soru kitapçığından anahtar:** cevap anahtarında 4. sekme "Soru Kitapçığından (Yapay Zeka)". PDF/DOCX (≤15 MB) okunur, sorular, şıklar, doğru
+  cevap ve puan düzenlenebilir önizlemede gelir (okunamayan soru vurgulu). "Onayla ve Anahtara Aktar" metinleri kaydeder, cevapları forma aktarır.
+- **(b) Kitapçık eşleme:** "Yapay Zekayla Öner" B/C/D sorusunun A karşılığını ve şık eşlemesini önerir. Şık eşlemesi elle de girilebilir; tüm
+  sorularda girilirse şık analizi A adlarıyla birleşir.
+- **(c) Soru–çıktı önerisi:** öğrenme çıktıları adımında birincil/ikincil çıktı ve gerekçe; satır satır kabul/düzenleme, "Matrise Ekle".
+- **(d) Sınavın Değerlendirmesi:** analiz ekranında kart; yapay zeka toplu sonuçlardan taslak üretir, öğretim elemanı düzenleyip kaydeder,
+  metin TF-BM-SBA-01'e yazılır. Okuyucu (başkan, Dekanlık) kaydedilmiş metni görür.
+- Öğrenci adı/numarası Gemini'ye gitmez; her çağrı (başarısız olsa da) model adıyla işlem kaydına yazılır.
+- Migration `YapayZekaAlanlari`: `sinavlar.KitapcikMetinleri`, `sinavlar.Degerlendirme`, `sinav_kitapcik_eslemeleri.SikEslemeleri`.
+- Testler gerçek API'yi çağırmaz: birim (sahte HTTP + kaydedilmiş yanıtlar), entegrasyon (`SahteYapayZeka`). Birim 714, entegrasyon 80, Vitest 181.
+  Headless tarayıcıda yerel sahte Gemini sunucusuyla dört akış uçtan uca denendi; konsol hatasız.
+
+### Bilinen eksikler / kararlar
+- Varsayılan model `gemini-flash-latest` takma adıdır (Google güncel Flash modeline yönlendirir); kesin sürüm için `YapayZeka__Model` verilir.
+  Gerçek anahtarla deneme yapılmadı (bu aşamada istenmedi); istek biçimi Gemini REST belgesine göre, yanıt örnekleri elle kaydedildi.
+- Taranmış (görüntü) PDF'leri Gemini okur; DOCX'teki resimler gönderilmez (yalnız metin).
+- Çıktı önerisi açık uçlu sınavda yok (soru metni yüklenmiyor); değerlendirme taslağı iki türde de var.
+- Kitapçık metinleri yalnız taslak sınavda kaydedilir; değerlendirme yalnız tamamlanmış sınavda.
+
+### Sonraki adım
+Aşama 13 (Bologna aktarımı) veri biçimi gelince; canlıya alma ayrıca planlanacak.

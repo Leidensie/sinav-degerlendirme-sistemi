@@ -24,7 +24,7 @@ namespace Sds.IntegrationTests;
 /// Sihirbazın 5. adımı ve Sınav Başarı Analiz Raporu, örnek veri üreticisinin dosyalarıyla (GEREKSINIMLER §7.5, §7.6, §9.1).
 /// Beklenen değerler sistemden bağımsız olarak örnek veriden (B→A eşlemesi <see cref="OrnekVeriSeti.BdenAya"/>) hesaplanır.
 /// </summary>
-public class OgrenmeCiktilariTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
+public partial class OgrenmeCiktilariTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
 {
     private static readonly OrnekVeriSeti Veri = OrnekVeriUretici.Uret();
     private static readonly IReadOnlyDictionary<string, byte[]> Dosyalar = OrnekVeriYazici.Dosyalar(Veri);

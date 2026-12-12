@@ -9,8 +9,15 @@ namespace Sds.Domain.OgrenmeCiktilari;
 /// <param name="Verilen">Verdiği cevap (A–E ya da <see cref="CevapKurali.Bos"/>).</param>
 /// <param name="DogruSiklar">Kendi kitapçığının anahtarındaki doğru şık(lar).</param>
 /// <param name="Puan">Sorunun kendi kitapçığındaki puanı.</param>
-public record CevapAyrintisi(int SoruNo, int KitapcikSoruNo, char Verilen, string DogruSiklar, decimal Puan)
+/// <param name="SikEslemesi">Kitapçığın bu sorudaki şık eşlemesi (<see cref="SikEslemeKurali"/>); A kitapçığında ya da girilmemişse boş.</param>
+public record CevapAyrintisi(int SoruNo, int KitapcikSoruNo, char Verilen, string DogruSiklar, decimal Puan, string? SikEslemesi = null)
 {
+    /// <summary>Verilen cevabın A kitapçığındaki şık adı.</summary>
+    public char AVerilen => SikEslemeKurali.Cevir(Verilen, SikEslemesi);
+
+    /// <summary>Doğru şıkların A kitapçığındaki adları.</summary>
+    public string ADogruSiklar => SikEslemeKurali.CevirSiklar(DogruSiklar, SikEslemesi);
+
     public bool Dogru => Verilen != CevapKurali.Bos && DogruSiklar.Contains(Verilen);
 
     public decimal Alinan => Dogru ? Puan : 0;
@@ -51,7 +58,8 @@ public static class KitapcikEslemeKurali
     /// Öğrencinin cevaplarını A numarasına çevirir. <paramref name="aSorulari"/> A kitapçığında (ya da tek kitapçıkta) boştur.
     /// Sonuç A soru numarasına göre sıralıdır.
     /// </summary>
-    public static IReadOnlyList<CevapAyrintisi> ANumarasina(string cevaplar, IReadOnlyList<AnahtarSorusu> kendiAnahtari, IReadOnlyList<int>? aSorulari)
+    public static IReadOnlyList<CevapAyrintisi> ANumarasina(
+        string cevaplar, IReadOnlyList<AnahtarSorusu> kendiAnahtari, IReadOnlyList<int>? aSorulari, IReadOnlyList<string?>? sikEslemeleri = null)
     {
         if (aSorulari is not null && aSorulari.Count != kendiAnahtari.Count)
         {
@@ -64,7 +72,8 @@ public static class KitapcikEslemeKurali
                 s.SoruNo,
                 j < cevaplar.Length ? cevaplar[j] : CevapKurali.Bos,
                 s.DogruSiklar,
-                s.Puan))
+                s.Puan,
+                sikEslemeleri is not null && j < sikEslemeleri.Count ? sikEslemeleri[j] : null))
             .OrderBy(c => c.SoruNo)
             .ToList();
     }

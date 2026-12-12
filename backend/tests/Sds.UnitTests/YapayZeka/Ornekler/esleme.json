@@ -1,0 +1,22 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "{\"eslemeler\": [{\"kitapcikSoruNo\": 1, \"aSoruNo\": 2, \"sikEslemesi\": \"BADC\", \"gerekce\": \"Yığın sorusu\"}, {\"kitapcikSoruNo\": 2, \"aSoruNo\": 1, \"sikEslemesi\": \"ABCD\", \"gerekce\": \"Bağlı liste sorusu\"}, {\"kitapcikSoruNo\": 3, \"aSoruNo\": 3, \"sikEslemesi\": null, \"gerekce\": \"Şekilli soru\"}]}"
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 1200,
+    "candidatesTokenCount": 800,
+    "totalTokenCount": 2000
+  },
+  "modelVersion": "gemini-flash-latest"
+}

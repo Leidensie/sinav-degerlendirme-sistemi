@@ -15,6 +15,8 @@ export type GenelBilgi = {
   tamamlanmaTarihi: string | null
   /** İsteğe bağlı sınav tarihi, "YYYY-MM-DD". */
   sinavTarihi: string | null
+  /** Öğretim elemanının kaydettiği genel değerlendirme (TF-BM-SBA-01 "Sınavın Değerlendirmesi"); yoksa null. */
+  degerlendirme?: string | null
 }
 
 /** sayilar: "A".."E" ve "-" (boş) → öğrenci sayısı. */

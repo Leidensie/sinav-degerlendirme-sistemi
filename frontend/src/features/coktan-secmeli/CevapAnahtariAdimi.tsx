@@ -175,7 +175,7 @@ function AnahtarDuzenleyici({ s, baslangic, sunucu, satirlar, geri, ileri, sifir
       </Card>
 
       {form.kitapciklar.map((k) => (
-        <KitapcikPaneli key={k.kitapcik} form={form} kitapcik={k} satirlar={satirlar} degistir={degistir} />
+        <KitapcikPaneli key={k.kitapcik} s={s} form={form} kitapcik={k} satirlar={satirlar} degistir={degistir} />
       ))}
 
       {hata && <Uyari tur="hata">{hata}</Uyari>}

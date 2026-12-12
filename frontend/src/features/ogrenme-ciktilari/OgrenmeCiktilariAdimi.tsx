@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
 import { donemAdi, sinavTuruAdi } from '@/features/dersler/etiketler'
 import { SihirbazAltligi } from '@/features/sinav-sihirbazi/SihirbazAltligi'
+import { CiktiOneriPaneli } from '@/features/yapay-zeka/CiktiOneriPaneli'
 import { useCiktiIslemi, useCiktiKatalogu, useKopyaKaynaklari, useOgrenmeCiktilari, type SinavRef } from './api'
 import { CiktiMatrisi } from './CiktiMatrisi'
 import { ciktiUyarilari, degistiMi, eklemeDenetle, metniTemizle, taslaga, yeniAnahtar, yonelmeEki } from './ciktiYardimcilari'
@@ -90,7 +91,6 @@ function CiktiBolumu({ s, v, geri, analizeGit }: { s: SinavRef; v: OgrenmeCiktil
         setEklemeHatasi(`Bu çıktı listede zaten var (${sonuc.kod}).`)
         return
       case 'yeni':
-        // Yapay zeka servisi gelince: eklemeden önce dersin katalogundaki benzer çıktılar önerilecek (IYapayZekaServisi).
         ekle({ ogrenmeCiktisiId: null, aciklama: metin, sorular: [] })
         setYeniMetin('')
     }
@@ -173,6 +173,7 @@ function CiktiBolumu({ s, v, geri, analizeGit }: { s: SinavRef; v: OgrenmeCiktil
           <Uyari tur="uyari">Analiz için en az bir öğrenme çıktısı eklemelisiniz.</Uyari>
         ) : (
           <>
+            {v.sinav.format === 'CoktanSecmeli' && <CiktiOneriPaneli s={s} taslak={taslak} uygula={setTaslak} />}
             <CiktiMatrisi
               ciktilar={taslak}
               soruSayisi={v.soruSayisi}

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Sds.Application.Auth;
 using Sds.Application.Ortak;
+using Sds.Application.YapayZeka;
 using Sds.Domain;
 
 namespace Sds.Api.Altyapi;
@@ -18,6 +19,7 @@ public class HataYakalayici(IProblemDetailsService problemDetails, ILogger<HataY
             BulunamadiHatasi h => (StatusCodes.Status404NotFound, "Bulunamadı", h.Message),
             KimlikDogrulamaHatasi h => (StatusCodes.Status401Unauthorized, "Kimlik doğrulanamadı", h.Message),
             GirisKilitliHatasi h => (StatusCodes.Status429TooManyRequests, "Giriş geçici olarak engellendi", h.Message),
+            YapayZekaHatasi h => (StatusCodes.Status503ServiceUnavailable, "Yapay zeka kullanılamadı", h.Message),
             _ => (StatusCodes.Status500InternalServerError, "Sunucu hatası", "Beklenmeyen bir hata oluştu."),
         };
 

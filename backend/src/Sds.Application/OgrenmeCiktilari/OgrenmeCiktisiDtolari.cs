@@ -5,7 +5,9 @@ namespace Sds.Application.OgrenmeCiktilari;
 
 /// <param name="Cevaplar">Kitapçığın anahtarındaki doğru şıklar (eşleştirmede yardımcı olarak gösterilir).</param>
 /// <param name="ASorulari">Kaydedilmiş eşleme (<c>ASorulari[j - 1]</c> = j. sorunun A karşılığı); A kitapçığında ya da kaydedilmediyse boş.</param>
-public record KitapcikDto(string Kitapcik, IReadOnlyList<string> Cevaplar, IReadOnlyList<decimal> Puanlar, IReadOnlyList<int>? ASorulari);
+/// <param name="SikEslemeleri">Soru sırasıyla şık eşlemeleri ("CABD"); girilmediyse boş.</param>
+public record KitapcikDto(
+    string Kitapcik, IReadOnlyList<string> Cevaplar, IReadOnlyList<decimal> Puanlar, IReadOnlyList<int>? ASorulari, IReadOnlyList<string?>? SikEslemeleri = null);
 
 /// <param name="ToplamPuan">Bağlı soruların A kitapçığındaki puan toplamı.</param>
 public record SinavCiktisiDto(Guid Id, Guid OgrenmeCiktisiId, int Sira, string Kod, string Aciklama, IReadOnlyList<int> Sorular, decimal ToplamPuan);
@@ -31,7 +33,9 @@ public record OgrenmeCiktilariDto(
     IReadOnlyList<string> TamamlanmaHatalari);
 
 /// <summary>Kitapçık → A eşlemesi (B, C, D).</summary>
-public record KitapcikEslemesiIstegi(IReadOnlyDictionary<string, IReadOnlyList<int>>? Eslemeler);
+/// <param name="SikEslemeleri">İsteğe bağlı (§8b): kitapçık → soru sırasıyla şık eşlemesi.</param>
+public record KitapcikEslemesiIstegi(
+    IReadOnlyDictionary<string, IReadOnlyList<int>>? Eslemeler, IReadOnlyDictionary<string, IReadOnlyList<string?>>? SikEslemeleri = null);
 
 /// <param name="OgrenmeCiktisiId">Katalogdan (Getir / kopyala) gelen ya da daha önce kaydedilen çıktının kimliği; yeni çıktıda boş.</param>
 public record CiktiGirdisiDto(Guid? OgrenmeCiktisiId, string Aciklama, IReadOnlyList<int>? Sorular);

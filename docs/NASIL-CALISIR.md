@@ -307,7 +307,7 @@ Saat `TimeProvider` üzerinden alınır, bu sayede testler zamanı sabitleyebili
 
 - Veri değiştiren her uç (POST/PUT/DELETE) `[Islem(tür, açıklama)]` ile işaretlidir; bilerek kaydedilmeyen uç `[IslemKaydiYok(gerekçe)]` taşır.
   `IslemKayitlariTestleri.Her_degistirme_ucu_islem_kaydi_icin_isaretlidir` işaretsiz uç bırakmaz.
-- Filtre işlem **başarılı olduktan sonra** yazar; hata veren istek kaydedilmez. Kayıt yazılamazsa istek bozulmaz, hata günlüğe düşer.
+- Filtre işlem **başarılı olduktan sonra** yazar; hata veren istek kaydedilmez. Tek istisna yapay zeka çağrısıdır: servis hatası (503) da "Başarısız: …" ekiyle kaydedilir. Kayıt yazılamazsa istek bozulmaz, hata günlüğe düşer.
 - Kim: token'daki kullanıcı (girişte yanıttaki kullanıcı). Rol isteğin bağlamından çıkar: `{bolumId}` rotası Bölüm Başkanı, `/api/yonetim` Dekanlık,
   `{dersId}` rotası o dersteki rol (eğitmen ise Öğretim Elemanı, yardımcı ise Yardımcı Öğretim Elemanı). Yardımcının işlemi kendi kimliğiyle yazılır.
 - Ayrıntı, eylemin argümanlarının JSON'udur (dosyada ad ve boyut). Giriş ve şifre değiştirmede ayrıntı yazılmaz. Servis ek bilgiyi
@@ -332,3 +332,32 @@ Saat `TimeProvider` üzerinden alınır, bu sayede testler zamanı sabitleyebili
   Orta sınıf ortalamasına en yakın n puan; eşitlikte küçük öğrenci numarası önce. Yalnız soru bazlı puanı olan öğrenciler aday olur; gruplar örtüşebilir.
   Çoktan seçmelide kağıtta soru soru verilen cevap, öğrencinin kendi kitapçığındaki doğru şık, D/Y/B ve puan yer alır. n, `?kagit=` ile analiz ekranına,
   TF-BM-SBA-01'in İOK Kağıt sayfasına ve ayrı İOK Excel'ine aynı şekilde geçer.
+
+## 14. Yapay zeka (Google Gemini)
+
+**Dosyalar:** `Sds.Application/YapayZeka/IYapayZekaServisi.cs` (arayüz, `BosYapayZekaServisi`, `YapayZekaHatasi`),
+`Sds.Application/YapayZeka/YapayZekaIslemServisi.cs`, `Sds.Application/YapayZeka/OneriTemizleyici.cs`,
+`Sds.Infrastructure/YapayZeka/GeminiYapayZekaServisi.cs` + `Istemler.cs`, `Sds.Api/Controllers/YapayZekaController.cs`,
+`Sds.Domain/Sinavlar/Sinav.Metinler.cs`, `Sds.Domain/OgrenmeCiktilari/SikEslemeKurali.cs`.
+
+- **Yapılandırma:** `YapayZeka__ApiKey` doluysa `GeminiYapayZekaServisi`, boşsa `BosYapayZekaServisi` kaydedilir. Boş servis her çağrıda
+  "yapılandırılmadı" der, arayüz yapay zeka düğmelerini gizler; tüm işler elle yapılabilir. Model `YapayZeka__Model` (varsayılan `gemini-flash-latest`).
+- **Çağrı:** `POST {ApiUrl}/models/{model}:generateContent`, anahtar yalnız `x-goog-api-key` başlığında (URL'de ve logda yok). Yanıt biçimi
+  `responseMimeType: application/json` + `responseSchema` ile sabitlenir. PDF satır içi (base64) gider, DOCX'in metni sunucuda çıkarılıp gönderilir.
+  Zaman aşımı 120 sn. HTTP 401/403/404/429/5xx, güvenlik engeli, yarıda kesilen ya da bozuk yanıt `YapayZekaHatasi` olur → 503 ve Türkçe mesaj.
+- **Gizlilik:** Gemini'ye yalnız soru/şık metinleri, çıktı açıklamaları ve toplu sayılar gider (`DegerlendirmeVerisi`: giren sayısı, ortalama,
+  başarı oranı, soru doğru oranları, en çok seçilen yanlış şık oranı, çıktı başarıları). Öğrenci adı ve numarası hiçbir istekte yoktur.
+- **Önizleme ve onay:** Öneri uçları hiçbir şeyi kaydetmez. `OneriTemizleyici` aralık dışı soru/çıktı numaralarını, geçersiz şık eşlemelerini ve
+  tekrarları atar. Kalıcı olan yalnız öğretim elemanının onayladıklarıdır:
+  - (a) Soru kitapçığı → önizleme tablosu → "Onayla ve Anahtara Aktar": metinler `sinavlar.KitapcikMetinleri`'ne yazılır, doğru cevaplar (ve elle
+    puanda puanlar) cevap anahtarı formuna aktarılır. İşaretsiz sorunun mevcut cevabı korunur. Anahtar yine adımın kendi kaydıyla kesinleşir.
+  - (b) Kitapçık eşleştirme önerisi iki kitapçığın onaylı metnini ister; önerilen A numaraları ve şık eşlemeleri alanlara dolar, "Eşleştirmeyi Kaydet" ile kesinleşir.
+  - (c) Soru–çıktı önerisi ekrandaki (kaydedilmemiş olabilir) çıktılarla ve onaylı A metinleriyle yapılır. Kabul edilen öneriler matrise **eklenir**, mevcut işaretler silinmez.
+  - (d) Değerlendirme taslağı düzenlenip kaydedilir (`PUT .../degerlendirme`, en fazla 4000 karakter); TF-BM-SBA-01'deki "Sınavın Değerlendirmesi" kutusuna yazılır.
+    Kaydetmek içerik değişikliği sayılır: gönderilmiş rapor Taslak'a döner.
+- **Şık eşlemesi:** "CABD" = bu kitapçığın A şıkkı A kitapçığında C, B şıkkı A, … (`SikEslemeKurali`: ilk k harfin bir sıralaması, k 2–5).
+  A dışındaki tüm kitapçıklarda tüm sorulara girilirse şık dağılımı A adlarıyla tek grupta birleşir; eksikse kitapçık kitapçık gösterilir.
+- **İşlem kaydı:** her yapay zeka ucu `[Islem(IslemTuru.YapayZeka)]` taşır; servis çağrıdan önce `IslemBaglami`'na "Model: …" ekler.
+  Servise gitmeden reddedilen istek (400: dosya türü, eksik metin) kaydedilmez.
+- **Testler gerçek API'yi çağırmaz:** birim testleri sahte `HttpMessageHandler` ve kaydedilmiş örnek yanıtlarla (`tests/Sds.UnitTests/YapayZeka/Ornekler`),
+  entegrasyon testleri `SahteYapayZeka` ile çalışır.

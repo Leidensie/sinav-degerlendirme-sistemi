@@ -206,6 +206,17 @@ public class SinavFormuRaporu : IRaporOlusturucu<SinavFormuVerisi>
         satir++;
         Bolum(s, satir++, "SINAVIN DEĞERLENDİRMESİ");
         var kutu = s.Range(satir, 1, satir + 5, SonSutun).Merge();
+        if (!string.IsNullOrWhiteSpace(g.Degerlendirme))
+        {
+            kutu.Value = g.Degerlendirme;
+            // Uzun metin kutuya sığsın: satır yüksekliği metnin kabaca satır sayısına göre.
+            var satirSayisi = g.Degerlendirme.Split('\n').Sum(p => 1 + (p.Length / 140));
+            for (var i = 0; i < 6; i++)
+            {
+                s.Row(satir + i).Height = Math.Max(15, satirSayisi * 13.5 / 6);
+            }
+        }
+
         kutu.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         kutu.Style.Alignment.WrapText = true;
         Cerceve(kutu);

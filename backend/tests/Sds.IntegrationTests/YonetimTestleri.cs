@@ -116,7 +116,7 @@ public class YonetimTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
 
         var durum = await OkuAsync<Sds.Application.YapayZeka.YapayZekaDurumu>(await hoca.GetAsync("/api/yapay-zeka/durum"));
 
-        durum.Should().Be(new Sds.Application.YapayZeka.YapayZekaDurumu(false, "Yapay zeka servisi henüz yapılandırılmadı."));
+        durum.Should().Be(new Sds.Application.YapayZeka.BosYapayZekaServisi().Durum);
         (await Istemci().GetAsync("/api/yapay-zeka/durum")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

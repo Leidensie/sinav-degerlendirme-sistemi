@@ -46,7 +46,7 @@ public static class DependencyInjection
         services.AddScoped<IslemKaydiServisi>();
         services.AddScoped<IslemBaglami>();
         services.AddScoped<RaporGonderimServisi>();
-        services.AddSingleton<IYapayZekaServisi, BosYapayZekaServisi>();
+        services.AddScoped<YapayZekaIslemServisi>();
         return services;
     }
 }

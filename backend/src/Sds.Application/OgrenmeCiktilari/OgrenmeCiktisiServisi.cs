@@ -34,7 +34,7 @@ public class OgrenmeCiktisiServisi(
     public async Task<OgrenmeCiktilariDto> KitapcikEslemesiKaydetAsync(Guid dersId, SinavTuru tur, KitapcikEslemesiIstegi istek, CancellationToken ct = default)
     {
         var (ders, sinav) = await DersVeSinavAsync(dersId, tur, ct);
-        sinav.KitapcikEslemesiniKaydet(istek.Eslemeler ?? new Dictionary<string, IReadOnlyList<int>>(), saat.GetUtcNow());
+        sinav.KitapcikEslemesiniKaydet(istek.Eslemeler ?? new Dictionary<string, IReadOnlyList<int>>(), saat.GetUtcNow(), istek.SikEslemeleri);
         await birimIs.KaydetAsync(ct);
         return Dto(ders, sinav);
     }
@@ -136,7 +136,11 @@ public class OgrenmeCiktisiServisi(
             s.KitapcikEslemesiGerekli,
             s.KitapcikEslemesiTamam,
             anahtarlar.Select(a => new KitapcikDto(
-                a.Kitapcik, a.Sorular.Select(q => q.DogruSiklar).ToList(), a.Sorular.Select(q => q.Puan).ToList(), s.ASorulari(a.Kitapcik))).ToList(),
+                a.Kitapcik,
+                a.Sorular.Select(q => q.DogruSiklar).ToList(),
+                a.Sorular.Select(q => q.Puan).ToList(),
+                s.ASorulari(a.Kitapcik),
+                s.SikEslemeleri(a.Kitapcik))).ToList(),
             s.KitapcikEslemeUyarilari(),
             s.SiraliCiktilar.Select(c => new SinavCiktisiDto(
                 c.Id, c.OgrenmeCiktisiId, c.Sira, c.Kod, c.Aciklama, c.Sorular, c.Sorular.Where(q => q <= aAnahtari.Count).Sum(q => aAnahtari[q - 1].Puan))).ToList(),

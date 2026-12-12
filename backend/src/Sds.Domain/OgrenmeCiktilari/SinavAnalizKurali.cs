@@ -69,13 +69,28 @@ public static class SinavAnalizKurali
             var soruNo = i + 1;
             var cevaplar = ogrenciler.Select(o => (o.Kitapcik, Cevap: o.Cevaplar.Single(c => c.SoruNo == soruNo))).ToList();
             var dogru = cevaplar.Count(c => c.Cevap.Dogru);
-            var siklar = cevaplar.GroupBy(c => c.Kitapcik).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
-            {
-                var ilk = g.First().Cevap;
-                var sayilar = (CevapKurali.GecerliSiklar + CevapKurali.Bos).ToDictionary(s => s, s => g.Count(c => c.Cevap.Verilen == s));
-                return new KitapcikSikDagilimi(g.Key, ilk.KitapcikSoruNo, ilk.DogruSiklar, g.Count(), sayilar);
-            }).ToList();
+            var siklar = HepsiAAdinda(cevaplar)
+                ? [ABirlesik(soruNo, cevaplar.Select(c => c.Cevap).ToList())]
+                : cevaplar.GroupBy(c => c.Kitapcik).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
+                {
+                    var ilk = g.First().Cevap;
+                    var sayilar = (CevapKurali.GecerliSiklar + CevapKurali.Bos).ToDictionary(s => s, s => g.Count(c => c.Cevap.Verilen == s));
+                    return new KitapcikSikDagilimi(g.Key, ilk.KitapcikSoruNo, ilk.DogruSiklar, g.Count(), sayilar);
+                }).ToList();
             return new SoruAnalizi(soruNo, puan, cevaplar.Count, dogru, cevaplar.Count == 0 ? null : (decimal)dogru / cevaplar.Count * 100, siklar);
         }).ToList();
+    }
+
+    /// <summary>
+    /// Birden çok kitapçık var ve A dışındaki her kitapçığın bu sorudaki şık eşlemesi girilmişse dağılım A şık adlarıyla tek grupta birleşir (§8b).
+    /// </summary>
+    private static bool HepsiAAdinda(IReadOnlyList<(string Kitapcik, CevapAyrintisi Cevap)> cevaplar) =>
+        cevaplar.Any(c => c.Kitapcik != "A") && cevaplar.All(c => c.Kitapcik == "A" || c.Cevap.SikEslemesi is not null);
+
+    private static KitapcikSikDagilimi ABirlesik(int soruNo, IReadOnlyList<CevapAyrintisi> cevaplar)
+    {
+        var sayilar = (CevapKurali.GecerliSiklar + CevapKurali.Bos).ToDictionary(s => s, s => cevaplar.Count(c => c.AVerilen == s));
+        var dogru = cevaplar.FirstOrDefault(c => c.SikEslemesi is null)?.DogruSiklar ?? cevaplar[0].ADogruSiklar;
+        return new KitapcikSikDagilimi("A", soruNo, dogru, cevaplar.Count, sayilar);
     }
 }

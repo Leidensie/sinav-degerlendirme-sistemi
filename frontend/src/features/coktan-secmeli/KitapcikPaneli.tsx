@@ -1,31 +1,35 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import type { SinavTuru } from '@/features/dersler/types'
+import { KitapciktanOku } from '@/features/yapay-zeka/KitapciktanOku'
 import { kitapciguGuncelle, puanBicimi, puanToplami, sikDegistir } from './anahtarFormu'
 import { ayristir, optiktenAl, uzunlukUyarisi, yaz } from './anahtarMetni'
 import { aramayaUyar } from './eslestirmeYardimcilari'
 import type { AnahtarFormu, KitapcikAnahtari, OptikSatiri } from './types'
 
 type Props = {
+  s: { dersId: string; tur: SinavTuru }
   form: AnahtarFormu
   kitapcik: KitapcikAnahtari
   satirlar: OptikSatiri[]
   degistir: (f: AnahtarFormu) => void
 }
 
-type Sekme = 'optik' | 'sik' | 'metin'
+type Sekme = 'optik' | 'sik' | 'metin' | 'kitapcik'
 
 const SEKMELER: { id: Sekme; ad: string }[] = [
   { id: 'optik', ad: 'Optikten Seç' },
   { id: 'sik', ad: 'Şık Şık İşaretle' },
   { id: 'metin', ad: 'Metin Olarak Yapıştır' },
+  { id: 'kitapcik', ad: 'Soru Kitapçığından (Yapay Zeka)' },
 ]
 
 /**
- * Bir kitapçığın anahtarı. Üç giriş yolu aynı veriyi düzenler; biri değişince diğerleri güncellenir.
+ * Bir kitapçığın anahtarı. Dört giriş yolu (biri yapay zekayla soru kitapçığından) aynı veriyi düzenler; biri değişince diğerleri güncellenir.
  * Anahtar tamamsa panel kapalı (özet) açılır, "Düzenle" ile yeniden açılır.
  */
-export function KitapcikPaneli({ form, kitapcik, satirlar, degistir }: Props) {
+export function KitapcikPaneli({ s, form, kitapcik, satirlar, degistir }: Props) {
   const girilen = kitapcik.cevaplar.filter((c) => c.length > 0).length
   const tamam = girilen === form.soruSayisi
   const [acik, setAcik] = useState(!tamam)
@@ -83,6 +87,7 @@ export function KitapcikPaneli({ form, kitapcik, satirlar, degistir }: Props) {
           {sekme === 'optik' && <OptiktenSec form={form} kitapcik={kitapcik} satirlar={satirlar} guncelle={guncelle} />}
           {sekme === 'sik' && <SikIsaretleme form={form} kitapcik={kitapcik} guncelle={guncelle} />}
           {sekme === 'metin' && <MetinGirisi form={form} kitapcik={kitapcik} guncelle={guncelle} />}
+          {sekme === 'kitapcik' && <KitapciktanOku s={s} form={form} kitapcik={kitapcik} degistir={degistir} />}
           <div className="flex justify-end">
             <Button varyant="ikincil" boyut="kucuk" onClick={() => setAcik(false)}>
               Paneli Kapat

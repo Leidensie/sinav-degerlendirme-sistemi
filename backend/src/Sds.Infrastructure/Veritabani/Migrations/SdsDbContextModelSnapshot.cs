@@ -392,6 +392,9 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
+                    b.Property<string>("SikEslemeleri")
+                        .HasColumnType("jsonb");
+
                     b.HasKey("SinavId", "Kitapcik");
 
                     b.ToTable("sinav_kitapcik_eslemeleri", (string)null);
@@ -686,6 +689,10 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Property<bool>("CokluDogru")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Degerlendirme")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
                     b.Property<Guid>("DersId")
                         .HasColumnType("uuid");
 
@@ -708,6 +715,10 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("HarfSemasi")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("KitapcikMetinleri")
+                        .IsRequired()
                         .HasColumnType("jsonb");
 
                     b.Property<int>("KitapcikSayisi")

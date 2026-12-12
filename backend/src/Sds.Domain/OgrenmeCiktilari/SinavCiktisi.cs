@@ -52,18 +52,26 @@ public class KitapcikSoruEslemesi
     /// <summary><c>ASorulari[j - 1]</c>: kitapçığın j. sorusunun A kitapçığındaki numarası.</summary>
     public IReadOnlyList<int> ASorulari { get; private set; } = [];
 
+    /// <summary>Soru sırasıyla şık eşlemeleri (<see cref="SikEslemeKurali"/>); hiç girilmediyse boş, soru bazında boş eleman "aynı sıra".</summary>
+    public IReadOnlyList<string?>? SikEslemeleri { get; private set; }
+
     private KitapcikSoruEslemesi()
     {
     }
 
-    internal KitapcikSoruEslemesi(Guid sinavId, string kitapcik, IReadOnlyList<int> aSorulari)
+    internal KitapcikSoruEslemesi(Guid sinavId, string kitapcik, IReadOnlyList<int> aSorulari, IReadOnlyList<string?>? sikEslemeleri)
     {
         SinavId = sinavId;
         Kitapcik = kitapcik;
         ASorulari = aSorulari;
+        SikEslemeleri = sikEslemeleri;
     }
 
-    internal void Guncelle(IReadOnlyList<int> aSorulari) => ASorulari = aSorulari;
+    internal void Guncelle(IReadOnlyList<int> aSorulari, IReadOnlyList<string?>? sikEslemeleri)
+    {
+        ASorulari = aSorulari;
+        SikEslemeleri = sikEslemeleri;
+    }
 }
 
 /// <summary>Kaydedilecek çıktı; sıra listedeki sırasıdır.</summary>

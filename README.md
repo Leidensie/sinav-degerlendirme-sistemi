@@ -135,7 +135,8 @@ docs/      gereksinimler, nasıl çalışır, veritabanı, kurulum, ilerleme, ö
 | `ConnectionStrings__Varsayilan` | Yalnız yerel `dotnet run` için (Docker'da compose kendisi kurar) |
 | `Jwt__Anahtar` | En az 32 karakter, gizli |
 | `Jwt__SureDakika` | Oturum süresi (varsayılan 480) |
-| `YapayZeka__ApiUrl`, `YapayZeka__ApiKey` | Yapay zeka servisi (henüz yok; boş kalınca kart "Yakında" görünür) |
+| `YapayZeka__ApiKey` | Google Gemini API anahtarı (Google AI Studio). Boşsa yapay zeka düğmeleri "yapılandırılmadı" der, her iş elle yapılabilir |
+| `YapayZeka__Model` | Gemini model adı (boşsa `gemini-flash-latest`) |
 | `WEB_PORT` | Docker'da web portu (varsayılan 80) |
 | `Tohumlama__DemoHesaplar` | Boş veritabanında demo hesapları (varsayılan `true`) |
 

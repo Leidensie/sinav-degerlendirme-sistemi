@@ -18,7 +18,8 @@ public record GenelBilgiDto(
     decimal MaksPuan,
     int KitapcikSayisi,
     DateTimeOffset? TamamlanmaTarihi,
-    DateOnly? SinavTarihi);
+    DateOnly? SinavTarihi,
+    string? Degerlendirme = null);
 
 /// <param name="Sayilar">"A".."E" ve "-" (boş) → öğrenci sayısı.</param>
 public record SikDagilimiDto(string Kitapcik, int KitapcikSoruNo, string DogruSiklar, int OgrenciSayisi, IReadOnlyDictionary<string, int> Sayilar);

@@ -273,6 +273,8 @@ Sihirbazın hangi adımda kaldığı ve hesapta kullanılan kuralların snapshot
 | AnalizKurallari | jsonb | evet | Tamamlanırken kopyalanan analiz kuralları (başarı eşikleri vb.) |
 | HarfSemasi | jsonb | evet | Tamamlanırken kopyalanan harf notu şeması |
 | TamamlanmaTarihi | timestamptz | evet | "Kaydet ve Analizi Gör" zamanı |
+| KitapcikMetinleri | jsonb | | Onaylanan soru kitapçığı metinleri (yapay zekayla okunup düzeltilmiş): `[{Kitapcik, Sorular: [{SoruNo, Metin, Secenekler, DogruCevap, Puan, Okunamadi}]}]`, varsayılan `[]` |
+| Degerlendirme | varchar(4000) | evet | "Sınavın Değerlendirmesi" metni; TF-BM-SBA-01'deki kutuya yazılır |
 
 **`sinav_dosyalari`**: yüklenen optik dosyaları ve sınıf listeleri. `(SinavId, Tur, Sira)` tekildir.
 
@@ -342,6 +344,7 @@ Sihirbazın hangi adımda kaldığı ve hesapta kullanılan kuralların snapshot
 | SinavId | uuid | → `sinavlar` (CASCADE) |
 | Kitapcik | varchar | |
 | ASorulari | jsonb | Sıra sıra A kitapçığındaki soru numaraları |
+| SikEslemeleri | jsonb (boş olabilir) | Sıra sıra şık eşlemesi ("CABD": bu kitapçığın A şıkkı A'da C'dir); girilmeyen soru `null` |
 
 **`sinav_ogrencileri`**: eşleştirme onaylanınca oluşan son öğrenci listesi. Not düzenleme ve analiz bu tabloyu kullanır.
 

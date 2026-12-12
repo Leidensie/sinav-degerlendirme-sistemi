@@ -1,0 +1,22 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "{\"sorular\": [{\"soruNo\": 1, \"metin\": \"Bağlı listenin başına eleman eklemenin zaman karmaşıklığı nedir?\", \"secenekler\": [{\"harf\": \"A\", \"metin\": \"O(1)\"}, {\"harf\": \"B\", \"metin\": \"O(n)\"}, {\"harf\": \"C\", \"metin\": \"O(log n)\"}, {\"harf\": \"D\", \"metin\": \"O(n²)\"}], \"dogruCevap\": \"a\", \"puan\": 5, \"okunamadi\": false}, {\"soruNo\": 2, \"metin\": \"Yığın (stack) hangi ilkeyle çalışır?\", \"secenekler\": [{\"harf\": \"A\", \"metin\": \"FIFO\"}, {\"harf\": \"B\", \"metin\": \"LIFO\"}, {\"harf\": \"C\", \"metin\": \"Öncelik\"}, {\"harf\": \"D\", \"metin\": \"Rastgele\"}], \"dogruCevap\": null, \"puan\": null, \"okunamadi\": false}, {\"soruNo\": 3, \"metin\": \"[şekil] Şekildeki ağacın yüksekliği\", \"secenekler\": [], \"dogruCevap\": null, \"puan\": null, \"okunamadi\": true}], \"uyarilar\": [\"3. sorudaki şekil okunamadı.\"]}"
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 1200,
+    "candidatesTokenCount": 800,
+    "totalTokenCount": 2000
+  },
+  "modelVersion": "gemini-flash-latest"
+}
