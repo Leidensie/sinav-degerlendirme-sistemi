@@ -10,7 +10,7 @@ Mevcut sistem sıfırdan yeniden yazılıyor. Tek geliştirici, yerel demo (Dock
 ## Teknoloji
 - Backend: ASP.NET Core 8 Web API, EF Core + Npgsql (PostgreSQL 16), JWT, ClosedXML, xUnit + FluentAssertions
 - Frontend: React 18 + TypeScript + Vite, Tailwind CSS, TanStack Query, React Router, React Hook Form + Zod, Recharts
-- Altyapı: Docker Compose (db, api, web/nginx), GitHub Actions
+- Altyapı: tek Docker imajı (API derlenmiş arayüzü `wwwroot`'tan sunar), Docker Compose (db + uygulama), Render + Neon (canlı), GitHub Actions
 
 ## Klasör yapısı
 ```
@@ -69,7 +69,7 @@ docker compose up -d db                       # sadece veritabanı
 cd backend && dotnet run --project src/Sds.Api   # API: http://localhost:5080 (Swagger: /swagger)
 cd backend && dotnet test
 cd frontend && npm install && npm run dev        # http://localhost:5173 (/api → 5080 proxy)
-docker compose up --build                     # hepsi birlikte: http://localhost
+docker compose up --build                     # hepsi birlikte (temiz kurulum, .env'de başlangıç hesapları): http://localhost
 cd backend && dotnet ef migrations add <Ad> -p src/Sds.Infrastructure -s src/Sds.Api
 ```
 

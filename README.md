@@ -4,13 +4,14 @@ Selçuk Üniversitesi için optik okuyucu çıktısından not, harf notu, öğre
 
 - **Backend**: ASP.NET Core 8 Web API, EF Core + PostgreSQL 16, JWT, ClosedXML
 - **Frontend**: React 18 + TypeScript + Vite, Tailwind CSS, TanStack Query
-- **Altyapı**: Docker Compose (db, api, web/nginx), GitHub Actions
+- **Altyapı**: tek Docker imajı (API derlenmiş arayüzü de sunar), Docker Compose (yerel), Render + Neon PostgreSQL (canlı), GitHub Actions
 
 ## Belgeler
 
 | Dosya | İçerik |
 |---|---|
 | [`docs/GEREKSINIMLER.md`](docs/GEREKSINIMLER.md) | Sistemin ne yapması gerektiği: ekranlar, kurallar, hesap tanımları, raporlar |
+| [`docs/GEREKSINIMLER-v2.md`](docs/GEREKSINIMLER-v2.md) | Geri bildirim sonrası değişiklikler (roller, işlem kayıtları, yapay zeka, turlar, canlıya alma); çelişkide bu geçerlidir |
 | [`docs/NASIL-CALISIR.md`](docs/NASIL-CALISIR.md) | Kuralların kodda nasıl uygulandığı: optik okuma, eşleştirme, puan ve yuvarlama, istatistik, dönem hesabı, güvenlik, istek akışı |
 | [`docs/VERITABANI.md`](docs/VERITABANI.md) | Tablolar, sütunlar, ilişkiler (mermaid şeması), psql ve DBeaver ile bağlanma, yedek |
 | [`docs/KURULUM.md`](docs/KURULUM.md) | Geliştirme makinesinin kurulumu (CachyOS / Arch) |
@@ -23,9 +24,11 @@ Gerekenler: Docker + Docker Compose v2.
 
 ```bash
 cp .env.example .env
-# .env içinde en az şu ikisini değiştirin:
+# .env içinde en az şunları doldurun:
 #   POSTGRES_PASSWORD=<güçlü bir şifre>   (ConnectionStrings__Varsayilan satırındaki şifreyle aynı olmalı; o satır yalnız yerel geliştirme içindir)
 #   Jwt__Anahtar=<openssl rand -base64 48 çıktısı>
+#   Tohumlama__DekanlikEposta / Tohumlama__DekanlikSifre               (başlangıç hesapları, aşağıya bakın)
+#   Tohumlama__BolumBaskaniEposta / Tohumlama__BolumBaskaniSifre
 docker compose up --build
 ```
 
@@ -34,14 +37,30 @@ Hazır olunca: **http://localhost** (port doluysa `.env`'de `WEB_PORT=8080` → 
 | Servis | Ne yapar |
 |---|---|
 | `db` | PostgreSQL 16; veriler `sds-db` biriminde kalır (5432 yerel geliştirme için de açık) |
-| `api` | ASP.NET Core API; açılışta migration'ları uygular, varsayılan ayarları ve (boş veritabanında) demo hesaplarını ekler. Dışarı açılmaz |
-| `web` | nginx: derlenmiş arayüzü sunar, `/api` isteklerini `api`'ye aktarır |
+| `uygulama` | Kökteki `Dockerfile`'dan tek imaj: ASP.NET Core API + derlenmiş React arayüzü (`wwwroot`). Açılışta migration'ları uygular, varsayılan ayarları ve (boş veritabanında) başlangıç hesaplarını ekler. Canlıda (Render) çalışan imajın aynısıdır |
 
 Durdurmak: `docker compose down` (veriler korunur) · Veritabanını da silmek: `docker compose down -v`.
 
+### Temiz kurulum ve başlangıç hesapları
+
+Varsayılan kurulum **temizdir**: demo kullanıcı, ders ya da öğrenci verisi yoktur. Veritabanında hiç kullanıcı yokken API yalnız iki hesap açar:
+
+| Hesap | Rol | E-posta ve geçici şifre |
+|---|---|---|
+| Dekanlık | Dekanlık | `Tohumlama__DekanlikEposta`, `Tohumlama__DekanlikSifre` |
+| Bölüm başkanı | Bölüm Başkanı, Bilgisayar Mühendisliği | `Tohumlama__BolumBaskaniEposta`, `Tohumlama__BolumBaskaniSifre` |
+
+- Geçici şifre en az 12 karakter olmalı, harf ve rakam içermelidir. Örnek üretim: `printf 'Gecici-%s-7\n' "$(openssl rand -hex 4)"`.
+- İlk girişte şifre değiştirmek zorunludur.
+- Değerler eksik ya da kurala aykırıysa API açılmaz ve eksikleri tek tek listeler.
+- Kullanıcısı olan veritabanında bu değişkenler okunmaz, var olan hesaplar değiştirilmez.
+- İsteğe bağlı: `Tohumlama__DekanlikAdSoyad`, `Tohumlama__BolumBaskaniAdSoyad`, `...PersonelNo` (sonradan da değiştirilebilir).
+
+Bundan sonra Dekanlık dönemi açar, bölüm başkanı öğretim elemanı hesaplarını ve dersleri ekler. Her rol ilk girişinde kısa bir tanıtım turu görür.
+
 ### Demo hesapları
 
-Veritabanı boşken otomatik eklenir (yalnız yerel/test ortamı için; ilk girişte şifre değiştirme istenmez):
+Yalnız demo betikleri açar (`./demo-baslat.sh` ve `./demo-veri-hazirla.sh`, `Tohumlama__DemoVeri=true` ile; yalnız yerel/test ortamı, ilk girişte şifre değiştirme istenmez):
 
 | Rol | E-posta | Şifre |
 |---|---|---|
@@ -51,7 +70,7 @@ Veritabanı boşken otomatik eklenir (yalnız yerel/test ortamı için; ilk giri
 | Öğretim Elemanı | `hoca2@selcuk.edu.tr` | `Hoca2.2026!` |
 | Yardımcı Öğretim Elemanı | `yardimci@selcuk.edu.tr` | `Yardimci.2026!` |
 
-Hepsi "Teknoloji Fakültesi / Bilgisayar Mühendisliği" bölümündedir. Gerçek kurulumda `.env`'de `Tohumlama__DemoHesaplar=false` yapın.
+Hepsi "Teknoloji Fakültesi / Bilgisayar Mühendisliği" bölümündedir. Canlı ve gerçek kurulumda `Tohumlama__DemoVeri` her zaman `false` kalır (varsayılan).
 Yeni hesapları bölüm başkanı (Bölüm Yönetimi › Bölüm Kullanıcıları), bölüm başkanlarını Dekanlık (Bölümler) açar; ilk şifre rastgele üretilir ve yalnız bir kez gösterilir.
 
 ### Demo verisi
@@ -73,7 +92,7 @@ hoca BIL301'e `yardimci@selcuk.edu.tr`'yi yardımcı atar ve sınavları girer:
 
 1. **Giriş**: `hoca@selcuk.edu.tr` / `Hoca.2026!` → ders panosu (BIL301, MAT102). BIL301 sayfasının altında Yardımcı Öğretim Elemanları kartı.
 2. **Hazır analiz**: BIL301 › Vize › *Analiz Raporu*: kartlar, puan ve harf dağılımı, öğrenme çıktıları, soru başarıları, şık dağılımı, öğrenci incelemesi,
-   İyi / Orta / Kötü Kağıtlar (her gruptan 1–10 kağıt), *Yapay Zeka Yorumu* kartı ("Yakında"). **Excel İndir**, **Resmi Form (TF-BM-SBA-01)** ve **İOK Excel** düğmeleri.
+   İyi / Orta / Kötü Kağıtlar (her gruptan 1–10 kağıt), *Sınavın Değerlendirmesi* kartı (elle ya da yapay zeka taslağıyla). **Excel İndir**, **Resmi Form (TF-BM-SBA-01)** ve **İOK Excel** düğmeleri.
 3. **Canlı sınav girişi**: MAT102 › Vize › Sihirbaz (çoktan seçmeli):
    1. Dosyalar: `optik.txt` + `sinif-listesi.xlsx`
    2. Cevap anahtarı: "Optikten Seç" (000000000 satırları), 25 soru × 4 puan
@@ -116,7 +135,7 @@ cd backend && dotnet test          # birim + entegrasyon (entegrasyon testleri T
 cd frontend && npm run lint && npm test && npm run build
 ```
 
-CI (GitHub Actions) her PR'da aynı adımları ve Docker imajlarının derlenmesini çalıştırır.
+CI (GitHub Actions) her PR'da aynı adımları çalıştırır; ayrıca tek imajı derler, temiz kurulumla açar ve Render gibi `PORT` verilerek açılmasını dener.
 
 ### Proje yapısı
 
@@ -127,17 +146,95 @@ tools/ornek-veri/   sahte test verisi üretici
 docs/      gereksinimler, nasıl çalışır, veritabanı, kurulum, ilerleme, özet
 ```
 
+## Roller ve tanıtım turları
+
+| Rol | Kapsam | Başlıca işler |
+|---|---|---|
+| Dekanlık | Fakülte | Akademik dönemler, bölümler ve başkanlar, notlandırma yönetmeliği, optik form, tüm raporlar ve işlem kayıtları |
+| Bölüm Başkanı | Kendi bölümü | Bölüm kullanıcıları, dersler ve eğitmen ataması, şifre talepleri, gönderilen raporlar (revizyon isteme) |
+| Öğretim Elemanı | Kendi dersleri | Sınav sihirbazı, puanlama, öğrenme çıktıları, analiz, dönem değerlendirmesi, yardımcı atama, rapor gönderme |
+| Yardımcı Öğretim Elemanı | Atandığı ders | Öğretim elemanının sınav işlemleri; rapor gönderemez, yardımcı atayamaz |
+
+Bir kullanıcı birden çok rol taşıyabilir; üst çubukta çalışma alanları arasında geçer. Her çalışma alanının giriş sayfası ilk açıldığında o rolün
+tanıtım turu bir kez gösterilir (tarayıcıda, kullanıcı başına saklanır). Kullanıcı menüsündeki **Turu Başlat** turu yeniden açar.
+Tur metinleri tek dosyadadır: `frontend/src/features/tur/turMetinleri.ts` (bilgi kutularıyla aynı yazım kuralları, testle denetlenir).
+
+## Canlıya alma (Render + Neon)
+
+Canlı sistem tek bir Render web servisidir (kök `Dockerfile`: API + derlenmiş arayüz aynı imajda) ve Neon'daki PostgreSQL'e SSL ile bağlanır.
+Ayarlar kökteki [`render.yaml`](render.yaml) Blueprint dosyasındadır. Gizli değerler depoya yazılmaz, Render panelinde girilir.
+
+**Gerekenler:** GitHub deposuna erişim, Neon hesabı, Render hesabı. Yapay zeka için isteğe bağlı olarak Google AI Studio anahtarı.
+
+### 1. Neon: veritabanı
+
+1. https://console.neon.tech › **New Project**: ad `sds`, PostgreSQL 16, bölge **AWS Europe Central 1 (Frankfurt)** (Render servisiyle aynı bölge).
+2. Proje panosunda **Connect**: veritabanını seçin. **Connection pooling kapalı** (doğrudan bağlantı) dizesini kopyalayın:
+   `postgresql://<kullanici>:<sifre>@ep-<...>.eu-central-1.aws.neon.tech/<veritabani>?sslmode=require&channel_binding=require`
+   - Bu biçim olduğu gibi kullanılabilir; uygulama açılışta Npgsql biçimine çevirir ve SSL zorunlu kalır.
+   - Anahtar=değer biçimi de olur: `Host=ep-<...>.neon.tech;Database=<vt>;Username=<k>;Password=<s>;SSL Mode=Require`.
+   - Pooling'li (`-pooler`) adres kullanılmaz: migration'lar açılışta doğrudan bağlantıyla uygulanır.
+3. Tablo oluşturmanız gerekmez: API ilk açılışta migration'ları uygular.
+
+### 2. Başlangıç hesaplarını belirleyin
+
+Dekanlık ve bölüm başkanı için e-posta ve geçici şifre seçin (en az 12 karakter, harf ve rakam). Örnek: `printf 'Gecici-%s-7\n' "$(openssl rand -hex 4)"`.
+Geçici şifreleri sahiplerine güvenli bir yoldan iletin; ilk girişte değiştirmeleri zorunludur.
+
+### 3. Render: web servisi
+
+1. https://dashboard.render.com › **New** › **Blueprint** › GitHub deposunu bağlayın, dal `main`. Render `render.yaml`'ı okur ve
+   `sds` adlı tek bir Docker web servisi önerir (Frankfurt, free plan, sağlık ucu `/api/saglik`).
+2. `sync: false` olan değerleri girin (aşağıdaki tablo). `Jwt__Anahtar` Render tarafından rastgele üretilir.
+3. **Apply**. İlk derleme 5-10 dakika sürer. Loglarda sırasıyla migration'lar, iki satır `Başlangıç hesabı eklendi: ...` ve `Now listening on` görünür.
+4. Deneme: `https://<servis-adı>.onrender.com/api/saglik` → `Healthy` (veritabanı bağlantısını da yoklar). Ana adres giriş ekranını açar.
+
+Render `PORT` değişkenini verir (varsayılan 10000); imaj bu portu dinler, verilmezse 8080'i.
+
+### 4. İlk giriş
+
+1. Dekanlık hesabıyla girin, şifreyi değiştirin. Tanıtım turundan sonra **Akademik Dönemler**'den güncel dönemi açın, fakülte adını (Bölümler sayfası) kontrol edin.
+2. Bölüm başkanı hesabıyla girin, şifreyi değiştirin. **Bölüm Kullanıcıları**'ndan öğretim elemanlarını açın, **Bölüm Dersleri**'nden dersleri ekleyip eğitmen atayın.
+3. İsterseniz Render › Environment'tan `Tohumlama__*Sifre` değerlerini silin; kullanıcısı olan veritabanında zaten okunmazlar.
+
+### 5. Güncelleme ve yedek
+
+- `render.yaml`'da `autoDeploy: false`: `main`'e gelen değişiklik kendiliğinden yayına çıkmaz. Render › **Manual Deploy** › *Deploy latest commit*.
+- Yeni sürüm açılırken migration'ları kendisi uygular. Öncesinde Neon › **Branches** › *Create branch* ile veritabanının anlık kopyasını alın (geri dönüş noktası).
+
+### Canlı ortam değişkenleri
+
+| Değişken | Zorunlu | Değer |
+|---|---|---|
+| `ConnectionStrings__Varsayilan` | Evet | Neon bağlantı dizesi (`postgresql://...?sslmode=require` ya da anahtar=değer biçimi) |
+| `Jwt__Anahtar` | Evet | Render üretir (`generateValue`). Değişirse açık oturumlar düşer |
+| `Jwt__Yayinci`, `Jwt__Hedef`, `Jwt__SureDakika` | Hayır | `render.yaml`'da: `sds-api`, `sds-web`, `480` |
+| `Tohumlama__DemoVeri` | Hayır | `render.yaml`'da `false`. Canlıda değiştirmeyin |
+| `Tohumlama__DekanlikEposta`, `Tohumlama__DekanlikSifre` | İlk açılışta | Dekanlık başlangıç hesabı |
+| `Tohumlama__BolumBaskaniEposta`, `Tohumlama__BolumBaskaniSifre` | İlk açılışta | Bilgisayar Mühendisliği bölüm başkanı başlangıç hesabı |
+| `YapayZeka__ApiKey` | Hayır | Google AI Studio anahtarı. Boşsa yapay zeka düğmeleri "yapılandırılmadı" der |
+| `YapayZeka__Model` | Hayır | Boşsa `gemini-flash-latest` |
+| `PORT` | Hayır | Render kendisi verir |
+
+### Ücretsiz planın sınırları
+
+- Render free: 15 dakika istek gelmezse servis uyur, sonraki ilk istek yaklaşık bir dakika sürer. 512 MB bellek.
+- Neon free: boşta kalan veritabanı uyur, ilk bağlantı birkaç saniye gecikir. Uygulama dosya saklamaz (yüklenen dosyalar işlenip veritabanına yazılır),
+  bu yüzden Render'ın kalıcı olmayan diski sorun değildir.
+- `sslmode=require` bağlantıyı şifreler ama sunucu sertifikasını doğrulamaz. Sertifika doğrulaması için `sslmode=verify-full` (imajdaki sistem sertifikalarıyla) ilk canlı kurulumda denenecek.
+
 ## Yapılandırma
 
 | Değişken | Açıklama |
 |---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Veritabanı |
-| `ConnectionStrings__Varsayilan` | Yalnız yerel `dotnet run` için (Docker'da compose kendisi kurar) |
+| `ConnectionStrings__Varsayilan` | Yerel `dotnet run` ve canlı (Neon) için; Docker Compose kendisi kurar. Anahtar=değer ya da `postgresql://` biçimi |
 | `Jwt__Anahtar` | En az 32 karakter, gizli |
 | `Jwt__SureDakika` | Oturum süresi (varsayılan 480) |
 | `YapayZeka__ApiKey` | Google Gemini API anahtarı (Google AI Studio). Boşsa yapay zeka düğmeleri "yapılandırılmadı" der, her iş elle yapılabilir |
 | `YapayZeka__Model` | Gemini model adı (boşsa `gemini-flash-latest`) |
-| `WEB_PORT` | Docker'da web portu (varsayılan 80) |
-| `Tohumlama__DemoHesaplar` | Boş veritabanında demo hesapları (varsayılan `true`) |
+| `WEB_PORT` | Docker Compose'da uygulamanın portu (varsayılan 80) |
+| `Tohumlama__DekanlikEposta`, `Tohumlama__DekanlikSifre`, `Tohumlama__BolumBaskaniEposta`, `Tohumlama__BolumBaskaniSifre` | Temiz kurulumun başlangıç hesapları (yukarıya bakın) |
+| `Tohumlama__DemoVeri` | `true` ise boş veritabanına demo hesapları eklenir (yalnız demo betikleri açar; varsayılan `false`) |
 
 Optik form alan konumları, sınav türü kodları, harf notu şeması, ağırlıklar ve eşikler koda gömülü değildir: Yönetim Paneli'nden değiştirilir.
