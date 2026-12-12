@@ -1,0 +1,22 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "{\"oneriler\": [{\"soruNo\": 1, \"birincil\": 1, \"ikincil\": null, \"gerekce\": \"Karmaşıklık analizi\"}, {\"soruNo\": 2, \"birincil\": 2, \"ikincil\": 1, \"gerekce\": \"Veri yapısı seçimi\"}]}"
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 1200,
+    "candidatesTokenCount": 800,
+    "totalTokenCount": 2000
+  },
+  "modelVersion": "gemini-flash-latest"
+}

@@ -1,0 +1,22 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "{\"metin\": \"Sınava 108 öğrenci girmiş, ortalama 59,9 ve başarı oranı %51,9'dur.\\n- 3. soru (%22 doğru) tekrar anlatılmalıdır.\"}"
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 1200,
+    "candidatesTokenCount": 800,
+    "totalTokenCount": 2000
+  },
+  "modelVersion": "gemini-flash-latest"
+}

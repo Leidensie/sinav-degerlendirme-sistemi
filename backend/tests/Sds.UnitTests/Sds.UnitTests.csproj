@@ -30,6 +30,7 @@
   <ItemGroup>
     <!-- Gerçek dosyaların biçiminde, sahte adlı küçük test dosyaları (backend/tests/TestVerisi). -->
     <None Include="..\TestVerisi\**" LinkBase="TestVerisi" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="YapayZeka\Ornekler\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

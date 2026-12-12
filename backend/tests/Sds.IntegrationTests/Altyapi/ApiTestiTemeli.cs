@@ -19,6 +19,7 @@ public abstract class ApiTestiTemeli(ApiFabrikasi fabrika) : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Fabrika.Saat.Sifirla();
+        Fabrika.YapayZeka.Sifirla();
         await Fabrika.VeritabaniniTemizleAsync();
     }
 

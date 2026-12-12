@@ -20,6 +20,9 @@ public class ApiFabrikasi : WebApplicationFactory<Program>, IAsyncLifetime
 
     public AyarlanabilirSaat Saat { get; } = new();
 
+    /// <summary>Gerçek Gemini yerine; testler gerçek API'yi asla çağırmaz.</summary>
+    public SahteYapayZeka YapayZeka { get; } = new();
+
     public string BaglantiDizesi => _veritabani.GetConnectionString();
 
     public async Task InitializeAsync()
@@ -38,7 +41,11 @@ public class ApiFabrikasi : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.ConfigureTestServices(s => s.Replace(ServiceDescriptor.Singleton<TimeProvider>(Saat)));
+        builder.ConfigureTestServices(s =>
+        {
+            s.Replace(ServiceDescriptor.Singleton<TimeProvider>(Saat));
+            s.Replace(ServiceDescriptor.Singleton<Sds.Application.YapayZeka.IYapayZekaServisi>(YapayZeka));
+        });
     }
 
     /// <summary>Migration geçmişi dışındaki tüm tabloları boşaltır.</summary>

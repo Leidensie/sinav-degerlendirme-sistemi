@@ -7,6 +7,7 @@ using Sds.Application.Auth;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.IslemKayitlari;
+using Sds.Application.YapayZeka;
 using Sds.Domain.Dersler;
 using Sds.Domain.IslemKayitlari;
 using Sds.Domain.Kullanicilar;
@@ -61,10 +62,18 @@ public class IslemKaydiFiltresi(
         var ders = dersId is { } id ? await dersler.GetirAsync(id, ct) : null;
 
         var sonuc = await next();
-        if (sonuc.Exception is not null && !sonuc.ExceptionHandled
-            || sonuc.Result is ObjectResult { StatusCode: >= 400 } or StatusCodeResult { StatusCode: >= 400 })
+        // Yapay zeka çağrısı başarısız olsa da kaydedilir (§8: her çağrı model adıyla); diğer işlemlerde yalnız başarılı olan.
+        var yapayZekaHatasi = islem.Tur == IslemTuru.YapayZeka && sonuc.Exception is YapayZekaHatasi h ? h : null;
+        if (yapayZekaHatasi is null
+            && (sonuc.Exception is not null && !sonuc.ExceptionHandled
+                || sonuc.Result is ObjectResult { StatusCode: >= 400 } or StatusCodeResult { StatusCode: >= 400 }))
         {
             return;
+        }
+
+        if (yapayZekaHatasi is not null)
+        {
+            baglam.Ekle($"Başarısız: {yapayZekaHatasi.Message}");
         }
 
         try

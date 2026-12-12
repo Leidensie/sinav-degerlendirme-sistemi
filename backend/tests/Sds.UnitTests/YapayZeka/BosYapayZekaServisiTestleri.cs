@@ -1,7 +1,5 @@
 using FluentAssertions;
-using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.YapayZeka;
-using Sds.Domain.Dersler;
 
 namespace Sds.UnitTests.YapayZeka;
 
@@ -12,25 +10,18 @@ public class BosYapayZekaServisiTestleri
     [Fact]
     public void Yapilandirilmamis_gorunur()
     {
-        _servis.Yapilandirildi.Should().BeFalse();
-        _servis.Durum.Should().Be(new YapayZekaDurumu(false, "Yapay zeka servisi henüz yapılandırılmadı."));
+        _servis.Durum.Yapilandirildi.Should().BeFalse();
+        _servis.Durum.Model.Should().BeNull();
+        _servis.Durum.Mesaj.Should().Contain("YapayZeka__ApiKey");
     }
 
     [Fact]
-    public async Task Sinav_yorumu_uretmez_yapilandirilmadi_mesaji_doner()
+    public async Task Her_cagri_acik_mesajla_reddedilir()
     {
-        var istek = new SinavYorumuIstegi("BIL301", "Veri Yapıları", SinavTuru.Vize, 30, 62.5m, 70, [new CiktiOzeti("Problemi modeller", 55)]);
+        var ayristir = () => _servis.KitapcikAyristirAsync(new KitapcikBelgesi("a.pdf", "application/pdf", [1]));
+        var degerlendir = () => _servis.DegerlendirmeUretAsync(new DegerlendirmeVerisi("BIL301", "Ad", "Vize", "Çoktan Seçmeli", 1, 50, 50, 60, [], []));
 
-        var yorum = await _servis.SinavYorumuUretAsync(istek);
-
-        yorum.Should().Be(new SinavYorumu(false, "Yapay zeka servisi henüz yapılandırılmadı."));
-    }
-
-    [Fact]
-    public async Task Yapilandirilmamis_servis_cikti_onermez()
-    {
-        var katalog = new List<KaynakCiktisi> { new(Guid.NewGuid(), "Problem çözer", ["2026-2027 Güz · Vize"]) };
-
-        (await _servis.BenzerCiktilariOnerAsync("problem cozer", katalog)).Should().BeEmpty();
+        await ayristir.Should().ThrowAsync<YapayZekaHatasi>().WithMessage("*elle tamamlayabilirsiniz*");
+        await degerlendir.Should().ThrowAsync<YapayZekaHatasi>();
     }
 }

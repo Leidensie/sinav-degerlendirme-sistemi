@@ -31,8 +31,9 @@ services:
       Jwt__Yayinci: ${Jwt__Yayinci:-sds-api}
       Jwt__Hedef: ${Jwt__Hedef:-sds-web}
       Jwt__SureDakika: ${Jwt__SureDakika:-480}
-      YapayZeka__ApiUrl: ${YapayZeka__ApiUrl:-}
+      # Yapay zeka (Google Gemini): anahtar boşsa yapay zeka düğmeleri "yapılandırılmadı" der, manuel yollar çalışır.
       YapayZeka__ApiKey: ${YapayZeka__ApiKey:-}
+      YapayZeka__Model: ${YapayZeka__Model:-}
       # Boş veritabanında demo hesaplarını ekler (admin / yonetici.hoca / hoca). Gerçek kurulumda false yapın.
       Tohumlama__DemoHesaplar: ${Tohumlama__DemoHesaplar:-true}
     # API dış dünyaya açılmaz; web (nginx) /api isteklerini aktarır. Yerel 'dotnet run' 5080'i kullandığı için çakışma olmaz.

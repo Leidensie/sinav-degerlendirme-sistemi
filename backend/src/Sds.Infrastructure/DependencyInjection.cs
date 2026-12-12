@@ -1,28 +1,31 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Sds.Application.Analiz;
 using Sds.Application.Auth;
 using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.DonemDegerlendirme;
+using Sds.Application.IslemKayitlari;
 using Sds.Application.Kullanicilar;
 using Sds.Application.Kurum;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Optik;
 using Sds.Application.Ortak;
-using Sds.Application.Puanlama;
 using Sds.Application.PuanListesi;
-using Sds.Application.IslemKayitlari;
+using Sds.Application.Puanlama;
 using Sds.Application.Raporlama;
 using Sds.Application.Raporlar;
 using Sds.Application.Sinavlar;
 using Sds.Application.SinifListesi;
+using Sds.Application.YapayZeka;
 using Sds.Infrastructure.Depolar;
 using Sds.Infrastructure.Dosyalar;
 using Sds.Infrastructure.Kimlik;
 using Sds.Infrastructure.Raporlar;
 using Sds.Infrastructure.Veritabani;
+using Sds.Infrastructure.YapayZeka;
 
 namespace Sds.Infrastructure;
 
@@ -32,6 +35,26 @@ public static class DependencyInjection
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        // Yapay zeka (GEREKSINIMLER-v2 §8): anahtar yalnız ortam değişkeninde; yoksa servis "yapılandırılmadı" der, manuel yollar çalışır.
+        var bolum = configuration.GetSection("YapayZeka");
+        var yapayZeka = new YapayZekaAyarlari
+        {
+            ApiKey = bolum["ApiKey"],
+            Model = bolum["Model"],
+            ApiUrl = bolum["ApiUrl"],
+            ZamanAsimiSaniye = int.TryParse(bolum["ZamanAsimiSaniye"], out var sn) && sn > 0 ? sn : 120,
+        };
+        if (string.IsNullOrWhiteSpace(yapayZeka.ApiKey))
+        {
+            services.AddSingleton<IYapayZekaServisi, BosYapayZekaServisi>();
+        }
+        else
+        {
+            services.AddSingleton(yapayZeka);
+            services.AddSingleton<IYapayZekaServisi>(sp => new GeminiYapayZekaServisi(
+                new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, yapayZeka, sp.GetRequiredService<ILogger<GeminiYapayZekaServisi>>()));
+        }
+
         var baglanti = configuration.GetConnectionString(BaglantiAdi)
             ?? throw new InvalidOperationException(
                 $"'ConnectionStrings:{BaglantiAdi}' tanımlı değil. Kök dizindeki .env dosyasını kontrol edin (.env.example'a bakın).");
