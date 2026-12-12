@@ -7,13 +7,13 @@
 export const BILGI_METINLERI = {
   // Giriş ve hesap
   giris:
-    'Kurumsal e-posta adresiniz ve şifrenizle giriş yapın. Öğretim üyeleri ders panosuna, yöneticiler yönetim paneline yönlendirilir. Şifrenizi hatırlamıyorsanız "Şifremi unuttum" bağlantısıyla talep oluşturun, şifreniz yönetici onayından sonra sıfırlanır.',
+    'Kurumsal e-posta adresiniz ve şifrenizle giriş yapın. Rolünüze göre ders panosuna, bölüm yönetimine ya da Dekanlık ekranlarına yönlendirilirsiniz. Şifrenizi hatırlamıyorsanız "Şifremi unuttum" bağlantısıyla talep oluşturun, öğretim elemanlarının talebini bölüm başkanı, bölüm başkanlarınınkini Dekanlık onaylar.',
   sifreDegistir:
     'İlk girişinizde ya da şifreniz sıfırlandıktan sonra sisteme devam etmeden önce yeni bir şifre belirlemeniz gerekir. Mevcut şifrenizi ve iki kez yeni şifrenizi girin. Yeni şifre en az 8 karakter olmalı, en az bir harf ve bir rakam içermelidir.',
 
   // Dersler
   dersPanosu:
-    'Seçili akademik yılda eğitmeni olduğunuz dersler burada listelenir. Sınav girişi ve raporlar için dersin kartını açın, yeni ders tanımlamak için "Yeni Ders Ekle" düğmesini kullanın. Geçmiş yılların derslerine Akademik Yıl seçiminden ulaşabilirsiniz.',
+    'Seçili akademik yılda eğitmeni ya da yardımcısı olduğunuz dersler burada listelenir. Sınav girişi ve raporlar için dersin kartını açın. Dersler bölüm başkanı tarafından tanımlanır, eksik bir ders için bölüm başkanınıza başvurun.',
   dersSayfasi:
     'Dersin Vize, Final, Bütünleme ve Dönem Değerlendirme kartları burada yer alır. Sınav girişi, düzenleme ve analiz işlemleri kartların menüsünden yapılır. Dönem değerlendirmesi, vize ile final ya da vize ile bütünleme tamamlanmadan açılmaz.',
 
@@ -49,11 +49,23 @@ export const BILGI_METINLERI = {
   donemDegerlendirme:
     'Ağırlıklı ortalama, harf notu ve Geçti, Şartlı, Kaldı durumları tamamlanmış sınavlardan hesaplanır. Şartlı öğrencilerin sonucu için GANO bilgilerini tabloya girin ya da "GANO Yükle" ile dosyadan yükleyin. Yönetmelik sonradan değişirse sonuçlar değişmez, güncel kurallar için yeniden hesaplama yapın.',
 
-  // Yönetim paneli
+  // Dekanlık
+  dekanlikBolumler:
+    'Fakültenin bölümleri ve bölüm başkanları bu sayfada tanımlanır. Bölüm başkanı atandığında önceki başkanın başkanlık yetkisi kalkar. Bölüm başkanlarının şifresini buradan sıfırlayabilirsiniz, geçici şifre yalnız bir kez gösterilir.',
+  dekanlikDonemler:
+    'Akademik dönemleri bu sayfadan açar, kapatır ve arşivlersiniz. Bölüm başkanları yalnız açık dönemlere ders ekleyebilir, kapalı dönemde sınav işlemleri sürer. Arşivlenen dönem salt okunur olur ve bu işlem geri alınamaz.',
+
+  // Bölüm başkanı
+  bolumDersler:
+    'Bölümünüzün seçili yıldaki dersleri burada listelenir. Açık dönemlere ders ekleyebilir, dersin adını ve bilgilerini düzenleyebilir, derslere öğretim elemanı atayabilirsiniz. Sınav kaydı olan ders silinemez.',
+  bolumKullanicilar:
+    'Bölümünüzdeki öğretim elemanı ve yardımcı öğretim elemanı hesapları bu sayfada yönetilir. Yeni hesabın ilk şifresi rastgele üretilir, yalnız bir kez gösterilir ve ilk girişte değiştirilmesi gerekir. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.',
+  bolumSifreTalepleri:
+    'Bölümünüzdeki öğretim elemanlarının ve yardımcıların şifre sıfırlama talepleri burada listelenir. Onayladığınız talepte rastgele bir geçici şifre üretilir ve yalnız bir kez gösterilir. Talebi gönderenin kimliğinden emin değilseniz onaylamadan önce kullanıcıyla iletişime geçin.',
+
+  // Dekanlık ayarları
   yonetimSifreTalepleri:
-    'Kullanıcıların "Şifremi unuttum" bağlantısıyla oluşturduğu talepler bu sayfada listelenir. Onayladığınız talepte kullanıcının şifresi sayfanın altındaki kurala göre sıfırlanır ve ilk girişte yeni şifre belirlemesi istenir. Talebi gönderenin kimliğinden emin değilseniz onaylamadan önce kullanıcıyla iletişime geçin.',
-  yonetimKullanicilar:
-    'Öğretim üyesi ekleme, yönetici yetkisi verme ve derslere eğitmen atama işlemleri buradan yapılır. Yeni kullanıcının ilk şifresi sayfadaki kurala göre oluşturulur ve ilk girişte değiştirilmesi zorunludur. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.',
+    'Kullanıcıların "Şifremi unuttum" bağlantısıyla oluşturduğu talepler bu sayfada listelenir. Onayladığınız talepte rastgele bir geçici şifre üretilir ve yalnız bir kez gösterilir, kullanıcı ilk girişte yeni şifre belirler. Talebi gönderenin kimliğinden emin değilseniz onaylamadan önce kullanıcıyla iletişime geçin.',
   yonetimNotlandirma:
     'Harf notu şemalarını, sınav ağırlıklarını, geçme eşiğini ve şartlı geçme kurallarını bu sayfadan düzenlersiniz. Vize ve final ağırlıklarının toplamı yüzde 100 olmalıdır. Değişiklikler tamamlanmış sınavları ve açılmış dönem değerlendirmelerini değiştirmez, bundan sonraki hesaplamalarda kullanılır.',
   yonetimOptikForm:
@@ -81,8 +93,12 @@ export const BILGI_SAYFA_ADLARI: Record<BilgiAnahtari, string> = {
   sinavAnalizi: 'Sınav Başarı Analiz Raporu (çoktan seçmeli)',
   acikUcluAnaliz: 'Açık Uçlu Sınav Analizi',
   donemDegerlendirme: 'Dönem Değerlendirme',
-  yonetimSifreTalepleri: 'Yönetim · Şifre Sıfırlama Talepleri',
-  yonetimKullanicilar: 'Yönetim · Kullanıcı İşlemleri',
-  yonetimNotlandirma: 'Yönetim · Notlandırma Yönetmeliği',
-  yonetimOptikForm: 'Yönetim · Optik Form Ayarları',
+  dekanlikBolumler: 'Dekanlık · Bölümler',
+  dekanlikDonemler: 'Dekanlık · Akademik Dönemler',
+  bolumDersler: 'Bölüm Yönetimi · Bölüm Dersleri',
+  bolumKullanicilar: 'Bölüm Yönetimi · Bölüm Kullanıcıları',
+  bolumSifreTalepleri: 'Bölüm Yönetimi · Şifre Sıfırlama Talepleri',
+  yonetimSifreTalepleri: 'Dekanlık · Şifre Sıfırlama Talepleri',
+  yonetimNotlandirma: 'Dekanlık · Notlandırma Yönetmeliği',
+  yonetimOptikForm: 'Dekanlık · Optik Form Ayarları',
 }

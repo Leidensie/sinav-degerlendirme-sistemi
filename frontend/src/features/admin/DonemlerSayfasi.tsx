@@ -7,15 +7,9 @@ import { OnayModali } from '@/components/ui/OnayModali'
 import { Spinner } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
-import { donemAdi, donemDurumuAdi } from '@/features/dersler/etiketler'
+import { donemAdi, donemDurumuAdi, donemDurumuRozeti } from '@/features/dersler/etiketler'
 import type { AkademikDonemDurumu, Donem } from '@/features/dersler/types'
 import { useAkademikDonemler, useDonemIslemi, type AkademikDonem } from './api'
-
-const durumRozeti: Record<AkademikDonemDurumu, string> = {
-  Acik: 'bg-green-100 text-green-800',
-  Kapali: 'bg-vurgu-100 text-gray-800',
-  Arsiv: 'bg-gray-200 text-gray-700',
-}
 
 /** Bu yıldan başlayarak önerilen akademik yıllar ("2026-2027"). */
 function yilSecenekleri(): string[] {
@@ -112,7 +106,7 @@ export function DonemlerSayfasi() {
                     {d.yil} {donemAdi[d.donem]}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${durumRozeti[d.durum]}`}>{donemDurumuAdi[d.durum]}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${donemDurumuRozeti[d.durum]}`}>{donemDurumuAdi[d.durum]}</span>
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">{d.dersSayisi}</td>
                   <td className="px-4 py-3">

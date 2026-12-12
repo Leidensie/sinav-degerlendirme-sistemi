@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api'
+import { apiDelete, apiGet, apiPost } from '@/lib/api'
 import type { AkademikYillar, DersDetay, DersOzeti, Egitmen, YardimciAdayi } from './types'
 
 const derslerAnahtari = ['dersler'] as const

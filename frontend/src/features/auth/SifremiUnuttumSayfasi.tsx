@@ -19,14 +19,13 @@ export function SifremiUnuttumSayfasi() {
   return (
     <GirisCercevesi
       baslik="Şifremi Unuttum"
-      aciklama="E-posta adresinizi girin. Talebiniz sistem yöneticisinin onayına gönderilir."
+      aciklama="E-posta adresinizi girin. Talebiniz bölüm başkanınızın, bölüm başkanıysanız Dekanlığın onayına gönderilir."
     >
       {talep.isSuccess ? (
         <div className="space-y-4">
           <Uyari tur="basari">
-            Talebiniz alındı. Yönetici onayladığında şifreniz <strong>e-postanızın @ öncesi + personel numaranız + *</strong>{' '}
-            olarak sıfırlanır (örn. ali@selcuk.edu.tr, 12345 → <code>ali12345*</code>). İlk girişte yeni şifre belirlemeniz
-            istenecektir.
+            Talebiniz alındı. Talep onaylandığında sizin için geçici bir şifre üretilir ve onaylayan kişi tarafından size iletilir.
+            Geçici şifreyle girdiğinizde yeni şifre belirlemeniz istenecektir.
           </Uyari>
           <Link to="/giris" className="block text-center text-sm font-medium text-vurgu-600 hover:underline">
             Giriş ekranına dön

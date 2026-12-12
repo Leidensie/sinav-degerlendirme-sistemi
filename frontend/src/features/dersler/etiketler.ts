@@ -40,3 +40,9 @@ function tersBul<T extends string>(tablo: Record<T, string>, yol: string | null 
 
 export const yoldanSinavTuru = (yol: string | null | undefined) => tersBul(sinavTuruYollari, yol)
 export const yoldanSinavFormati = (yol: string | null | undefined) => tersBul(sinavFormatiYollari, yol)
+
+export const donemDurumuRozeti: Record<AkademikDonemDurumu, string> = {
+  Acik: 'bg-green-100 text-green-800',
+  Kapali: 'bg-vurgu-100 text-gray-800',
+  Arsiv: 'bg-gray-200 text-gray-700',
+}

@@ -61,7 +61,7 @@ export function DosyaYuklemeAdimi({ s, ileri }: Props) {
   return (
     <div className="space-y-4">
       <Uyari tur="uyari">
-        Sistem yöneticisi tarafından girilmiş güncel optik format kullanılmaktadır.
+        Dekanlığın tanımladığı güncel optik format kullanılmaktadır.
         <OptikFormatDetayi format={d.guncelOptikFormat} />
       </Uyari>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
