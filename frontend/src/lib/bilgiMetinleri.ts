@@ -43,7 +43,7 @@ export const BILGI_METINLERI = {
 
   // Raporlar
   sinavAnalizi:
-    'Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Bir öğrencinin cevaplarını Öğrenci Performans İncelemesi bölümünden tek tek inceleyebilirsiniz. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
+    'Tamamlanan sınavın puan dağılımı, soru ve şık bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Öğrenci cevapları Öğrenci Performans İncelemesi bölümünde, seçilen sayıda iyi, orta ve kötü kağıt da İyi / Orta / Kötü Kağıtlar bölümünde görünür. Resmi form (TF-BM-SBA-01) bu kağıt seçimiyle, analiz Excel dosyasıyla birlikte sağ üstteki düğmelerden indirilir.',
   acikUcluAnaliz:
     'Açık uçlu sınavın puan ve harf notu dağılımı, soru bazlı başarısı ve öğrenme çıktısı sonuçları burada gösterilir. Soru bazlı değerler yalnızca soru puanı girilmiş öğrencilerden hesaplanır. Resmi form (TF-BM-SBA-01) ve analiz Excel dosyası sağ üstteki düğmelerle indirilir.',
   donemDegerlendirme:

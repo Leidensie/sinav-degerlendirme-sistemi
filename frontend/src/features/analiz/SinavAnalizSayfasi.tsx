@@ -15,11 +15,12 @@ import { yuzde } from '@/features/ogrenme-ciktilari/ciktiYardimcilari'
 import { useSinav } from '@/features/sinav-sihirbazi/api'
 import { sinavTarihiYaz } from '@/features/sinav-sihirbazi/sinavTarihi'
 import { AcikUcluAnalizIcerigi } from './AcikUcluAnaliz'
-import { analizExcelIndir, resmiFormIndir, useSinavAnalizi } from './api'
+import { analizExcelIndir, resmiFormIndir, useSinavAnalizi, useKagitSayisi } from './api'
 import { sayiYaz } from './analizYardimcilari'
 import { PuanDagilimiGrafigi, SeviyeLejanti, SoruHalkasi } from './Grafikler'
 import { CiktiBasarilari, HarfDagilimiKarti, OgrenciIncelemesi, SikDagilimiTablosu } from './RaporBolumleri'
 import type { SinavAnalizi } from './types'
+import { IokKagitlariKarti } from './IokKagitlariKarti'
 import { useRaporGezinme } from '@/features/raporlar/api'
 import { YapayZekaKarti } from '@/features/yapay-zeka/YapayZekaKarti'
 
@@ -47,6 +48,7 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
   const analiz = useSinavAnalizi(ders.id, tur)
   const bilgi = useBilgiKutusu('sinavAnalizi')
   const { dersYolu, geriEtiketi, duzenlenebilir } = useRaporGezinme(ders)
+  const [kagit] = useKagitSayisi()
 
   const breadcrumb = (
     <div className="print:hidden">
@@ -110,7 +112,7 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
           <IndirDugmesi varyant="ikincil" indir={() => analizExcelIndir(ders.id, tur)} title="Sade analiz Excel'i (özet, sorular, öğrenme çıktıları)">
             Excel İndir
           </IndirDugmesi>
-          <IndirDugmesi indir={() => resmiFormIndir(ders.id, tur)} title="TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İOK Kağıt)">
+          <IndirDugmesi indir={() => resmiFormIndir(ders.id, tur, kagit)} title="TF-BM-SBA-01 – Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İOK Kağıt)">
             Resmi Form (TF-BM-SBA-01)
           </IndirDugmesi>
         </div>
@@ -163,6 +165,7 @@ function AnalizIcerigi({ ders, tur }: { ders: DersDetay; tur: SinavTuru }) {
 
       <SikDagilimiTablosu a={a} />
       <OgrenciIncelemesi a={a} />
+      <IokKagitlariKarti dersId={ders.id} tur={tur} />
       {duzenlenebilir && <YapayZekaKarti />}
     </div>
   )
