@@ -1,16 +1,13 @@
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { Logo } from '@/components/ui/Logo'
 import { useOturum } from '@/features/auth/useOturum'
-import { rolVar } from '@/features/auth/yonlendirme'
+import { calismaAlanlari } from '@/features/auth/yonlendirme'
 import { KullaniciMenusu } from './KullaniciMenusu'
 
+/** Üst çubuk: birden çok rolü olan kullanıcı için çalışma alanları arasında geçiş (birleşik menü, GEREKSINIMLER-v2 §1). */
 export function AnaLayout() {
   const { kullanici } = useOturum()
-  const { pathname } = useLocation()
-  const yonetimde = pathname.startsWith('/yonetim')
-  // "Admin Yönetimi" düğmesi yalnız Admin + Öğretim Üyesi için (yalnız admin zaten panelde yaşar).
-  const yonetimDugmesi =
-    kullanici && rolVar(kullanici, 'Admin') && rolVar(kullanici, 'OgretimUyesi') && !yonetimde
+  const alanlar = kullanici ? calismaAlanlari(kullanici) : []
 
   return (
     <div className="min-h-screen">
@@ -23,15 +20,22 @@ export function AnaLayout() {
               <div className="text-xs text-gray-500">Selçuk Üniversitesi</div>
             </div>
           </Link>
+          {alanlar.length > 1 && (
+            <nav aria-label="Çalışma alanları" className="ml-4 hidden gap-1 md:flex">
+              {alanlar.map((a) => (
+                <NavLink
+                  key={a.yol}
+                  to={a.yol}
+                  className={({ isActive }) =>
+                    `rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-vurgu-100 font-medium text-gray-900' : 'text-gray-600 hover:bg-gray-100'}`
+                  }
+                >
+                  {a.etiket}
+                </NavLink>
+              ))}
+            </nav>
+          )}
           <div className="ml-auto flex items-center gap-3">
-            {yonetimDugmesi && (
-              <Link
-                to="/yonetim"
-                className="rounded-md border border-vurgu-500 px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-vurgu-50"
-              >
-                Admin Yönetimi
-              </Link>
-            )}
             <KullaniciMenusu />
           </div>
         </div>

@@ -6,7 +6,7 @@ namespace Sds.UnitTests.Kullanicilar;
 
 public class KullaniciTestleri
 {
-    private static Kullanici Yeni(Rol roller = Rol.OgretimUyesi) =>
+    private static Kullanici Yeni(Rol roller = Rol.OgretimElemani) =>
         new("Deneme Hoca", " Deneme@Selcuk.edu.tr ", "123", null, roller, "hash");
 
     [Fact]
@@ -29,11 +29,11 @@ public class KullaniciTestleri
     [Fact]
     public void Admin_ve_ogretim_uyesi_iki_role_de_sahiptir()
     {
-        var k = Yeni(Rol.Admin | Rol.OgretimUyesi);
+        var k = Yeni(Rol.Dekanlik | Rol.OgretimElemani);
 
-        k.RoluVar(Rol.Admin).Should().BeTrue();
-        k.RoluVar(Rol.OgretimUyesi).Should().BeTrue();
-        Yeni(Rol.Admin).RoluVar(Rol.OgretimUyesi).Should().BeFalse();
+        k.RoluVar(Rol.Dekanlik).Should().BeTrue();
+        k.RoluVar(Rol.OgretimElemani).Should().BeTrue();
+        Yeni(Rol.Dekanlik).RoluVar(Rol.OgretimElemani).Should().BeFalse();
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class KullaniciTestleri
 
 public class GuvenlikDamgasiTestleri
 {
-    private static Kullanici Yeni() => new("Deneme Hoca", "d@selcuk.edu.tr", "1", null, Rol.OgretimUyesi, "hash");
+    private static Kullanici Yeni() => new("Deneme Hoca", "d@selcuk.edu.tr", "1", null, Rol.OgretimElemani, "hash");
 
     [Fact]
     public void Sifre_degisince_sifirlaninca_ve_pasiflesince_damga_degisir()
@@ -86,7 +86,7 @@ public class GuvenlikDamgasiTestleri
     [Fact]
     public void Ilk_giris_zorunlulugu_istenirse_kapatilabilir()
     {
-        new Kullanici("Demo", "demo@selcuk.edu.tr", "1", null, Rol.Admin, "hash", sifreDegistirmeli: false)
+        new Kullanici("Demo", "demo@selcuk.edu.tr", "1", null, Rol.Dekanlik, "hash", sifreDegistirmeli: false)
             .MustChangePassword.Should().BeFalse();
     }
 }

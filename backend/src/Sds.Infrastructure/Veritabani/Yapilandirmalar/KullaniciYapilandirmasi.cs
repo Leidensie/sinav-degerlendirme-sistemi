@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.Kurum;
 
 namespace Sds.Infrastructure.Veritabani.Yapilandirmalar;
 
@@ -17,5 +18,27 @@ public class KullaniciYapilandirmasi : IEntityTypeConfiguration<Kullanici>
         b.Property(k => k.Unvan).HasMaxLength(100);
         b.Property(k => k.SifreHash).IsRequired();
         b.Property(k => k.GuvenlikDamgasi).HasMaxLength(64).IsRequired();
+        b.HasOne<Bolum>().WithMany().HasForeignKey(k => k.BolumId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class FakulteYapilandirmasi : IEntityTypeConfiguration<Fakulte>
+{
+    public void Configure(EntityTypeBuilder<Fakulte> b)
+    {
+        b.ToTable("fakulteler");
+        b.HasKey(f => f.Id);
+        b.Property(f => f.Ad).HasMaxLength(Fakulte.AdEnUzun).IsRequired();
+    }
+}
+
+public class BolumYapilandirmasi : IEntityTypeConfiguration<Bolum>
+{
+    public void Configure(EntityTypeBuilder<Bolum> b)
+    {
+        b.ToTable("bolumler");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Ad).HasMaxLength(Bolum.AdEnUzun).IsRequired();
+        b.HasOne<Fakulte>().WithMany().HasForeignKey(x => x.FakulteId).OnDelete(DeleteBehavior.Restrict);
     }
 }

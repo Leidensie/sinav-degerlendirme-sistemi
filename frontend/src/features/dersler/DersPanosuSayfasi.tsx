@@ -1,21 +1,17 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
 import { useBilgiKutusu } from '@/components/bilgi/useBilgiKutusu'
-import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { SayfaYukleniyor, Spinner } from '@/components/ui/Spinner'
 import { Uyari } from '@/components/ui/Uyari'
 import { useAkademikYillar, useDersler } from './api'
-import { donemAdi } from './etiketler'
+import { donemAdi, donemDurumuRozeti } from './etiketler'
 import type { DersOzeti } from './types'
-import { YeniDersModali } from './YeniDersModali'
 import { dersEtiketleri, donemlereAyir, yilSecenekleri } from './yardimcilar'
 
 export function DersPanosuSayfasi() {
   const yillar = useAkademikYillar()
   const [arama, setArama] = useSearchParams()
-  const [modalAcik, setModalAcik] = useState(false)
   const bilgi = useBilgiKutusu('dersPanosu')
 
   const seciliYil = arama.get('yil') ?? yillar.data?.guncelYil
@@ -35,7 +31,7 @@ export function DersPanosuSayfasi() {
             <h1 className="text-xl font-semibold">Derslerim</h1>
             <BilgiDugmesi bilgi={bilgi} />
           </div>
-          <p className="text-sm text-gray-500">Eğitmeni olduğunuz dersler</p>
+          <p className="text-sm text-gray-500">Eğitmeni ya da yardımcısı olduğunuz dersler</p>
         </div>
         <label className="flex items-center gap-2 text-sm text-gray-600">
           Akademik Yıl
@@ -52,7 +48,6 @@ export function DersPanosuSayfasi() {
             ))}
           </select>
         </label>
-        <Button onClick={() => setModalAcik(true)}>+ Yeni Ders Ekle</Button>
       </div>
       <BilgiKutusu bilgi={bilgi} />
 
@@ -71,10 +66,7 @@ export function DersPanosuSayfasi() {
       ) : dersler.data.length === 0 ? (
         <Card className="py-12 text-center">
           <p className="font-medium">{yil} akademik yılında dersiniz yok.</p>
-          <p className="mt-1 text-sm text-gray-500">Ders kodu ve adını girerek yeni bir ders ekleyebilirsiniz.</p>
-          <Button className="mt-4" onClick={() => setModalAcik(true)}>
-            + Yeni Ders Ekle
-          </Button>
+          <p className="mt-1 text-sm text-gray-500">Dersler bölüm başkanı tarafından tanımlanır ve eğitmen olarak atanırsınız.</p>
         </Card>
       ) : (
         donemlereAyir(dersler.data).map(({ donem, dersler: donemDersleri }) => (
@@ -92,8 +84,6 @@ export function DersPanosuSayfasi() {
           </section>
         ))
       )}
-
-      <YeniDersModali acik={modalAcik} kapat={() => setModalAcik(false)} yil={yil} />
     </div>
   )
 }
@@ -105,7 +95,17 @@ function DersKarti({ ders }: { ders: DersOzeti }) {
       to={`/dersler/${ders.id}`}
       className="group block rounded-lg border border-gray-200 border-l-4 border-l-vurgu-500 bg-white p-5 shadow-sm transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-vurgu-600"
     >
-      <div className="text-sm font-semibold text-vurgu-600">{ders.kod}</div>
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-sm font-semibold text-vurgu-600">{ders.kod}</div>
+        <div className="flex flex-wrap justify-end gap-1">
+          {ders.rol === 'Yardimci' && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">Yardımcı</span>}
+          {ders.donemDurumu !== 'Acik' && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${donemDurumuRozeti[ders.donemDurumu]}`}>
+              {ders.donemDurumu === 'Arsiv' ? 'Arşiv' : 'Dönem Kapalı'}
+            </span>
+          )}
+        </div>
+      </div>
       <div className="mt-1 font-medium text-gray-900 group-hover:underline">{ders.ad}</div>
       {etiketler.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">

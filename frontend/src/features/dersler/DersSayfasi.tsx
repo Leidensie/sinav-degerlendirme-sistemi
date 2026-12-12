@@ -10,8 +10,7 @@ import { SayfaYukleniyor } from '@/components/ui/Spinner'
 import { Uyari } from '@/components/ui/Uyari'
 import { ApiHatasi } from '@/lib/api'
 import { useDers } from './api'
-import { DersDuzenleModali } from './DersDuzenleModali'
-import { DersSilModali } from './DersSilModali'
+import { YardimcilarKarti } from './YardimcilarKarti'
 import { COKTAN_SECMELI_ADIMLARI } from '@/features/sinav-sihirbazi/adimlar'
 import { useSinavOlustur } from '@/features/sinav-sihirbazi/api'
 import { SinavSilModali } from '@/features/sinav-sihirbazi/SinavSilModali'
@@ -40,7 +39,6 @@ export function DersSayfasi() {
   const ders = useDers(dersId)
   const navigate = useNavigate()
   const [yeniSinavTuru, setYeniSinavTuru] = useState<SinavTuru | null>(null)
-  const [pencere, setPencere] = useState<'duzenle' | 'sil' | null>(null)
   const [silinecekSinav, setSilinecekSinav] = useState<SinavTuru | null>(null)
   const olustur = useSinavOlustur(dersId ?? '')
   const bilgi = useBilgiKutusu('dersSayfasi')
@@ -49,33 +47,26 @@ export function DersSayfasi() {
   if (ders.isError) return <DersHatasi hata={ders.error} />
 
   const d = ders.data
+  const arsiv = d.donemDurumu === 'Arsiv'
   return (
     <div className="space-y-6">
       <Breadcrumb ogeler={[{ etiket: `${d.kod} – ${d.ad}` }]} />
       <div className="flex flex-wrap items-start gap-3">
         <DersBasligi ders={d} bilgi={bilgi} />
-        <div className="ml-auto flex gap-2">
-          <Button varyant="ikincil" onClick={() => setPencere('duzenle')}>
-            Dersi Düzenle
-          </Button>
-          <Button
-            varyant="ikincil"
-            className="text-red-600"
-            disabled={!d.silinebilir}
-            title={d.silinebilir ? undefined : 'Sınav kaydı olan ders silinemez. Önce sınavları silin.'}
-            onClick={() => setPencere('sil')}
-          >
-            Dersi Sil
-          </Button>
-        </div>
       </div>
       <BilgiKutusu bilgi={bilgi} />
+      {arsiv && (
+        <Uyari tur="bilgi">
+          Bu dersin dönemi arşivlendi. Kayıtlar salt okunurdur, analiz ve raporları görüntüleyebilir ve indirebilirsiniz.
+        </Uyari>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {d.sinavlar.map((s) => (
           <SinavKartiBileseni
             key={s.tur}
             kart={s}
+            saltOkunur={arsiv}
             yeniSinav={() => setYeniSinavTuru(s.tur)}
             sihirbaz={() => navigate(sihirbazYolu(d.id, s.tur))}
             analiz={() => navigate(analizYolu(d.id, s.tur))}
@@ -85,8 +76,7 @@ export function DersSayfasi() {
         <DonemDegerlendirmeKarti ders={d} />
       </div>
 
-      <DersDuzenleModali ders={d} acik={pencere === 'duzenle'} kapat={() => setPencere(null)} />
-      <DersSilModali ders={d} acik={pencere === 'sil'} kapat={() => setPencere(null)} />
+      {d.rolum === 'Egitmen' && <YardimcilarKarti ders={d} />}
       {silinecekSinav && (
         <SinavSilModali dersId={d.id} tur={silinecekSinav} acik kapat={() => setSilinecekSinav(null)} />
       )}
@@ -122,16 +112,24 @@ function DersBasligi({ ders, bilgi }: { ders: DersDetay; bilgi: BilgiKutusuDurum
       <p className="mt-1 text-sm text-gray-500">
         {ders.egitmenler.length > 1 ? 'Eğitmenler' : 'Eğitmen'}:{' '}
         {ders.egitmenler.map((e) => (e.unvan ? `${e.unvan} ${e.adSoyad}` : e.adSoyad)).join(', ')}
+        {ders.yardimcilar.length > 0 && (
+          <>
+            {' · '}
+            {ders.yardimcilar.length > 1 ? 'Yardımcılar' : 'Yardımcı'}:{' '}
+            {ders.yardimcilar.map((e) => (e.unvan ? `${e.unvan} ${e.adSoyad}` : e.adSoyad)).join(', ')}
+          </>
+        )}
       </p>
     </div>
   )
 }
 
 const SINAV_YOK = 'Henüz sınav girişi yapılmadı.'
+const ARSIV = 'Arşivlenen dönemde değişiklik yapılamaz.'
 
-type KartProps = { kart: SinavKarti; yeniSinav: () => void; sihirbaz: () => void; analiz: () => void; sil: () => void }
+type KartProps = { kart: SinavKarti; saltOkunur: boolean; yeniSinav: () => void; sihirbaz: () => void; analiz: () => void; sil: () => void }
 
-function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, analiz, sil }: KartProps) {
+function SinavKartiBileseni({ kart, saltOkunur, yeniSinav, sihirbaz, analiz, sil }: KartProps) {
   const ad = sinavTuruAdi[kart.tur]
   const taslak = kart.durum === 'Taslak'
 
@@ -143,10 +141,10 @@ function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, analiz, sil }: KartProp
         <AcilirMenu
           etiket={`${ad} işlemleri`}
           ogeler={[
-            { etiket: 'Yeni Sınav Girişi', tikla: yeniSinav, pasifNedeni: kart.sinavVar ? 'Bu türde sınav zaten var.' : undefined },
+            { etiket: 'Yeni Sınav Girişi', tikla: yeniSinav, pasifNedeni: saltOkunur ? ARSIV : kart.sinavVar ? 'Bu türde sınav zaten var.' : undefined },
             { etiket: 'Sınavı Düzenle', tikla: sihirbaz, pasifNedeni: kart.sinavVar ? undefined : SINAV_YOK },
             { etiket: 'Analiz', tikla: analiz, pasifNedeni: !kart.sinavVar ? SINAV_YOK : taslak ? 'Sınav girişi henüz tamamlanmadı.' : undefined },
-            { etiket: 'Sınavı Sil', tikla: sil, pasifNedeni: kart.sinavVar ? undefined : SINAV_YOK },
+            { etiket: 'Sınavı Sil', tikla: sil, pasifNedeni: saltOkunur ? ARSIV : kart.sinavVar ? undefined : SINAV_YOK },
           ]}
         />
       </div>
@@ -158,7 +156,7 @@ function SinavKartiBileseni({ kart, yeniSinav, sihirbaz, analiz, sil }: KartProp
             : `${kart.format ? sinavFormatiAdi[kart.format] : ''} sınav girişi tamamlandı.`}
       </p>
       {!kart.sinavVar ? (
-        <Button varyant="ikincil" className="mt-4" onClick={yeniSinav}>
+        <Button varyant="ikincil" className="mt-4" onClick={yeniSinav} disabled={saltOkunur} title={saltOkunur ? ARSIV : undefined}>
           Yeni Sınav Girişi
         </Button>
       ) : taslak ? (

@@ -11,7 +11,7 @@ EnvDosyasi.Yukle(Directory.GetCurrentDirectory());
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
-    .AddControllers()
+    .AddControllers(o => o.Filters.Add<ArsivFiltresi>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<HataYakalayici>();

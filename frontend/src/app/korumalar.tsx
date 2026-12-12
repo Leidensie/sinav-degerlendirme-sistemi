@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { SayfaYukleniyor } from '@/components/ui/Spinner'
 import type { Rol } from '@/features/auth/types'
 import { useOturum } from '@/features/auth/useOturum'
-import { anaSayfaYolu, rolVar } from '@/features/auth/yonlendirme'
+import { anaSayfaYolu, rollerdenBiriVar } from '@/features/auth/yonlendirme'
 
 type GeriDonusDurumu = { geriDon?: string } | null
 
@@ -25,11 +25,14 @@ export function OturumGerekli() {
   return <Outlet />
 }
 
-/** Rolü olmayan kullanıcıyı kendi ana sayfasına gönderir. OturumGerekli'nin içinde kullanılır. */
-export function RolGerekli({ rol }: { rol: Rol }) {
+/**
+ * Rollerden hiçbiri olmayan kullanıcıyı kendi ana sayfasına gönderir. OturumGerekli'nin içinde kullanılır.
+ * Yalnız arayüz kolaylığıdır: asıl yetki denetimi sunucudadır.
+ */
+export function RolGerekli({ roller }: { roller: readonly Rol[] }) {
   const { kullanici } = useOturum()
   if (!kullanici) return null
-  if (!rolVar(kullanici, rol)) return <Navigate to={anaSayfaYolu(kullanici)} replace />
+  if (!rollerdenBiriVar(kullanici, roller)) return <Navigate to={anaSayfaYolu(kullanici)} replace />
   return <Outlet />
 }
 

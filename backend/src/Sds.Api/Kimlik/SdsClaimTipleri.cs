@@ -8,6 +8,9 @@ public static class SdsClaimTipleri
     public const string Eposta = "email";
     public const string Rol = "role";
 
+    /// <summary>Kullanıcının bağlı olduğu bölüm (Dekanlıkta yok).</summary>
+    public const string Bolum = "bolum";
+
     /// <summary>"true" ise kullanıcı yalnızca şifre değiştirme uçlarına erişebilir.</summary>
     public const string SifreDegistirmeli = "sifre_degistirmeli";
 

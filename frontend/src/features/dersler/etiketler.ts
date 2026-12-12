@@ -1,6 +1,9 @@
-import type { Donem, OgretimTuru, SinavFormati, SinavTuru } from './types'
+import type { AkademikDonemDurumu, Donem, OgretimTuru, SinavFormati, SinavTuru } from './types'
 
 export const donemAdi: Record<Donem, string> = { Guz: 'Güz', Bahar: 'Bahar' }
+
+/** Akademik dönemin durumu (Dekanlık açar, kapatır, arşivler). */
+export const donemDurumuAdi: Record<AkademikDonemDurumu, string> = { Acik: 'Açık', Kapali: 'Kapalı', Arsiv: 'Arşiv' }
 
 export const ogretimTuruAdi: Record<OgretimTuru, string> = {
   NormalOgretim: 'NÖ',
@@ -37,3 +40,9 @@ function tersBul<T extends string>(tablo: Record<T, string>, yol: string | null 
 
 export const yoldanSinavTuru = (yol: string | null | undefined) => tersBul(sinavTuruYollari, yol)
 export const yoldanSinavFormati = (yol: string | null | undefined) => tersBul(sinavFormatiYollari, yol)
+
+export const donemDurumuRozeti: Record<AkademikDonemDurumu, string> = {
+  Acik: 'bg-green-100 text-green-800',
+  Kapali: 'bg-vurgu-100 text-gray-800',
+  Arsiv: 'bg-gray-200 text-gray-700',
+}

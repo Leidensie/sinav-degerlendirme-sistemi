@@ -29,7 +29,7 @@ public class AcikUcluTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
     {
         await KullaniciEkleAsync("hoca@selcuk.edu.tr", "HocaSifre1");
         _token = (await GirisAsync("hoca@selcuk.edu.tr", "HocaSifre1")).Token;
-        var ders = await PostAsync<DersOzetiDto>("/api/dersler", new { kod = "BIL301", ad = "Veri Yapıları", yil = "2026-2027", donem = "Guz" });
+        var ders = new { Id = await DersAcAsync(await KullaniciIdAsync("hoca@selcuk.edu.tr")) };
         (await Istemci(_token).PostAsJsonAsync($"/api/dersler/{ders.Id}/sinavlar", new { tur = "Final", format = "AcikUclu" }))
             .StatusCode.Should().Be(HttpStatusCode.Created);
         _sinav = $"/api/dersler/{ders.Id}/sinavlar/Final";

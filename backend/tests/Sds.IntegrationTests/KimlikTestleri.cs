@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sds.Api.Tohumlama;
 using Sds.Application.Auth;
+using Sds.Application.Kullanicilar;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.Kurum;
 using Sds.Infrastructure.Veritabani;
 using Sds.IntegrationTests.Altyapi;
 
@@ -43,18 +45,23 @@ public class KimlikTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
 
         foreach (var h in VeriTohumlayici.DemoHesaplar)
         {
-            var yanit = await GirisAsync(h.Eposta, VeriTohumlayici.DemoSifresi(h.Eposta, h.PersonelNo));
+            var yanit = await GirisAsync(h.Eposta, h.Sifre);
             yanit.Kullanici.MustChangePassword.Should().BeFalse(h.Eposta);
+            yanit.Kullanici.Roller.Should().BeEquivalentTo(KullaniciBilgisi.RolAdlari(h.Roller));
+            if (h.Roller != Rol.Dekanlik)
+            {
+                yanit.Kullanici.BolumAdi.Should().Be(VarsayilanKurum.BolumAdi, h.Eposta);
+            }
         }
 
-        var admin = await GirisAsync("admin@selcuk.edu.tr", "admin10001*");
-        (await Istemci(admin.Token).GetAsync(Talepler)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var dekan = await GirisAsync("dekanlik@selcuk.edu.tr", "Dekanlik.2026!");
+        (await Istemci(dekan.Token).GetAsync(Talepler)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task Yeni_eklenen_kullanici_sifresini_degistirmeden_yalnizca_sifre_uclarina_erisebilir()
     {
-        await KullaniciEkleAsync("yeni@selcuk.edu.tr", "Baslangic1", Rol.Admin, sifreDegistirmeli: true);
+        await KullaniciEkleAsync("yeni@selcuk.edu.tr", "Baslangic1", Rol.Dekanlik, sifreDegistirmeli: true);
 
         var giris = await GirisAsync("yeni@selcuk.edu.tr", "Baslangic1");
         giris.Kullanici.MustChangePassword.Should().BeTrue();
@@ -90,22 +97,25 @@ public class KimlikTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
     }
 
     [Fact]
-    public async Task Sifre_sifirlaninca_eski_token_gecersiz_olur_ve_kural_sifresiyle_giris_zorunlu_degistirmeye_duser()
+    public async Task Sifre_sifirlaninca_eski_token_gecersiz_olur_ve_gecici_sifreyle_giris_zorunlu_degistirmeye_duser()
     {
-        await KullaniciEkleAsync("yonetici@selcuk.edu.tr", "Yonetici1", Rol.Admin);
+        await KullaniciEkleAsync("baskan@selcuk.edu.tr", "Baskan123", Rol.BolumBaskani);
         await KullaniciEkleAsync("ali@selcuk.edu.tr", "AliSifre1");
-        var yonetici = await GirisAsync("yonetici@selcuk.edu.tr", "Yonetici1");
+        var baskan = await GirisAsync("baskan@selcuk.edu.tr", "Baskan123");
         var ali = await GirisAsync("ali@selcuk.edu.tr", "AliSifre1");
+        var bolumTalepleri = $"/api/bolumler/{VarsayilanKurum.BolumId}/sifre-talepleri";
 
         (await Istemci().PostAsJsonAsync("/api/auth/sifremi-unuttum", new { eposta = "ali@selcuk.edu.tr" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var talepler = await Istemci(yonetici.Token).GetFromJsonAsync<List<SifreTalebiDto>>(Talepler, JsonAyarlari.Api);
-        (await Istemci(yonetici.Token).PostAsync($"/api/yonetim/sifre-talepleri/{talepler!.Single().Id}/onayla", null))
-            .EnsureSuccessStatusCode();
+        var talepler = await Istemci(baskan.Token).GetFromJsonAsync<List<SifreTalebiDto>>($"{bolumTalepleri}?durum=Bekleyen", JsonAyarlari.Api);
+        var onay = await (await Istemci(baskan.Token).PostAsync($"{bolumTalepleri}/{talepler!.Single().Id}/onayla", null))
+            .Content.ReadFromJsonAsync<SifreTalebiOnayDto>(JsonAyarlari.Api);
 
+        GeciciSifreKurali.GecerliMi(onay!.GeciciSifre).Should().BeTrue();
+        onay.GeciciSifre.Should().NotContain("ali");
         (await Istemci(ali.Token).GetAsync("/api/auth/ben")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await GirisIstegiAsync("ali@selcuk.edu.tr", "AliSifre1")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await GirisAsync("ali@selcuk.edu.tr", "ali12345*")).Kullanici.MustChangePassword.Should().BeTrue();
+        (await GirisAsync("ali@selcuk.edu.tr", onay.GeciciSifre)).Kullanici.MustChangePassword.Should().BeTrue();
     }
 
     [Fact]

@@ -11,17 +11,17 @@ public class AuthServisiTestleri
 {
     private readonly SahteAltyapi _a = new();
 
-    private AuthServisi Servis() => new(_a, _a, _a, GirisKilidiKurali.Varsayilan, _a, _a, _a, _a.Saat);
+    private AuthServisi Servis() => new(_a, _a, _a, GirisKilidiKurali.Varsayilan, _a, _a, _a, _a, _a.Saat);
 
     [Fact]
     public async Task Dogru_bilgilerle_giris_token_ve_kullanici_bilgisi_doner()
     {
-        var k = _a.KullaniciEkle(rol: Rol.Admin | Rol.OgretimUyesi);
+        var k = _a.KullaniciEkle(rol: Rol.Dekanlik | Rol.OgretimElemani);
 
         var yanit = await Servis().GirisYapAsync(new GirisIstegi(" ALI@selcuk.edu.tr ", "baslangic1"));
 
         yanit.Token.Should().StartWith($"token:{k.Id}");
-        yanit.Kullanici.Roller.Should().BeEquivalentTo("Admin", "OgretimUyesi");
+        yanit.Kullanici.Roller.Should().BeEquivalentTo("Dekanlik", "OgretimElemani");
         yanit.Kullanici.MustChangePassword.Should().BeTrue();
     }
 

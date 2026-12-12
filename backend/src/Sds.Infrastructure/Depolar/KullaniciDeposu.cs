@@ -18,6 +18,9 @@ public class KullaniciDeposu(SdsDbContext db) : IKullaniciDeposu
 
     public async Task<IReadOnlyList<Kullanici>> TumuAsync(CancellationToken ct = default) => await db.Kullanicilar.ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Kullanici>> BolumunKullanicilariAsync(Guid bolumId, CancellationToken ct = default) =>
+        await db.Kullanicilar.Where(k => k.BolumId == bolumId).ToListAsync(ct);
+
     public Task<bool> HerhangiBiriVarMiAsync(CancellationToken ct = default) => db.Kullanicilar.AnyAsync(ct);
 
     public void Ekle(Kullanici kullanici) => db.Kullanicilar.Add(kullanici);

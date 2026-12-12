@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { OptikFormatAyari } from '@/features/coktan-secmeli/types'
-import type { Donem, SinavTuru } from '@/features/dersler/types'
+import type { AkademikDonemDurumu, Donem, SinavTuru } from '@/features/dersler/types'
 import type { NotlandirmaYonetmeligi } from '@/features/donem/types'
 import type { HarfAraligi, HarfNotuSemasi } from '@/features/not-duzenleme/types'
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api'
@@ -17,105 +17,103 @@ export type SifreTalebi = {
   islemTarihi: string | null
 }
 
-const taleplerAnahtari = ['yonetim', 'sifre-talepleri'] as const
+/** Onaylanan talebin rastgele geçici şifresi (yalnız bu yanıtta). */
+export type SifreTalebiOnayi = { talep: SifreTalebi; geciciSifre: string }
 
-export function useSifreTalepleri(durum: TalepDurumu) {
+/** Yeni açılan ya da sıfırlanan hesabın geçici şifresi (yalnız bu yanıtta). */
+export type GeciciSifre = { kullaniciId: string; adSoyad: string; eposta: string; geciciSifre: string }
+
+const taleplerAnahtari = (taban: string) => ['sifre-talepleri', taban] as const
+
+/** taban: Dekanlık için "/yonetim", bölüm başkanı için "/bolumler/{bolumId}". */
+export function useSifreTalepleri(taban: string, durum: TalepDurumu) {
   return useQuery({
-    queryKey: [...taleplerAnahtari, durum],
-    queryFn: () => apiGet<SifreTalebi[]>(`/yonetim/sifre-talepleri?durum=${durum}`),
+    queryKey: [...taleplerAnahtari(taban), durum],
+    queryFn: () => apiGet<SifreTalebi[]>(`${taban}/sifre-talepleri?durum=${durum}`),
   })
 }
 
-export function useSifreTalebiIsle() {
+export function useSifreTalebiIsle(taban: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, islem }: { id: string; islem: 'onayla' | 'reddet' }) =>
-      apiPost<SifreTalebi>(`/yonetim/sifre-talepleri/${id}/${islem}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taleplerAnahtari }),
+    mutationFn: ({ id, islem }: { id: string; islem: 'onayla' | 'reddet' }): Promise<SifreTalebiOnayi | SifreTalebi> =>
+      islem === 'onayla'
+        ? apiPost<SifreTalebiOnayi>(`${taban}/sifre-talepleri/${id}/onayla`)
+        : apiPost<SifreTalebi>(`${taban}/sifre-talepleri/${id}/reddet`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: taleplerAnahtari(taban) }),
   })
 }
 
-// ---- Kullanıcı İşlemleri ----
+// ---- Dekanlık: fakülte, bölümler, bölüm başkanları, akademik dönemler ----
 
-export type YonetimKullanicisi = {
-  id: string
-  adSoyad: string
-  eposta: string
-  personelNo: string
-  unvan: string | null
-  yonetici: boolean
-  ogretimUyesi: boolean
-  aktif: boolean
-  mustChangePassword: boolean
-  dersSayisi: number
-}
+export type Kisi = { id: string; adSoyad: string; eposta: string; unvan: string | null; aktif: boolean; mustChangePassword: boolean }
 
-export type KullaniciEkleIstegi = {
-  adSoyad: string
-  eposta: string
-  personelNo: string
-  unvan: string | null
-  yonetici: boolean
-  ogretimUyesi: boolean
-}
+export type Bolum = { id: string; ad: string; baskan: Kisi | null; kullaniciSayisi: number; dersSayisi: number }
 
-export type KullaniciEklendi = { kullanici: YonetimKullanicisi; varsayilanSifre: string }
+export type BaskanAtaIstegi =
+  | { kullaniciId: string }
+  | { adSoyad: string; eposta: string; personelNo: string; unvan: string | null; ogretimElemani: boolean }
 
-export type YonetimDersi = {
-  id: string
-  kod: string
-  ad: string
-  akademikYil: string
-  donem: Donem
-  egitmenler: { id: string; adSoyad: string; aktif: boolean }[]
-}
+export type BaskanAtandi = { bolum: Bolum; geciciSifre: string | null }
 
-export type YonetimDersleri = { yil: string; yillar: string[]; dersler: YonetimDersi[] }
+export type AkademikDonem = { id: string; yil: string; donem: Donem; durum: AkademikDonemDurumu; dersSayisi: number }
 
-const kullanicilarAnahtari = ['yonetim', 'kullanicilar'] as const
-const derslerAnahtari = ['yonetim', 'dersler'] as const
+const dekanlikAnahtari = ['yonetim', 'dekanlik'] as const
 
-export const useYonetimKullanicilari = () =>
-  useQuery({ queryKey: kullanicilarAnahtari, queryFn: () => apiGet<YonetimKullanicisi[]>('/yonetim/kullanicilar') })
+export const useFakulte = () =>
+  useQuery({ queryKey: [...dekanlikAnahtari, 'fakulte'], queryFn: () => apiGet<{ id: string; ad: string }>('/yonetim/fakulte') })
 
-export function useKullaniciEkle() {
+export const useBolumler = () =>
+  useQuery({ queryKey: [...dekanlikAnahtari, 'bolumler'], queryFn: () => apiGet<Bolum[]>('/yonetim/bolumler') })
+
+export type DekanlikIslemi =
+  | { tur: 'fakulte-adi'; ad: string }
+  | { tur: 'bolum-ekle'; ad: string }
+  | { tur: 'bolum-adi'; id: string; ad: string }
+
+export function useDekanlikIslemi() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (istek: KullaniciEkleIstegi) => apiPost<KullaniciEklendi>('/yonetim/kullanicilar', istek),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: kullanicilarAnahtari }),
+    mutationFn: (i: DekanlikIslemi): Promise<unknown> =>
+      i.tur === 'fakulte-adi'
+        ? apiPut('/yonetim/fakulte', { ad: i.ad })
+        : i.tur === 'bolum-ekle'
+          ? apiPost('/yonetim/bolumler', { ad: i.ad })
+          : apiPut(`/yonetim/bolumler/${i.id}`, { ad: i.ad }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: dekanlikAnahtari }),
   })
 }
 
-export type KullaniciIslemi =
-  | { tur: 'roller'; id: string; yonetici: boolean; ogretimUyesi: boolean }
-  | { tur: 'pasiflestir' | 'aktiflestir'; id: string }
-
-export function useKullaniciIslemi() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (i: KullaniciIslemi) =>
-      i.tur === 'roller'
-        ? apiPut<YonetimKullanicisi>(`/yonetim/kullanicilar/${i.id}/roller`, { yonetici: i.yonetici, ogretimUyesi: i.ogretimUyesi })
-        : apiPost<YonetimKullanicisi>(`/yonetim/kullanicilar/${i.id}/${i.tur}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['yonetim'] }),
-  })
-}
-
-export const useYonetimDersleri = (yil: string | null) =>
+export const useBolumKisileri = (bolumId: string | null) =>
   useQuery({
-    queryKey: [...derslerAnahtari, yil ?? ''],
-    queryFn: () => apiGet<YonetimDersleri>(`/yonetim/dersler${yil ? `?yil=${encodeURIComponent(yil)}` : ''}`),
-    placeholderData: (onceki) => onceki,
+    queryKey: [...dekanlikAnahtari, 'bolum-kisileri', bolumId],
+    queryFn: () => apiGet<Kisi[]>(`/yonetim/bolumler/${bolumId}/kullanicilar`),
+    enabled: bolumId !== null,
   })
 
-export function useEgitmenIslemi() {
+export function useBaskanAta() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ dersId, kullaniciId, ekle }: { dersId: string; kullaniciId: string; ekle: boolean }) =>
-      ekle
-        ? apiPost<YonetimDersi>(`/yonetim/dersler/${dersId}/egitmenler`, { kullaniciId })
-        : apiDelete<YonetimDersi>(`/yonetim/dersler/${dersId}/egitmenler/${kullaniciId}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['yonetim'] }),
+    mutationFn: ({ bolumId, istek }: { bolumId: string; istek: BaskanAtaIstegi }) =>
+      apiPost<BaskanAtandi>(`/yonetim/bolumler/${bolumId}/baskan`, istek),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: dekanlikAnahtari }),
+  })
+}
+
+export const useBaskanSifreSifirla = () =>
+  useMutation({ mutationFn: (kullaniciId: string) => apiPost<GeciciSifre>(`/yonetim/kullanicilar/${kullaniciId}/sifre-sifirla`) })
+
+export const useAkademikDonemler = () =>
+  useQuery({ queryKey: [...dekanlikAnahtari, 'donemler'], queryFn: () => apiGet<AkademikDonem[]>('/yonetim/donemler') })
+
+export function useDonemIslemi() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (i: { tur: 'ac'; yil: string; donem: Donem } | { tur: 'durum'; id: string; durum: AkademikDonemDurumu }) =>
+      i.tur === 'ac'
+        ? apiPost<AkademikDonem>('/yonetim/donemler', { yil: i.yil, donem: i.donem })
+        : apiPut<AkademikDonem>(`/yonetim/donemler/${i.id}/durum`, { durum: i.durum }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: dekanlikAnahtari }),
   })
 }
 

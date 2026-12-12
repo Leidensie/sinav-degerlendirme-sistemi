@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api'
-import type { AkademikYillar, DersDetay, DersGuncelleIstegi, DersOlusturIstegi, DersOzeti } from './types'
+import { apiDelete, apiGet, apiPost } from '@/lib/api'
+import type { AkademikYillar, DersDetay, DersOzeti, Egitmen, YardimciAdayi } from './types'
 
 const derslerAnahtari = ['dersler'] as const
 
@@ -28,34 +28,23 @@ export function useDers(dersId: string | undefined) {
   })
 }
 
-export function useDersOlustur() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (istek: DersOlusturIstegi) => apiPost<DersOzeti>('/dersler', istek),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: derslerAnahtari }),
+/** Eğitmenin dersine atayabileceği yardımcılar: bölümdeki aktif yardımcı öğretim elemanları. */
+export function useYardimciAdaylari(dersId: string, etkin: boolean) {
+  return useQuery({
+    queryKey: [...derslerAnahtari, 'yardimci-adaylari', dersId],
+    queryFn: () => apiGet<YardimciAdayi[]>(`/dersler/${dersId}/yardimci-adaylari`),
+    enabled: etkin,
   })
 }
 
-export function useDersGuncelle(dersId: string) {
+export function useYardimciIslemi(dersId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (istek: DersGuncelleIstegi) => apiPut<DersOzeti>(`/dersler/${dersId}`, istek),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: derslerAnahtari }),
-  })
-}
-
-export function useDersSil(dersId: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: () => apiDelete(`/dersler/${dersId}`),
-    onSuccess: () => {
-      // Silinen dersin detayı yeniden istenmesin (403 döner). Panoya dönülünce önbellekteki eski liste yenilenene
-      // kadar silinen ders bir an görünmesin diye listelerden hemen çıkarılır; sonra her şey tazelenir.
-      queryClient.removeQueries({ queryKey: [...derslerAnahtari, 'detay', dersId] })
-      queryClient.setQueriesData<DersOzeti[]>({ queryKey: [...derslerAnahtari, 'liste'] }, (liste) =>
-        liste?.filter((d) => d.id !== dersId),
-      )
-      return queryClient.invalidateQueries({ queryKey: derslerAnahtari })
-    },
+    mutationFn: (i: { tur: 'ekle' | 'cikar'; kullaniciId: string }) =>
+      i.tur === 'ekle'
+        ? apiPost<Egitmen[]>(`/dersler/${dersId}/yardimcilar`, { kullaniciId: i.kullaniciId })
+        : apiDelete<Egitmen[]>(`/dersler/${dersId}/yardimcilar/${i.kullaniciId}`),
+    onSuccess: (yardimcilar) =>
+      queryClient.setQueryData<DersDetay>([...derslerAnahtari, 'detay', dersId], (d) => (d ? { ...d, yardimcilar } : d)),
   })
 }

@@ -218,7 +218,7 @@ function KuralBilgisi({ dersId, r }: { dersId: string; r: DonemDegerlendirmesi }
         <Uyari tur="uyari">
           <div className="flex flex-wrap items-center gap-3">
             <span className="mr-auto">
-              Yönetici notlandırma kurallarını değiştirmiş. Bu rapor, değerlendirme ilk açıldığında ({tarihYaz(r.kuralTarihi)}) kopyalanan kurallarla
+              Dekanlık notlandırma kurallarını değiştirmiş. Bu rapor, değerlendirme ilk açıldığında ({tarihYaz(r.kuralTarihi)}) kopyalanan kurallarla
               hesaplanıyor; eski raporlar kendiliğinden değişmez.
             </span>
             <Button boyut="kucuk" onClick={() => setOnay(true)} className="print:hidden">

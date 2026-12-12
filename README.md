@@ -41,15 +41,18 @@ Durdurmak: `docker compose down` (veriler korunur) · Veritabanını da silmek: 
 
 ### Demo hesapları
 
-Veritabanı boşken otomatik eklenir (şifre kuralı: e-postanın @ öncesi + personel no + `*`):
+Veritabanı boşken otomatik eklenir (yalnız yerel/test ortamı için; ilk girişte şifre değiştirme istenmez):
 
 | Rol | E-posta | Şifre |
 |---|---|---|
-| Yönetici | `admin@selcuk.edu.tr` | `admin10001*` |
-| Yönetici + Öğretim Üyesi | `yonetici.hoca@selcuk.edu.tr` | `yonetici.hoca10002*` |
-| Öğretim Üyesi | `hoca@selcuk.edu.tr` | `hoca10003*` |
+| Dekanlık | `dekanlik@selcuk.edu.tr` | `Dekanlik.2026!` |
+| Bölüm Başkanı + Öğretim Elemanı | `bolum.baskani@selcuk.edu.tr` | `Baskan.2026!` |
+| Öğretim Elemanı | `hoca@selcuk.edu.tr` | `Hoca.2026!` |
+| Öğretim Elemanı | `hoca2@selcuk.edu.tr` | `Hoca2.2026!` |
+| Yardımcı Öğretim Elemanı | `yardimci@selcuk.edu.tr` | `Yardimci.2026!` |
 
-Gerçek kurulumda `.env`'de `Tohumlama__DemoHesaplar=false` yapın ve kullanıcıları Yönetim Paneli › Kullanıcı İşlemleri'nden ekleyin.
+Hepsi "Teknoloji Fakültesi / Bilgisayar Mühendisliği" bölümündedir. Gerçek kurulumda `.env`'de `Tohumlama__DemoHesaplar=false` yapın.
+Yeni hesapları bölüm başkanı (Bölüm Yönetimi › Bölüm Kullanıcıları), bölüm başkanlarını Dekanlık (Bölümler) açar; ilk şifre rastgele üretilir ve yalnız bir kez gösterilir.
 
 ### Demo verisi
 
@@ -61,13 +64,14 @@ Gerçek kurulumda `.env`'de `Tohumlama__DemoHesaplar=false` yapın ve kullanıc�
 
 > ⚠️ Betik veritabanını **siler** ve yeniden kurar; silmeden önce `../sds-yedekler/<db>-<tarih>.sql` olarak yedekler.
 
-Kurulan veri (`hoca@selcuk.edu.tr` hesabında, 2026-2027 Güz):
+Betik API üzerinden gerçek akışı izler: Dekanlık 2026-2027 Güz dönemini açar, bölüm başkanı dersleri ekleyip `hoca@selcuk.edu.tr`'yi eğitmen atar,
+hoca BIL301'e `yardimci@selcuk.edu.tr`'yi yardımcı atar ve sınavları girer:
 - **BIL301 Veri Yapıları ve Algoritmalar**: çoktan seçmeli Vize (A/B kitapçık, Proje %30, 2 öğrenme çıktısı) ve açık uçlu Final tamamlanmış; analizler hazır.
 - **MAT102 Ayrık Matematik**: boş, canlı sınav girişi için. Örnek dosyalar: `tools/ornek-veri/cikti/` (`optik.txt`, `sinif-listesi.xlsx`, `cevap-anahtari.txt`, `proje-notlari.xlsx`, `gano.xlsx` …).
 
 ## Demo senaryosu (yaklaşık 10 dakika)
 
-1. **Giriş**: `hoca@selcuk.edu.tr` / `hoca10003*` → ders panosu (BIL301, MAT102).
+1. **Giriş**: `hoca@selcuk.edu.tr` / `Hoca.2026!` → ders panosu (BIL301, MAT102). BIL301 sayfasının altında Yardımcı Öğretim Elemanları kartı.
 2. **Hazır analiz**: BIL301 › Vize › *Analiz Raporu*: kartlar, puan ve harf dağılımı, öğrenme çıktıları, soru başarıları, şık dağılımı, öğrenci incelemesi,
    *Yapay Zeka Yorumu* kartı ("Yakında"). **Excel İndir** ve **Resmi Form (TF-BM-SBA-01)** düğmeleri.
 3. **Canlı sınav girişi**: MAT102 › Vize › Sihirbaz (çoktan seçmeli):
@@ -77,11 +81,16 @@ Kurulan veri (`hoca@selcuk.edu.tr` hesabında, 2026-2027 Güz):
    4. Not düzenleme: istenirse `proje-notlari.xlsx` ile Proje %30
    5. Öğrenme çıktıları: B kitapçığını `cevap-anahtari.txt`'teki eşlemeyle eşleştir, çıktıları yaz → Tamamla → Analiz.
 4. **Dönem değerlendirme**: BIL301 › Dönem Değerlendirme: ağırlıklı ortalama, harf notu, Geçti/Şartlı/Kaldı; `gano.xlsx` yükle; **Excel İndir** (4 sayfa).
-5. **Yönetim paneli**: çıkış yapıp `admin@selcuk.edu.tr` / `admin10001*`:
-   - Kullanıcı İşlemleri: öğretim üyesi ekle (ilk şifre gösterilir), yönetici yetkisi, pasifleştirme, ders eğitmeni atama.
-   - Notlandırma Yönetmeliği: harf alt sınırları, not ölçeği önizlemesi, ağırlıklar, geçme eşiği. Kaydettikten sonra BIL301 dönem sayfasında "kurallar değişti" uyarısı.
-   - Optik Form Ayarları: alan konumları ve renkli canlı önizleme; "Kendi .txt dosyanla dene" ile `optik.txt`.
-   - Şifre Sıfırlama: girişteki "Şifremi unuttum" talebi burada onaylanır.
+5. **Bölüm başkanı**: çıkış yapıp `bolum.baskani@selcuk.edu.tr` / `Baskan.2026!` → üst çubukta Derslerim ve Bölüm Yönetimi:
+   - Bölüm Dersleri: açık döneme ders ekle, düzenle, sil, eğitmen ata.
+   - Bölüm Kullanıcıları: öğretim elemanı/yardımcı ekle (geçici şifre bir kez gösterilir), rol ver, pasifleştir, şifre sıfırla.
+   - Şifre Sıfırlama: bölümdeki kullanıcıların "Şifremi unuttum" talepleri.
+6. **Dekanlık**: `dekanlik@selcuk.edu.tr` / `Dekanlik.2026!`:
+   - Bölümler: bölüm ekle, bölüm başkanı ata, başkanın şifresini sıfırla.
+   - Akademik Dönemler: dönem aç, kapat, arşivle (arşiv salt okunur, geri alınamaz).
+   - Notlandırma Yönetmeliği ve Optik Form Ayarları (canlı önizleme, "Kendi .txt dosyanla dene").
+   - Şifre Sıfırlama: bölüm başkanlarının talepleri.
+7. **Yardımcı**: `yardimci@selcuk.edu.tr` / `Yardimci.2026!` → yalnız BIL301 ("Yardımcı" rozeti); sınav işlemleri açık, yardımcı atama kartı yok.
 
 ## Yerel geliştirme
 

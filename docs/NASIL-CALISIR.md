@@ -249,8 +249,9 @@ Yönetici ayarları değiştirebilir, ama tamamlanmış işlerin raporları değ
   Tutmazsa istek 401 alır. Böylece eski token'lar süreleri dolmadan geçersiz olur.
 - **Şifre değiştirme zorunluluğu:** varsayılan politika, token'da `SifreDegistirmeli = true` olan kullanıcıyı reddeder.
   Bu kullanıcı yalnızca `SifreDegistirmeIzinli` politikalı uçlara (şifre değiştirme, kimlik bilgisi) erişebilir. Şifre değişince yeni token verilir.
-- **Roller ve politikalar** (`Sds.Api/Kimlik/Politikalar.cs`): `Yonetici` için Admin rolü, `OgretimUyesi` için Öğretim Üyesi rolü gerekir.
-  `DersErisimi` ek olarak `DersErisimHandler` ile rotadaki `{dersId}` dersinin eğitmeni olmayı ister.
+- **Roller ve politikalar** (`Sds.Api/Kimlik/Politikalar.cs`): roller `[Flags] Rol` (Dekanlik, OgretimElemani, BolumBaskani, Yardimci), bir kullanıcı birkaçını taşıyabilir.
+  `Dekanlik` fakülte uçları, `DersPanosu` öğretim elemanı ya da yardımcı rolü ister. `BolumBaskani`, `BolumErisimHandler` ile rotadaki `{bolumId}` bölümünün başkanı olmayı ister.
+  `DersErisimi`, `DersErisimHandler` ile rotadaki `{dersId}` dersinin eğitmeni ya da yardımcısı olmayı, `DersSorumlusu` yalnız eğitmeni olmayı ister.
   Ders yoksa da 403 döner, böylece başkasının dersinin var olup olmadığı belli olmaz. Varsayılan politika her uç için geçerlidir (fallback). Anonim uçlar açıkça işaretlenir.
 - **Frontend:** token tarayıcının `localStorage` alanında saklanır (`frontend/src/lib/oturumDeposu.ts`).
   Her isteğe `Authorization: Bearer ...` başlığıyla eklenir (`frontend/src/lib/api.ts`, `apiIstegi`).

@@ -95,7 +95,7 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
     {
         await KullaniciEkleAsync("hoca@selcuk.edu.tr", "HocaSifre1");
         _token = (await GirisAsync("hoca@selcuk.edu.tr", "HocaSifre1")).Token;
-        _dersId = (await PostAsync<DersOzetiDto>("/api/dersler", new { kod = "BIL301", ad = "Veri Yapıları", yil = "2026-2027", donem = "Guz" })).Id;
+        _dersId = await DersAcAsync(await KullaniciIdAsync("hoca@selcuk.edu.tr"));
     }
 
     /// <summary>Tek sorulu açık uçlu sınavı puanlı sınıf listesiyle girip tamamlar (puanlar 1. adımda listeden alınır).</summary>
@@ -127,7 +127,7 @@ public class DonemDegerlendirmeTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(f
     {
         if (!_adminVar)
         {
-            await KullaniciEkleAsync("admin@selcuk.edu.tr", "AdminSifre1", Rol.Admin);
+            await KullaniciEkleAsync("admin@selcuk.edu.tr", "AdminSifre1", Rol.Dekanlik);
             _adminVar = true;
         }
 

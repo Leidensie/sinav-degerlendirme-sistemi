@@ -14,6 +14,7 @@ public class HataYakalayici(IProblemDetailsService problemDetails, ILogger<HataY
         var (durum, baslik, mesaj) = exception switch
         {
             IsKuraliHatasi h => (StatusCodes.Status400BadRequest, "Geçersiz işlem", h.Message),
+            YetkisizHatasi h => (StatusCodes.Status403Forbidden, "Yetkisiz işlem", h.Message),
             BulunamadiHatasi h => (StatusCodes.Status404NotFound, "Bulunamadı", h.Message),
             KimlikDogrulamaHatasi h => (StatusCodes.Status401Unauthorized, "Kimlik doğrulanamadı", h.Message),
             GirisKilitliHatasi h => (StatusCodes.Status429TooManyRequests, "Giriş geçici olarak engellendi", h.Message),

@@ -6,22 +6,21 @@ import { Modal } from '@/components/ui/Modal'
 import { SecimAlani } from '@/components/ui/SecimAlani'
 import { useToast } from '@/components/ui/toast/useToast'
 import { Uyari } from '@/components/ui/Uyari'
-import { useDersGuncelle } from './api'
-import { donemAdi } from './etiketler'
-import { ogretimTuruSecenekleri, sinifSecenekleri } from './secenekler'
-import { dersDuzenleFormu, dersDuzenleSemasi, dersGuncelleIstegi, type DersDuzenleFormu } from './semalar'
-import type { DersDetay } from './types'
+import { donemAdi } from '@/features/dersler/etiketler'
+import { ogretimTuruSecenekleri, sinifSecenekleri } from '@/features/dersler/secenekler'
+import { dersDuzenleFormu, dersDuzenleSemasi, dersGuncelleIstegi, type DersDuzenleFormu } from '@/features/dersler/semalar'
+import { useBolumDersIslemi, type BolumDersi } from './api'
 
 /** Ad, öğretim türü ve sınıf düzenlenir; kod ve dönem salt okunur. */
-export function DersDuzenleModali({ ders, acik, kapat }: { ders: DersDetay; acik: boolean; kapat: () => void }) {
-  const guncelle = useDersGuncelle(ders.id)
+export function DersDuzenleModali({ ders, kapat }: { ders: BolumDersi | null; kapat: () => void }) {
+  const guncelle = useBolumDersIslemi()
   const toast = useToast()
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<DersDuzenleFormu>({ resolver: zodResolver(dersDuzenleSemasi), values: dersDuzenleFormu(ders) })
+  } = useForm<DersDuzenleFormu>({ resolver: zodResolver(dersDuzenleSemasi), values: ders ? dersDuzenleFormu(ders) : undefined })
 
   const kapatVeTemizle = () => {
     reset()
@@ -30,7 +29,8 @@ export function DersDuzenleModali({ ders, acik, kapat }: { ders: DersDetay; acik
   }
 
   const gonder = handleSubmit((form) =>
-    guncelle.mutate(dersGuncelleIstegi(form), {
+    ders &&
+    guncelle.mutate({ tur: 'guncelle', dersId: ders.id, istek: dersGuncelleIstegi(form) }, {
       onSuccess: () => {
         toast('Ders bilgileri güncellendi')
         kapatVeTemizle()
@@ -40,7 +40,7 @@ export function DersDuzenleModali({ ders, acik, kapat }: { ders: DersDetay; acik
 
   return (
     <Modal
-      acik={acik}
+      acik={ders !== null}
       kapat={kapatVeTemizle}
       baslik="Dersi Düzenle"
       altlik={
@@ -57,7 +57,7 @@ export function DersDuzenleModali({ ders, acik, kapat }: { ders: DersDetay; acik
       <form id="ders-duzenle-formu" onSubmit={gonder} noValidate className="space-y-4">
         {guncelle.isError && <Uyari tur="hata">{guncelle.error.message}</Uyari>}
         <div className="grid gap-4 sm:grid-cols-3">
-          <FormAlani etiket="Ders Kodu" value={ders.kod} readOnly disabled />
+          <FormAlani etiket="Ders Kodu" value={ders?.kod ?? ''} readOnly disabled />
           <FormAlani
             etiket="Ders Adı"
             autoComplete="off"
@@ -67,7 +67,7 @@ export function DersDuzenleModali({ ders, acik, kapat }: { ders: DersDetay; acik
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <FormAlani etiket="Dönem" value={`${ders.yil} ${donemAdi[ders.donem]}`} readOnly disabled />
+          <FormAlani etiket="Dönem" value={ders ? `${ders.yil} ${donemAdi[ders.donem]}` : ''} readOnly disabled />
           <SecimAlani etiket="Öğretim Türü" secenekler={ogretimTuruSecenekleri('Belirtilmedi')} {...register('ogretimTuru')} />
           <SecimAlani etiket="Sınıf" secenekler={sinifSecenekleri('Belirtilmedi')} {...register('sinif')} />
         </div>

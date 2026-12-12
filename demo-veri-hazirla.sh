@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Geliştirme veritabanını (önce ../sds-yedekler/ altına yedekleyip) SİLİP demo verisiyle yeniden kurar (yalnızca API üzerinden, sihirbazın yaptığı çağrılarla):
-#   hoca@selcuk.edu.tr → 2026-2027 Güz
+#   Dekanlık 2026-2027 Güz dönemini açar, bölüm başkanı dersleri ekler ve hoca@selcuk.edu.tr'yi eğitmen atar,
+#   hoca BIL301'e yardimci@selcuk.edu.tr'yi yardımcı atar. 2026-2027 Güz
 #     BIL301 Veri Yapıları ve Algoritmalar: Vize tamamlanmış (16.11.2026, A/B kitapçık, eşleştirme, Proje %30, 2 öğrenme çıktısı, analiz)
 #                                           Final açık uçlu tamamlanmış (11.01.2027, boş puanlı liste + soru bazlı puan dosyası, 10 soru, aynı 2 çıktı)
 #     MAT102 Ayrık Matematik: boş (canlı sınav girişi için)
@@ -76,12 +77,25 @@ yukle() { # yukle <yol> <dosya> [ek -F alanları...]
   printf '%s' "$yanit"
 }
 
-echo "→ hoca@selcuk.edu.tr ile giriş..."
-TOKEN=$(istek POST /auth/giris '{"eposta":"hoca@selcuk.edu.tr","sifre":"hoca10003*"}' | jq -r .token)
+giris() { TOKEN=$(istek POST /auth/giris "{\"eposta\":\"$1\",\"sifre\":\"$2\"}" | jq -r .token); }
 
-echo "→ Dersler ekleniyor..."
-BIL=$(istek POST /dersler '{"kod":"BIL301","ad":"Veri Yapıları ve Algoritmalar","yil":"2026-2027","donem":"Guz","ogretimTuru":"NormalOgretim","sinif":3}' | jq -r .id)
-istek POST /dersler '{"kod":"MAT102","ad":"Ayrık Matematik","yil":"2026-2027","donem":"Guz","ogretimTuru":"NormalOgretim","sinif":1}' >/dev/null
+echo "→ Dekanlık: 2026-2027 Güz dönemi açılıyor..."
+giris dekanlik@selcuk.edu.tr 'Dekanlik.2026!'
+istek POST /yonetim/donemler '{"yil":"2026-2027","donem":"Guz"}' >/dev/null
+
+echo "→ Bölüm başkanı: dersler ekleniyor (eğitmen: hoca@selcuk.edu.tr)..."
+YANIT=$(istek POST /auth/giris '{"eposta":"bolum.baskani@selcuk.edu.tr","sifre":"Baskan.2026!"}')
+TOKEN=$(jq -r .token <<<"$YANIT")
+BOLUM="/bolumler/$(jq -r .kullanici.bolumId <<<"$YANIT")"
+KISILER=$(istek GET "$BOLUM/kullanicilar")
+HOCA_ID=$(jq -r '.[] | select(.eposta == "hoca@selcuk.edu.tr") | .id' <<<"$KISILER")
+YARDIMCI_ID=$(jq -r '.[] | select(.eposta == "yardimci@selcuk.edu.tr") | .id' <<<"$KISILER")
+BIL=$(istek POST "$BOLUM/dersler" "{\"kod\":\"BIL301\",\"ad\":\"Veri Yapıları ve Algoritmalar\",\"yil\":\"2026-2027\",\"donem\":\"Guz\",\"ogretimTuru\":\"NormalOgretim\",\"sinif\":3,\"egitmenId\":\"$HOCA_ID\"}" | jq -r .id)
+istek POST "$BOLUM/dersler" "{\"kod\":\"MAT102\",\"ad\":\"Ayrık Matematik\",\"yil\":\"2026-2027\",\"donem\":\"Guz\",\"ogretimTuru\":\"NormalOgretim\",\"sinif\":1,\"egitmenId\":\"$HOCA_ID\"}" >/dev/null
+
+echo "→ hoca@selcuk.edu.tr: BIL301'e yardımcı atanıyor..."
+giris hoca@selcuk.edu.tr 'Hoca.2026!'
+istek POST "/dersler/$BIL/yardimcilar" "{\"kullaniciId\":\"$YARDIMCI_ID\"}" >/dev/null
 S="/dersler/$BIL/sinavlar/Vize"
 
 echo "→ BIL301 Vize: 1. adım (dosyalar)..."
@@ -142,4 +156,4 @@ istek POST "$F/ogrenme-ciktilari/tamamla" >/dev/null
 istek GET "$F/acik-uclu/analiz" | jq -r '"→ Açık uçlu analiz: giren \(.ozet.giren)/\(.ozet.toplam), ortalama \(.ozet.ortalama * 10 | round / 10); "
   + ([.ciktilar[] | "\(.kod) ort. %\(.ortalama | floor)"] | join(", "))'
 
-echo "Demo verisi hazır: $ADRES (hoca@selcuk.edu.tr / hoca10003*)"
+echo "Demo verisi hazır: $ADRES (hoca@selcuk.edu.tr / Hoca.2026!, diğer hesaplar README'de)"

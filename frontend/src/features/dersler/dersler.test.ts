@@ -86,6 +86,8 @@ describe('donemlereAyir', () => {
     donem,
     ogretimTuru: null,
     sinif: null,
+    donemDurumu: 'Acik',
+    rol: 'Egitmen',
   })
 
   it('önce Güz sonra Bahar, her dönemde koda göre sıralar; boş dönem de döner', () => {

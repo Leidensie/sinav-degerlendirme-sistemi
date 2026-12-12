@@ -10,6 +10,9 @@ public class Kullanici
     public string SifreHash { get; private set; } = string.Empty;
     public Rol Roller { get; private set; }
 
+    /// <summary>Bağlı olduğu bölüm. Dekanlık hesaplarında boş olabilir; diğer roller bir bölüme bağlıdır.</summary>
+    public Guid? BolumId { get; private set; }
+
     /// <summary>İlk girişte ve şifre sıfırlandıktan sonra true: kullanıcı şifresini değiştirmeden sisteme giremez.</summary>
     public bool MustChangePassword { get; private set; }
 
@@ -25,7 +28,7 @@ public class Kullanici
     {
     }
 
-    public Kullanici(string adSoyad, string eposta, string personelNo, string? unvan, Rol roller, string sifreHash, bool sifreDegistirmeli = true)
+    public Kullanici(string adSoyad, string eposta, string personelNo, string? unvan, Rol roller, string sifreHash, bool sifreDegistirmeli = true, Guid? bolumId = null)
     {
         if (string.IsNullOrWhiteSpace(adSoyad))
         {
@@ -48,6 +51,7 @@ public class Kullanici
         PersonelNo = personelNo.Trim();
         Unvan = string.IsNullOrWhiteSpace(unvan) ? null : unvan.Trim();
         Roller = roller;
+        BolumId = bolumId;
         SifreHash = sifreHash;
         MustChangePassword = sifreDegistirmeli;
         Aktif = true;
@@ -55,6 +59,23 @@ public class Kullanici
     }
 
     public bool RoluVar(Rol rol) => (Roller & rol) == rol;
+
+    /// <summary>Dekanlık dışındaki roller bir bölüme bağlı olmalıdır.</summary>
+    public static bool BolumGerekirMi(Rol roller) => (roller & (Rol.OgretimElemani | Rol.BolumBaskani | Rol.Yardimci)) != Rol.Yok;
+
+    public bool BolumdeMi(Guid bolumId) => BolumId == bolumId;
+
+    /// <summary>Kullanıcıyı bir bölüme bağlar (bölüm başkanı ataması, ders verisi aktarımı).</summary>
+    public void BolumAta(Guid bolumId)
+    {
+        if (BolumId == bolumId)
+        {
+            return;
+        }
+
+        BolumId = bolumId;
+        DamgayiYenile();
+    }
 
     /// <summary>Kullanıcı kendi şifresini değiştirdi; zorunlu değiştirme bayrağı kalkar.</summary>
     public void SifreyiDegistir(string yeniSifreHash)
@@ -64,7 +85,7 @@ public class Kullanici
         DamgayiYenile();
     }
 
-    /// <summary>Yönetici şifreyi sıfırladı; kullanıcı ilk girişte yeniden değiştirmek zorundadır.</summary>
+    /// <summary>Şifre (bölüm başkanı ya da Dekanlık tarafından) sıfırlandı; kullanıcı ilk girişte yeniden değiştirmek zorundadır.</summary>
     public void SifreyiSifirla(string yeniSifreHash)
     {
         SifreHash = yeniSifreHash;
@@ -72,7 +93,7 @@ public class Kullanici
         DamgayiYenile();
     }
 
-    /// <summary>Yönetici rolleri değiştirdi; rol token'a yazıldığı için damga yenilenir (kullanıcı yeniden giriş yapar).</summary>
+    /// <summary>Roller değişti; rol token'a yazıldığı için damga yenilenir (kullanıcı yeniden giriş yapar).</summary>
     public void RolleriDegistir(Rol yeni)
     {
         if (yeni == Rol.Yok)

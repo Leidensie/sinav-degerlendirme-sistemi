@@ -1,15 +1,21 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { SifreTalepleriSayfasi } from '@/features/admin/SifreTalepleriSayfasi'
-import { KullaniciIslemleriSayfasi } from '@/features/admin/KullaniciIslemleriSayfasi'
+import { BolumlerSayfasi } from '@/features/admin/BolumlerSayfasi'
+import { DonemlerSayfasi } from '@/features/admin/DonemlerSayfasi'
 import { NotlandirmaSayfasi } from '@/features/admin/NotlandirmaSayfasi'
 import { OptikFormSayfasi } from '@/features/admin/OptikFormSayfasi'
 import { YonetimLayout } from '@/features/admin/YonetimLayout'
+import { BolumDersleriSayfasi } from '@/features/bolum/BolumDersleriSayfasi'
+import { BolumKullanicilariSayfasi } from '@/features/bolum/BolumKullanicilariSayfasi'
+import { BolumLayout } from '@/features/bolum/BolumLayout'
+import { BolumSifreTalepleriSayfasi } from '@/features/bolum/BolumSifreTalepleriSayfasi'
 import { GirisSayfasi } from '@/features/auth/GirisSayfasi'
 import { SifreDegistirSayfasi } from '@/features/auth/SifreDegistirSayfasi'
 import { SifremiUnuttumSayfasi } from '@/features/auth/SifremiUnuttumSayfasi'
 import { DersPanosuSayfasi } from '@/features/dersler/DersPanosuSayfasi'
 import { DersSayfasi } from '@/features/dersler/DersSayfasi'
 import { SinavGirisiSayfasi } from '@/features/dersler/SinavGirisiSayfasi'
+import { DERS_ROLLERI } from '@/features/auth/yonlendirme'
 import { AnaSayfaYonlendirici, MisafirGerekli, OturumGerekli, RolGerekli } from './korumalar'
 import { AnaLayout } from './layout/AnaLayout'
 
@@ -30,7 +36,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <AnaSayfaYonlendirici /> },
           {
-            element: <RolGerekli rol="OgretimUyesi" />,
+            element: <RolGerekli roller={DERS_ROLLERI} />,
             children: [
               { path: '/dersler', element: <DersPanosuSayfasi /> },
               { path: '/dersler/:dersId', element: <DersSayfasi /> },
@@ -53,15 +59,34 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            path: '/bolum',
+            element: <RolGerekli roller={['BolumBaskani']} />,
+            children: [
+              {
+                element: <BolumLayout />,
+                children: [
+                  { index: true, element: <Navigate to="dersler" replace /> },
+                  { path: 'dersler', element: <BolumDersleriSayfasi /> },
+                  { path: 'kullanicilar', element: <BolumKullanicilariSayfasi /> },
+                  { path: 'sifre-talepleri', element: <BolumSifreTalepleriSayfasi /> },
+                ],
+              },
+            ],
+          },
+          {
             path: '/yonetim',
-            element: <RolGerekli rol="Admin" />,
+            element: <RolGerekli roller={['Dekanlik']} />,
             children: [
               {
                 element: <YonetimLayout />,
                 children: [
-                  { index: true, element: <Navigate to="sifre-talepleri" replace /> },
-                  { path: 'sifre-talepleri', element: <SifreTalepleriSayfasi /> },
-                  { path: 'kullanicilar', element: <KullaniciIslemleriSayfasi /> },
+                  { index: true, element: <Navigate to="bolumler" replace /> },
+                  { path: 'bolumler', element: <BolumlerSayfasi /> },
+                  { path: 'donemler', element: <DonemlerSayfasi /> },
+                  {
+                    path: 'sifre-talepleri',
+                    element: <SifreTalepleriSayfasi taban="/yonetim" bilgiAnahtari="yonetimSifreTalepleri" kimler="bölüm başkanlarının" />,
+                  },
                   { path: 'notlandirma', element: <NotlandirmaSayfasi /> },
                   { path: 'optik-form', element: <OptikFormSayfasi /> },
                 ],

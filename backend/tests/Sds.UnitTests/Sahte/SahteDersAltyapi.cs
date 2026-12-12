@@ -27,28 +27,42 @@ public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu, IDersSinavSor
     public Task<Ders?> GetirAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(Dersler.Where(d => d.Id == id).Select(Doldur).FirstOrDefault());
 
-    public Task<IReadOnlyList<Ders>> EgitmeninDersleriAsync(Guid kullaniciId, string yil, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<Ders>> KullanicininDersleriAsync(Guid kullaniciId, string yil, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Ders>>(
-            Dersler.Select(Doldur).Where(d => d.EgitmenMi(kullaniciId) && d.AkademikDonem!.Yil == yil).ToList());
+            Dersler.Select(Doldur).Where(d => d.ErisebilirMi(kullaniciId) && d.AkademikDonem!.Yil == yil).ToList());
 
-    public Task<IReadOnlyList<string>> EgitmeninYillariAsync(Guid kullaniciId, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<string>> KullanicininYillariAsync(Guid kullaniciId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<string>>(
-            Dersler.Where(d => d.EgitmenMi(kullaniciId)).Select(d => Doldur(d).AkademikDonem!.Yil).Distinct().ToList());
+            Dersler.Where(d => d.ErisebilirMi(kullaniciId)).Select(d => Doldur(d).AkademikDonem!.Yil).Distinct().ToList());
+
+    public Task<IReadOnlyList<Ders>> BolumunDersleriAsync(Guid bolumId, string yil, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Ders>>(Dersler.Select(Doldur).Where(d => d.BolumId == bolumId && d.AkademikDonem!.Yil == yil).ToList());
+
+    public Task<IReadOnlyList<string>> BolumunYillariAsync(Guid bolumId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<string>>(Dersler.Where(d => d.BolumId == bolumId).Select(d => Doldur(d).AkademikDonem!.Yil).Distinct().ToList());
 
     public Task<bool> KodVarMiAsync(Guid akademikDonemId, string normalKod, CancellationToken ct = default) =>
         Task.FromResult(Dersler.Any(d => d.AkademikDonemId == akademikDonemId && d.Kod == normalKod));
 
-    public Task<IReadOnlyList<Ders>> YilinDersleriAsync(string yil, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<Ders>>(Dersler.Where(d => d.AkademikDonem?.Yil == yil).ToList());
-
-    public Task<IReadOnlyList<string>> TumYillarAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<string>>(Dersler.Select(d => d.AkademikDonem?.Yil).OfType<string>().Distinct().ToList());
-
     public Task<IReadOnlyDictionary<Guid, int>> EgitmenDersSayilariAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, int>>(Dersler.SelectMany(d => d.Egitmenler).GroupBy(e => e.KullaniciId).ToDictionary(g => g.Key, g => g.Count()));
 
-    public Task<bool> EgitmenMiAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default) =>
-        Task.FromResult(Dersler.Any(d => d.Id == dersId && d.EgitmenMi(kullaniciId)));
+    public Task<IReadOnlyDictionary<Guid, int>> YardimciDersSayilariAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(Dersler.SelectMany(d => d.Yardimcilar).GroupBy(e => e.KullaniciId).ToDictionary(g => g.Key, g => g.Count()));
+
+    public Task<IReadOnlyDictionary<Guid, int>> BolumDersSayilariAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(Dersler.GroupBy(d => d.BolumId).ToDictionary(g => g.Key, g => g.Count()));
+
+    public Task<IReadOnlyDictionary<Guid, int>> DonemDersSayilariAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(Dersler.GroupBy(d => d.AkademikDonemId).ToDictionary(g => g.Key, g => g.Count()));
+
+    public Task<DersteRol?> ErisimAsync(Guid dersId, Guid kullaniciId, CancellationToken ct = default) =>
+        Task.FromResult(Dersler.FirstOrDefault(d => d.Id == dersId) is { } d
+            ? d.EgitmenMi(kullaniciId) ? DersteRol.Egitmen : d.YardimciMi(kullaniciId) ? DersteRol.Yardimci : (DersteRol?)null
+            : null);
+
+    public Task<bool> SaltOkunurMuAsync(Guid dersId, CancellationToken ct = default) =>
+        Task.FromResult(Dersler.Any(d => d.Id == dersId && Doldur(d).AkademikDonem!.SaltOkunur));
 
     public void Ekle(Ders ders) => Dersler.Add(ders);
 
@@ -61,6 +75,10 @@ public class SahteDersAltyapi : IDersDeposu, IAkademikDonemDeposu, IDersSinavSor
     // IAkademikDonemDeposu
     public Task<AkademikDonem?> GetirAsync(string yil, Donem donem, CancellationToken ct = default) =>
         Task.FromResult(Donemler.FirstOrDefault(d => d.Yil == yil && d.Donem == donem));
+
+    public Task<AkademikDonem?> IdIleGetirAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Donemler.FirstOrDefault(d => d.Id == id));
+
+    public Task<IReadOnlyList<AkademikDonem>> TumuAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AkademikDonem>>(Donemler.ToList());
 
     public void Ekle(AkademikDonem donem) => Donemler.Add(donem);
 

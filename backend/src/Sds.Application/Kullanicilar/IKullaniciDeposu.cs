@@ -13,6 +13,8 @@ public interface IKullaniciDeposu
 
     Task<IReadOnlyList<Kullanici>> TumuAsync(CancellationToken ct = default);
 
+    Task<IReadOnlyList<Kullanici>> BolumunKullanicilariAsync(Guid bolumId, CancellationToken ct = default);
+
     Task<bool> HerhangiBiriVarMiAsync(CancellationToken ct = default);
 
     void Ekle(Kullanici kullanici);

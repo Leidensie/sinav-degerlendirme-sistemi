@@ -5,6 +5,7 @@ using Sds.Domain;
 using Sds.Domain.Ayarlar;
 using Sds.Domain.Dersler;
 using Sds.Domain.Kullanicilar;
+using Sds.Domain.Kurum;
 using Sds.Domain.Notlandirma;
 using Sds.Domain.OgrenmeCiktilari;
 using Sds.Domain.Sinavlar;
@@ -14,6 +15,8 @@ namespace Sds.Infrastructure.Veritabani;
 public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(options), IBirimIs
 {
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
+    public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
+    public DbSet<Bolum> Bolumler => Set<Bolum>();
     public DbSet<SifreSifirlamaTalebi> SifreSifirlamaTalepleri => Set<SifreSifirlamaTalebi>();
     public DbSet<GirisDenemesi> GirisDenemeleri => Set<GirisDenemesi>();
     public DbSet<AkademikDonem> AkademikDonemler => Set<AkademikDonem>();

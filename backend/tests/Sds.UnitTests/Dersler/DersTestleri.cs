@@ -10,7 +10,7 @@ public class DersTestleri
     private static readonly DateTimeOffset Zaman = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
     private static Ders YeniDers(string kod = "BİL301", string ad = "Veri Yapıları", int? sinif = null) =>
-        new(kod, ad, Guid.NewGuid(), OgretimTuru.NormalVeIkinciOgretim, sinif, Hoca, Zaman);
+        new(kod, ad, Guid.NewGuid(), Guid.NewGuid(), OgretimTuru.NormalVeIkinciOgretim, sinif, Hoca, Zaman, egitmenId: Hoca);
 
     [Theory]
     [InlineData("bil301", "BIL301")]
