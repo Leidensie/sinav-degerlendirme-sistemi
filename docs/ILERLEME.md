@@ -647,3 +647,24 @@ Branch push edildi, merge edilmedi (kullanıcı baştan elle test edecek). Özet
 
 ### Sonraki adım
 v1.0 teslim edildi. Yeni istekler main'den açılacak yeni branch'lerde.
+
+## Aşama 12a – Roller, bölüm, yardımcı, dekanlık, güvenli şifreler (`asama-12a-roller`)
+
+Kaynak: `docs/GEREKSINIMLER-v2.md` §1–§2.
+
+### Yapılanlar
+- Roller `[Flags] Rol`: Dekanlik=1, OgretimElemani=2, BolumBaskani=4, Yardimci=8 (eski Admin → Dekanlık, Öğretim Üyesi → Öğretim Elemanı).
+- `Fakulte`, `Bolum`, `Kullanici.BolumId`, `Ders.BolumId`, `ders_yardimcilari`; migration `RollerVeBolumler` mevcut veriyi "Teknoloji Fakültesi / Bilgisayar Mühendisliği"ne taşır.
+- Akademik dönem durumu Açık / Kapalı / Arşiv. Dönemi Dekanlık açar, kapalı dönemde ders eklenmez, arşiv salt okunur (değişiklik istekleri 409).
+- Rastgele 14 karakterlik geçici şifre (yalnız bir kez gösterilir). Şifre talepleri: öğretim elemanı/yardımcı → bölüm başkanı, bölüm başkanı → Dekanlık.
+- Yetki sunucuda: `DersErisimHandler` (eğitmen ya da yardımcı), `DersSorumlusu` (yalnız eğitmen), `BolumErisimHandler`. `YetkiTestleri` her rol için 403'leri sınar.
+- Arayüz: üst çubukta çalışma alanları (Derslerim / Bölüm Yönetimi / Dekanlık). Dekanlık: Bölümler, Akademik Dönemler, Şifre Sıfırlama, Notlandırma, Optik Form.
+  Bölüm başkanı: Bölüm Dersleri, Bölüm Kullanıcıları, Şifre Sıfırlama. Öğretim elemanı: ders sayfasında Yardımcılar kartı. Arşiv dönemde salt okunur bant.
+- Ders açma/düzenleme/silme yalnız bölüm başkanında. `demo-veri-hazirla.sh` yeni akışla (Dekanlık dönem açar → başkan ders ekler → hoca yardımcı atar).
+- Testler: birim 656, entegrasyon 74, Vitest 166. Headless tarayıcıyla dört rolün ana ekranları ve yasak yollardan yönlendirme denendi, konsol hatasız.
+
+### Bilinen eksikler
+- Toplu hesap açma (Excel + geçici şifre listesi) Aşama 13'teki veri aktarımına bırakıldı.
+
+### Sonraki adım
+Aşama 12b: işlem kayıtları, rapor gönderme, GANO'nun kaldırılması, iyi/orta/kötü kağıtlar.
