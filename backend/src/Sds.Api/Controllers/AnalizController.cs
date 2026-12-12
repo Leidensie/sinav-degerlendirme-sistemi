@@ -24,10 +24,23 @@ public class AnalizController(SinavAnalizServisi analiz, SinavFormuServisi form)
     }
 
     /// <summary>Resmi TF-BM-SBA-01 formu (Analiz, Liste, İOK Kağıt); çoktan seçmeli ve açık uçlu sınavda.</summary>
+    /// <param name="kagit">İOK sayfasında her gruptan kağıt sayısı (1–10).</param>
     [HttpGet("resmi-form")]
-    public async Task<FileContentResult> ResmiForm(Guid dersId, SinavTuru tur, CancellationToken ct)
+    public async Task<FileContentResult> ResmiForm(Guid dersId, SinavTuru tur, [FromQuery] int kagit = 1, CancellationToken ct = default)
     {
-        var rapor = await form.ExcelAsync(dersId, tur, ct);
+        var rapor = await form.ExcelAsync(dersId, tur, kagit, ct);
+        return File(rapor.Icerik, rapor.IcerikTuru, rapor.DosyaAdi);
+    }
+
+    /// <summary>İyi / Orta / Kötü kağıtlar (GEREKSINIMLER-v2 §6); iki sınav formatında da.</summary>
+    [HttpGet("kagitlar")]
+    public Task<IokKagitlariDto> Kagitlar(Guid dersId, SinavTuru tur, [FromQuery] int kagit = 1, CancellationToken ct = default) =>
+        form.KagitlarAsync(dersId, tur, kagit, ct);
+
+    [HttpGet("kagitlar/excel")]
+    public async Task<FileContentResult> KagitlarExcel(Guid dersId, SinavTuru tur, [FromQuery] int kagit = 1, CancellationToken ct = default)
+    {
+        var rapor = await form.KagitlarExcelAsync(dersId, tur, kagit, ct);
         return File(rapor.Icerik, rapor.IcerikTuru, rapor.DosyaAdi);
     }
 }

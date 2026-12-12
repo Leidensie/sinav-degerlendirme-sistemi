@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sds.Application.Analiz;
+using Sds.Application.Raporlama;
 using Sds.Application.Dersler;
 using Sds.Application.Eslestirme;
 using Sds.Application.OgrenmeCiktilari;
@@ -363,7 +364,30 @@ public class OgrenmeCiktilariTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fab
         var s1 = optikli.Average(o => o.Cevaplar!.Single(c => c.SoruNo == 1).Alinan);
         kitap.Worksheet("Liste").Cell(4, 6).GetValue<decimal>().Should().Be(Math.Round(s1, 2, MidpointRounding.AwayFromZero));
         kitap.Worksheet("İOK Kağıt").Cell(4, 4).GetString().Should().Be($"İyi Kağıt ({optikli.Max(o => o.DuzeltilmisPuan):0} puan)");
-        kitap.Worksheet("İOK Kağıt").Cell(4, 6).GetString().Should().Be($"Kötü Kağıt ({optikli.Min(o => o.DuzeltilmisPuan):0} puan)");
+        // Çoktan seçmelide her kağıt dört sütun: cevap, doğru, durum, puan.
+        var iok = kitap.Worksheet("İOK Kağıt");
+        iok.Cell(4, 12).GetString().Should().Be($"Kötü Kağıt ({optikli.Min(o => o.DuzeltilmisPuan):0} puan)");
+        Enumerable.Range(4, 4).Select(c => iok.Cell(7, c).GetString()).Should().Equal("Cevap", "Doğru", "Durum", "Puan");
+        var iyi = optikli.Where(o => o.DuzeltilmisPuan == optikli.Max(x => x.DuzeltilmisPuan)).OrderBy(o => o.OgrenciNo, StringComparer.Ordinal).First();
+        var c1 = iyi.Cevaplar!.Single(c => c.SoruNo == 1);
+        iok.Cell(8, 5).GetString().Should().Be(c1.DogruSiklar);
+        iok.Cell(8, 6).GetString().Should().Be(c1.Dogru ? "D" : c1.Verilen == "-" ? "B" : "Y");
+        iok.Cell(8, 7).GetValue<decimal>().Should().Be(c1.Alinan);
+
+        // Analiz ekranı ve ayrı Excel: her gruptan 3 kağıt; geçersiz sayı reddedilir.
+        var kagitlar = await GetAsync<IokKagitlariDto>($"{Sinav("Vize")}/analiz/kagitlar?kagit=3");
+        kagitlar.Cevapli.Should().BeTrue();
+        kagitlar.Iyi.Should().HaveCount(3);
+        kagitlar.Iyi[0].OgrenciNo.Should().Be(iyi.OgrenciNo);
+        kagitlar.Kotu.Select(k => k.Puan).Should().BeInAscendingOrder();
+        kagitlar.Orta.Should().HaveCount(3);
+        (await Istemci(_token).GetAsync($"{Sinav("Vize")}/analiz/kagitlar?kagit=11")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var ayri = await Istemci(_token).GetAsync($"{Sinav("Vize")}/analiz/kagitlar/excel?kagit=3");
+        ayri.Content.Headers.ContentDisposition!.FileNameStar.Should().Be("BIL301_VIZE_IOK_Kagitlar.xlsx");
+        using var ayriKitap = new XLWorkbook(new MemoryStream(await ayri.Content.ReadAsByteArrayAsync()));
+        ayriKitap.Worksheets.Select(w => w.Name).Should().Equal("İOK Kağıt");
+        ayriKitap.Worksheet("İOK Kağıt").Cell(4, 4).GetString().Should().StartWith("İyi Kağıt 1 (");
+        ayriKitap.Worksheet("İOK Kağıt").Cell(4, 4 + (8 * 4)).GetString().Should().StartWith("Kötü Kağıt 3 (");
     }
 
     [Fact]

@@ -29,6 +29,21 @@ public record SinavFormuVerisi(
     IReadOnlyList<FormEkKalemi> EkKalemler,
     int ElleDuzeltilenSayisi);
 
+/// <summary>Ayrı İOK kağıtları Excel'i (§6) için: formun verisi.</summary>
+public record IokKagitVerisi(SinavFormuVerisi Form);
+
+/// <summary>Analiz ekranındaki İyi / Orta / Kötü kağıtlar bölümü (GEREKSINIMLER-v2 §6).</summary>
+/// <param name="Cevapli">Çoktan seçmeli: kağıtlarda cevap, doğru cevap ve durum da var.</param>
+public record IokKagitlariDto(
+    int KagitSayisi,
+    int EnFazlaKagit,
+    decimal? Ortalama,
+    bool Cevapli,
+    IReadOnlyList<FormSorusu> Sorular,
+    IReadOnlyList<FormKagidi> Iyi,
+    IReadOnlyList<FormKagidi> Orta,
+    IReadOnlyList<FormKagidi> Kotu);
+
 /// <param name="Agirlik">Ağırlıklı notta yüzde; ek puanda boş.</param>
 public record FormEkKalemi(string Ad, EkNotTuru Tur, decimal? Agirlik);
 
@@ -43,9 +58,11 @@ public class SinavFormuServisi(
     ISinavDeposu sinavlar,
     IDersDeposu dersler,
     IKullaniciDeposu kullanicilar,
-    IRaporOlusturucu<SinavFormuVerisi> rapor)
+    IRaporOlusturucu<SinavFormuVerisi> rapor,
+    IRaporOlusturucu<IokKagitVerisi> iokRaporu)
 {
-    public async Task<SinavFormuVerisi> VeriAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default)
+    /// <param name="kagitSayisi">İyi / Orta / Kötü gruplarının her birinden alınacak kağıt (1–10, §6).</param>
+    public async Task<SinavFormuVerisi> VeriAsync(Guid dersId, SinavTuru tur, int kagitSayisi = 1, CancellationToken ct = default)
     {
         var sinav = await sinavlar.GetirVeyaHataAsync(dersId, tur, ct);
         GenelBilgiDto genel;
@@ -54,6 +71,7 @@ public class SinavFormuServisi(
         IReadOnlyList<decimal?> basarilar;
         IReadOnlyList<CiktiAnaliziDto> ciktilar;
         Dictionary<string, IReadOnlyList<decimal>?> soruBazli;
+        Dictionary<string, IReadOnlyList<KagitCevabi>?> cevaplar = [];
 
         if (sinav.AcikUclu)
         {
@@ -72,6 +90,9 @@ public class SinavFormuServisi(
             soruBazli = a.Ogrenciler.ToDictionary(
                 o => o.OgrenciNo,
                 o => (IReadOnlyList<decimal>?)o.Cevaplar?.OrderBy(c => c.SoruNo).Select(c => c.Alinan).ToList());
+            cevaplar = a.Ogrenciler.ToDictionary(
+                o => o.OgrenciNo,
+                o => (IReadOnlyList<KagitCevabi>?)o.Cevaplar?.OrderBy(c => c.SoruNo).Select(c => KagitCevabi.Olustur(c.Verilen, c.DogruSiklar, c.Dogru)).ToList());
         }
 
         var tablo = sinav.NotTablosu();
@@ -82,7 +103,8 @@ public class SinavFormuServisi(
                 // Girmedi görünüp yalnız düzeltilmiş puanı elle girilen öğrencinin ham puanı yoktur (-1).
                 s.Girdi && s.HamPuan >= 0 ? s.HamPuan : null,
                 s.Girdi ? s.DuzeltilmisPuan : null,
-                s.Girdi ? soruBazli.GetValueOrDefault(s.Ogrenci.OgrenciNo) : null))
+                s.Girdi ? soruBazli.GetValueOrDefault(s.Ogrenci.OgrenciNo) : null,
+                s.Girdi ? cevaplar.GetValueOrDefault(s.Ogrenci.OgrenciNo) : null))
             .OrderBy(o => o.OgrenciNo, StringComparer.Ordinal)
             .ToList();
 
@@ -100,13 +122,31 @@ public class SinavFormuServisi(
             sinav.AcikUclu ? 1 : sinav.KitapcikSayisi,
             ciktiEsigi,
             esikler,
-            SinavFormuKurali.Hesapla(liste, soruPuanlari, sinav.MaksPuan, basarilar, esikler),
+            SinavFormuKurali.Hesapla(liste, soruPuanlari, sinav.MaksPuan, basarilar, esikler, kagitSayisi),
             liste,
             ciktilar,
             sinav.SiraliKalemler.Select(k => new FormEkKalemi(k.Ad, k.Tur, k.Agirlik)).ToList(),
             tablo.Count(s => s.Girdi && s.DuzeltilmisDuzeltmesi is not null));
     }
 
-    public async Task<RaporDosyasi> ExcelAsync(Guid dersId, SinavTuru tur, CancellationToken ct = default) =>
-        rapor.Olustur(await VeriAsync(dersId, tur, ct));
+    public async Task<RaporDosyasi> ExcelAsync(Guid dersId, SinavTuru tur, int kagitSayisi = 1, CancellationToken ct = default) =>
+        rapor.Olustur(await VeriAsync(dersId, tur, kagitSayisi, ct));
+
+    public async Task<IokKagitlariDto> KagitlarAsync(Guid dersId, SinavTuru tur, int kagitSayisi = 1, CancellationToken ct = default)
+    {
+        var h = (await VeriAsync(dersId, tur, kagitSayisi, ct)).Hesap;
+        var hepsi = h.IyiKagitlar.Concat(h.OrtaKagitlar).Concat(h.KotuKagitlar).ToList();
+        return new IokKagitlariDto(
+            h.KagitSayisi,
+            SinavFormuKurali.EnFazlaKagit,
+            h.Ortalama,
+            hepsi.Count > 0 && hepsi.All(k => k.Cevaplar is not null),
+            h.Sorular,
+            h.IyiKagitlar,
+            h.OrtaKagitlar,
+            h.KotuKagitlar);
+    }
+
+    public async Task<RaporDosyasi> KagitlarExcelAsync(Guid dersId, SinavTuru tur, int kagitSayisi = 1, CancellationToken ct = default) =>
+        iokRaporu.Olustur(new IokKagitVerisi(await VeriAsync(dersId, tur, kagitSayisi, ct)));
 }

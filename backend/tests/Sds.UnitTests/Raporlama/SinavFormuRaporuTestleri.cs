@@ -200,6 +200,32 @@ public class SinavFormuRaporuTestleri
     }
 
     [Fact]
+    public void Iok_her_gruptan_n_kagit_numarali_basliklarla()
+    {
+        var veri = Veri();
+        veri = veri with { Hesap = SinavFormuKurali.Hesapla(Ogrenciler, [25, 25, 25, 25], 100, [10, 20, 30, 40], kagitSayisi: 2) };
+
+        using var kitap = Ac(new SinavFormuRaporu().Olustur(veri).Icerik);
+        var s = kitap.Worksheet("İOK Kağıt");
+
+        // Ortalama (92+70+61+10+57+70)/6 = 60; ortaya en yakın 61 (003), 57 (006).
+        Enumerable.Range(4, 6).Select(c => s.Cell(4, c).GetString()).Should().Equal(
+            "İyi Kağıt 1 (92 puan)", "İyi Kağıt 2 (70 puan)", "Orta Kağıt 1 (61 puan)", "Orta Kağıt 2 (57 puan)", "Kötü Kağıt 1 (10 puan)", "Kötü Kağıt 2 (57 puan)");
+        Enumerable.Range(4, 6).Select(c => s.Cell(5, c).GetString()).Should().Equal("001", "002", "003", "006", "004", "006");
+    }
+
+    [Fact]
+    public void Ayri_iok_exceli_tek_sayfa()
+    {
+        var dosya = new IokKagitRaporu().Olustur(new IokKagitVerisi(Veri()));
+
+        dosya.DosyaAdi.Should().Be("BIL301_FINAL_IOK_Kagitlar.xlsx");
+        using var kitap = Ac(dosya.Icerik);
+        kitap.Worksheets.Select(w => w.Name).Should().Equal("İOK Kağıt");
+        kitap.Worksheet("İOK Kağıt").Cell(4, 4).GetString().Should().Be("İyi Kağıt (92 puan)");
+    }
+
+    [Fact]
     public void Grafikler_yerel_Excel_grafigi_ve_sema_gecerli()
     {
         var icerik = new SinavFormuRaporu().Olustur(Veri()).Icerik;
