@@ -10,9 +10,14 @@ using Sds.Infrastructure.Veritabani;
 namespace Sds.Api.Tohumlama;
 
 /// <summary>
-/// Başlangıçta migration'ları uygular, eksik yönetici ayarlarını varsayılanlarla yazar, fakülte/bölüm kaydı yoksa ekler ve
-/// (<c>Tohumlama:DemoHesaplar</c> kapalı değilse) veritabanında hiç kullanıcı yoksa demo hesaplarını ekler. Demo hesaplarında ilk girişte
-/// şifre değiştirme zorunlu değildir; bölüm başkanının ya da Dekanlığın açtığı gerçek hesaplarda zorunludur.
+/// Başlangıçta migration'ları uygular, eksik yönetici ayarlarını varsayılanlarla yazar, fakülte/bölüm kaydı yoksa ekler.
+/// Veritabanında hiç kullanıcı yoksa:
+/// <list type="bullet">
+/// <item><c>Tohumlama:DemoVeri</c> açıksa (yalnız demo betikleri açar) demo hesaplarını ekler; bunlarda ilk girişte şifre değiştirme zorunlu değildir.</item>
+/// <item>Kapalıysa (varsayılan, temiz kurulum) yalnız ortam değişkenlerindeki Dekanlık ve bölüm başkanı hesaplarını açar
+/// (<see cref="BaslangicHesaplari"/>); ilk girişte şifre değiştirme zorunludur. Değişkenler eksikse uygulama açılmaz.</item>
+/// </list>
+/// Kullanıcısı olan veritabanına hiçbir hesap eklenmez, var olan hesaplar değiştirilmez.
 /// </summary>
 public static class VeriTohumlayici
 {
@@ -36,10 +41,51 @@ public static class VeriTohumlayici
         await sp.GetRequiredService<SistemAyarlari>().VarsayilanlariEkleAsync(ct);
         await KurumuEkleAsync(db, ct);
 
-        if (sp.GetRequiredService<IConfiguration>().GetValue("Tohumlama:DemoHesaplar", true))
+        var ayarlar = sp.GetRequiredService<IConfiguration>();
+        if (ayarlar.GetValue("Tohumlama:DemoVeri", false))
         {
             await DemoHesaplariEkleAsync(sp, ct);
         }
+        else
+        {
+            await BaslangicHesaplariniEkleAsync(sp, ayarlar, ct);
+        }
+    }
+
+    /// <summary>Temiz kurulum: kullanıcı yoksa yalnız Dekanlık ve Bilgisayar Mühendisliği bölüm başkanı açılır.</summary>
+    public static async Task BaslangicHesaplariniEkleAsync(IServiceProvider sp, IConfiguration ayarlar, CancellationToken ct = default)
+    {
+        var kullanicilar = sp.GetRequiredService<IKullaniciDeposu>();
+        if (await kullanicilar.HerhangiBiriVarMiAsync(ct))
+        {
+            return;
+        }
+
+        var hesaplar = BaslangicHesaplari.Oku(ayarlar);
+        var db = sp.GetRequiredService<SdsDbContext>();
+        await KurumuEkleAsync(db, ct);
+        if (!await db.Bolumler.AnyAsync(b => b.Id == VarsayilanKurum.BolumId, ct))
+        {
+            db.Bolumler.Add(new Bolum(VarsayilanKurum.FakulteId, VarsayilanKurum.BolumAdi, VarsayilanKurum.BolumId));
+        }
+
+        var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(VeriTohumlayici));
+        var hasher = sp.GetRequiredService<ISifreHasher>();
+        foreach (var h in hesaplar)
+        {
+            kullanicilar.Ekle(new Kullanici(
+                h.AdSoyad,
+                h.Eposta,
+                h.PersonelNo,
+                unvan: null,
+                h.Roller,
+                hasher.Hashle(h.Sifre),
+                sifreDegistirmeli: true,
+                bolumId: Kullanici.BolumGerekirMi(h.Roller) ? VarsayilanKurum.BolumId : null));
+            logger.LogInformation("Başlangıç hesabı eklendi: {Eposta} ({Rol})", h.Eposta, h.Roller);
+        }
+
+        await sp.GetRequiredService<IBirimIs>().KaydetAsync(ct);
     }
 
     /// <summary>Migration fakülte ve bölümü ekler; elle silinmişse yeniden ekler.</summary>

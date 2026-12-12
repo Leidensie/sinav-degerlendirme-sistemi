@@ -25,6 +25,15 @@ public class ApiFabrikasi : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string BaglantiDizesi => _veritabani.GetConnectionString();
 
+    /// <summary>Temiz kurulumun başlangıç hesabı ayarları (yalnız testler için uydurma değerler).</summary>
+    public static readonly IReadOnlyDictionary<string, string> BaslangicAyarlari = new Dictionary<string, string>
+    {
+        ["Tohumlama:DekanlikEposta"] = "ilk.dekanlik@test.local",
+        ["Tohumlama:DekanlikSifre"] = "IlkDekanlik.2026",
+        ["Tohumlama:BolumBaskaniEposta"] = "ilk.baskan@test.local",
+        ["Tohumlama:BolumBaskaniSifre"] = "IlkBaskan.2026x",
+    };
+
     public async Task InitializeAsync()
     {
         await _veritabani.StartAsync();
@@ -33,7 +42,12 @@ public class ApiFabrikasi : WebApplicationFactory<Program>, IAsyncLifetime
         // EnvDosyasi var olan değişkenleri ezmediğinden kökteki .env (geliştirme veritabanı) devreye giremez.
         Environment.SetEnvironmentVariable("ConnectionStrings__Varsayilan", BaglantiDizesi);
         Environment.SetEnvironmentVariable("Jwt__Anahtar", "entegrasyon-testi-icin-en-az-32-baytlik-anahtar");
-        Environment.SetEnvironmentVariable("Tohumlama__DemoHesaplar", "false");
+        // Temiz kurulum kipi: açılışta boş veritabanına iki başlangıç hesabı yazılır (testler her seferinde tabloları boşaltır).
+        Environment.SetEnvironmentVariable("Tohumlama__DemoVeri", "false");
+        foreach (var (anahtar, deger) in BaslangicAyarlari)
+        {
+            Environment.SetEnvironmentVariable(anahtar.Replace(":", "__"), deger);
+        }
 
         _ = Server; // API'yi başlat: migration'lar test veritabanına uygulanır.
     }
