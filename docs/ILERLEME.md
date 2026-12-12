@@ -668,3 +668,31 @@ Kaynak: `docs/GEREKSINIMLER-v2.md` §1–§2.
 
 ### Sonraki adım
 Aşama 12b: işlem kayıtları, rapor gönderme, GANO'nun kaldırılması, iyi/orta/kötü kağıtlar.
+
+## Aşama 12b – İşlem kayıtları, rapor gönderme, GANO'nun kaldırılması, İOK kağıtlar (`asama-12b-kayit-rapor`)
+
+Kaynak: `docs/GEREKSINIMLER-v2.md` §3–§6.
+
+### Yapılanlar
+- **GANO kaldırıldı** (§5): GANO yükleme, sütunlar, eşik ve "Geçti/Kaldı (GANO)" durumları gitti; DC alan öğrenci her zaman Şartlı.
+  Migration `GanoKaldirildi` `ogrenci_ganolari` tablosunu siler; eski kayıttaki GANO eşiği okunurken yok sayılır. Dönem Excel'inde GANO sütunu yok.
+- **İşlem kayıtları** (§3): veri değiştiren her uç `[Islem]` ile işaretli, global filtre başarılı isteği kullanıcı, o anki rol, bölüm, ders, sınav ve
+  istek içeriğiyle (şifre hariç) `islem_kayitlari`'na yazar; giriş ve çıkış dahil. Dekanlık tümü, başkan bölümü, öğretim elemanı kendi + yardımcıları,
+  yardımcı kendini görür. Ekran: Dekanlık › İşlem Kayıtları, Bölüm Yönetimi › İşlem Kayıtları, kullanıcı menüsü › İşlem Kayıtlarım; filtreler ve Excel.
+- **Rapor gönderme** (§4): sınav analizi ve dönem değerlendirmesi için Taslak → Gönderildi → (Revizyon İstendi → Taslak); durum geçmişi saklanır.
+  Ders sayfasında Raporlar kartı (yalnız eğitmen gönderir), Bölüm Yönetimi › Raporlar (salt okunur görüntüleme, açıklamalı revizyon), Dekanlık › Raporlar.
+  Gönderilmiş raporun sınavı değişince rapor kendiliğinden Taslak'a döner (dönem değerlendirmesi her sınav değişikliğinde).
+- **İyi / orta / kötü kağıtlar** (§6): her gruptan 1–10 kağıt (varsayılan 1), eşitlikte küçük numara; çoktan seçmelide cevap, doğru şık, D/Y/B ve puan.
+  Analiz ekranında bölüm, TF-BM-SBA-01 İOK Kağıt sayfası seçime göre, ayrı İOK Excel'i.
+- Belgeler: `VERITABANI.md` (12a ve 12b tabloları, sayı kodları), `NASIL-CALISIR.md` (bölüm 12 ve 13), README demo senaryosu.
+- Testler: birim 680, entegrasyon 77, Vitest 175. Headless tarayıcıda hoca (Raporlar kartı, İOK bölümü), başkan (rapor listesi, salt okunur analiz,
+  revizyon isteği) ve Dekanlık (raporlar, işlem kayıtları) denendi; konsol hatasız.
+
+### Bilinen eksikler / kararlar
+- İOK kağıt sayısı kaydedilmez, adres çubuğunda (`?kagit=n`) taşınır; resmi form ve ayrı Excel aynı değeri kullanır.
+- İOK grupları örtüşebilir (küçük sınıfta aynı öğrenci iki grupta görünebilir); gereksinim ayrık seçim istemiyor.
+- Sınav tarihi değişikliği de raporu taslağa döndürür (tarih TF-BM-SBA-01'de yazılı).
+
+### Sonraki adım
+Aşama 14: yapay zeka (Gemini), testlerde sahte servisle. Aşama 13 (Bologna aktarımı) veri biçimi gelince.
+
