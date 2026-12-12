@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Sds.Api.Altyapi;
 using Sds.Api.Kimlik;
 using Sds.Application.DonemDegerlendirme;
 using Sds.Domain;
 using Sds.Domain.Sinavlar;
+using Sds.Domain.IslemKayitlari;
 
 namespace Sds.Api.Controllers;
 
@@ -30,6 +32,7 @@ public class DonemDegerlendirmeController(DonemDegerlendirmeServisi donem) : Con
         return File(rapor.Icerik, rapor.IcerikTuru, rapor.DosyaAdi);
     }
 
+    [Islem(IslemTuru.SinavGirisi, "Dönem değerlendirmesi güncel kurallarla yeniden hesaplandı")]
     [HttpPost("yeniden-hesapla")]
     public Task<DonemDegerlendirmeDto> YenidenHesapla(Guid dersId, CancellationToken ct) => donem.YenidenHesaplaAsync(dersId, User.KullaniciId(), ct);
 }

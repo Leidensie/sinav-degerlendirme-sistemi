@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Sds.Api.Altyapi;
 using Sds.Api.Kimlik;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Sinavlar;
 using Sds.Domain.Dersler;
+using Sds.Domain.IslemKayitlari;
 
 namespace Sds.Api.Controllers;
 
@@ -20,11 +22,13 @@ public class OgrenmeCiktilariController(OgrenmeCiktisiServisi servis) : Controll
     public Task<OgrenmeCiktilariDto> Getir(Guid dersId, SinavTuru tur, CancellationToken ct) => servis.GetirAsync(dersId, tur, ct);
 
     /// <summary>Taslak olarak kaydeder; liste sırası çıktı sırasıdır. Kimliksiz çıktı yeni çıktıdır.</summary>
+    [Islem(IslemTuru.OgrenmeCiktisi, "Öğrenme çıktıları ve soru eşleştirmesi kaydedildi")]
     [HttpPut("ogrenme-ciktilari")]
     public Task<OgrenmeCiktilariDto> Kaydet(Guid dersId, SinavTuru tur, CiktilarIstegi istek, CancellationToken ct) =>
         servis.CiktilariKaydetAsync(dersId, tur, User.KullaniciId(), istek, ct);
 
     /// <summary>"Kaydet ve Analizi Gör": sınav tamamlanır.</summary>
+    [Islem(IslemTuru.AdimTamamlama, "Öğrenme çıktıları adımı tamamlandı, sınav tamamlandı")]
     [HttpPost("ogrenme-ciktilari/tamamla")]
     public Task<OgrenmeCiktilariDto> Tamamla(Guid dersId, SinavTuru tur, CancellationToken ct) => servis.TamamlaAsync(dersId, tur, ct);
 
@@ -33,15 +37,18 @@ public class OgrenmeCiktilariController(OgrenmeCiktisiServisi servis) : Controll
     public Task<IReadOnlyList<KopyaKaynagiDto>> KopyaKaynaklari(Guid dersId, SinavTuru tur, CancellationToken ct) =>
         servis.KopyaKaynaklariAsync(dersId, tur, ct);
 
+    [Islem(IslemTuru.OgrenmeCiktisi, "Kitapçık soru eşleştirmesi kaydedildi")]
     [HttpPut("kitapcik-eslemesi")]
     public Task<OgrenmeCiktilariDto> KitapcikEslemesi(Guid dersId, SinavTuru tur, KitapcikEslemesiIstegi istek, CancellationToken ct) =>
         servis.KitapcikEslemesiKaydetAsync(dersId, tur, istek, ct);
 
+    [Islem(IslemTuru.OgrenmeCiktisi, "Kitapçık soru eşleştirmesi sıfırlandı")]
     [HttpPost("kitapcik-eslemesi/sifirla")]
     public Task<OgrenmeCiktilariDto> KitapcikEslemesiSifirla(Guid dersId, SinavTuru tur, CancellationToken ct) =>
         servis.KitapcikEslemesiSifirlaAsync(dersId, tur, ct);
 
     /// <summary>Tamamlanmış sınavı verileriyle taslağa döndürür.</summary>
+    [Islem(IslemTuru.SinavGirisi, "Tamamlanmış sınav düzenlemeye açıldı")]
     [HttpPost("duzenlemeye-ac")]
     public Task<SinavDto> DuzenlemeyeAc(Guid dersId, SinavTuru tur, CancellationToken ct) => servis.DuzenlemeyeAcAsync(dersId, tur, ct);
 

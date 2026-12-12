@@ -149,6 +149,66 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.ToTable("ders_yardimcilari", (string)null);
                 });
 
+            modelBuilder.Entity("Sds.Domain.IslemKayitlari.IslemKaydi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Ayrinti")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<Guid?>("BolumId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DersEtiketi")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid?>("DersId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("KullaniciId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Sinav")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersId");
+
+                    b.HasIndex("Tarih");
+
+                    b.HasIndex("BolumId", "Tarih");
+
+                    b.HasIndex("KullaniciId", "Tarih");
+
+                    b.ToTable("islem_kayitlari", (string)null);
+                });
+
             modelBuilder.Entity("Sds.Domain.Kullanicilar.GirisDenemesi", b =>
                 {
                     b.Property<string>("Eposta")

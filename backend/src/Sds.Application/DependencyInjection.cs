@@ -5,6 +5,7 @@ using Sds.Application.Ayarlar;
 using Sds.Application.Dersler;
 using Sds.Application.DonemDegerlendirme;
 using Sds.Application.Eslestirme;
+using Sds.Application.IslemKayitlari;
 using Sds.Application.Kurum;
 using Sds.Application.OgrenmeCiktilari;
 using Sds.Application.Puanlama;
@@ -41,6 +42,8 @@ public static class DependencyInjection
         services.AddScoped<SinavAnalizServisi>();
         services.AddScoped<DonemDegerlendirmeServisi>();
         services.AddScoped<SinavFormuServisi>();
+        services.AddScoped<IslemKaydiServisi>();
+        services.AddScoped<IslemBaglami>();
         services.AddSingleton<IYapayZekaServisi, BosYapayZekaServisi>();
         return services;
     }
