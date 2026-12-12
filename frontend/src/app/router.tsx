@@ -9,6 +9,7 @@ import { BolumDersleriSayfasi } from '@/features/bolum/BolumDersleriSayfasi'
 import { BolumKullanicilariSayfasi } from '@/features/bolum/BolumKullanicilariSayfasi'
 import { BolumLayout } from '@/features/bolum/BolumLayout'
 import { BolumSifreTalepleriSayfasi } from '@/features/bolum/BolumSifreTalepleriSayfasi'
+import { IslemKayitlariSayfasi } from '@/features/islem-kayitlari/IslemKayitlariSayfasi'
 import { GirisSayfasi } from '@/features/auth/GirisSayfasi'
 import { SifreDegistirSayfasi } from '@/features/auth/SifreDegistirSayfasi'
 import { SifremiUnuttumSayfasi } from '@/features/auth/SifremiUnuttumSayfasi'
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
             element: <RolGerekli roller={DERS_ROLLERI} />,
             children: [
               { path: '/dersler', element: <DersPanosuSayfasi /> },
+              { path: '/islem-kayitlari', element: <IslemKayitlariSayfasi kapsam="Kendi" /> },
               { path: '/dersler/:dersId', element: <DersSayfasi /> },
               { path: '/dersler/:dersId/:sinavTuru/yeni', element: <SinavGirisiSayfasi /> },
               // Sihirbaz (5 adım) ayrı parça olarak, ilk açılışta yüklenir.
@@ -69,6 +71,7 @@ export const router = createBrowserRouter([
                   { path: 'dersler', element: <BolumDersleriSayfasi /> },
                   { path: 'kullanicilar', element: <BolumKullanicilariSayfasi /> },
                   { path: 'sifre-talepleri', element: <BolumSifreTalepleriSayfasi /> },
+                  { path: 'islem-kayitlari', element: <IslemKayitlariSayfasi kapsam="Bolum" /> },
                 ],
               },
             ],
@@ -87,6 +90,7 @@ export const router = createBrowserRouter([
                     path: 'sifre-talepleri',
                     element: <SifreTalepleriSayfasi taban="/yonetim" bilgiAnahtari="yonetimSifreTalepleri" kimler="bölüm başkanlarının" />,
                   },
+                  { path: 'islem-kayitlari', element: <IslemKayitlariSayfasi kapsam="Fakulte" /> },
                   { path: 'notlandirma', element: <NotlandirmaSayfasi /> },
                   { path: 'optik-form', element: <OptikFormSayfasi /> },
                 ],

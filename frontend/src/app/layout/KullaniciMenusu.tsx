@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useDisariTiklama } from '@/components/ui/useDisariTiklama'
 import { useOturum } from '@/features/auth/useOturum'
-import { basHarfler, calismaAlanlari, rolEtiketleri } from '@/features/auth/yonlendirme'
+import { basHarfler, calismaAlanlari, DERS_ROLLERI, rolEtiketleri, rollerdenBiriVar } from '@/features/auth/yonlendirme'
 
 export function KullaniciMenusu() {
   const { kullanici, cikisYap } = useOturum()
@@ -51,6 +51,16 @@ export function KullaniciMenusu() {
                 {a.etiket}
               </Link>
             ))}
+          {rollerdenBiriVar(kullanici, DERS_ROLLERI) && (
+            <Link
+              role="menuitem"
+              to="/islem-kayitlari"
+              onClick={() => setAcik(false)}
+              className="block px-3 py-2 text-sm hover:bg-gray-50"
+            >
+              İşlem Kayıtlarım
+            </Link>
+          )}
           <Link
             role="menuitem"
             to="/sifre-degistir"

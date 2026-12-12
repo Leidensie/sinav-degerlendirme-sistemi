@@ -5,6 +5,7 @@ const menu = [
   { yol: 'dersler', etiket: 'Bölüm Dersleri' },
   { yol: 'kullanicilar', etiket: 'Bölüm Kullanıcıları' },
   { yol: 'sifre-talepleri', etiket: 'Şifre Sıfırlama' },
+  { yol: 'islem-kayitlari', etiket: 'İşlem Kayıtları' },
 ]
 
 /** Bölüm başkanı ekranlarının yan menüsü. */

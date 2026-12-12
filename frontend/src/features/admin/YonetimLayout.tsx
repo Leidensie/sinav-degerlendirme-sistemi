@@ -4,6 +4,7 @@ const menu = [
   { yol: 'bolumler', etiket: 'Bölümler' },
   { yol: 'donemler', etiket: 'Akademik Dönemler' },
   { yol: 'sifre-talepleri', etiket: 'Şifre Sıfırlama' },
+  { yol: 'islem-kayitlari', etiket: 'İşlem Kayıtları' },
   { yol: 'notlandirma', etiket: 'Notlandırma Yönetmeliği' },
   { yol: 'optik-form', etiket: 'Optik Form Ayarları' },
 ]
