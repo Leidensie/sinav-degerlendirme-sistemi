@@ -106,8 +106,11 @@ hoca BIL301'e `yardimci@selcuk.edu.tr`'yi yardımcı atar ve sınavları girer:
    BIL301 sayfasındaki **Raporlar** kartından Vize analizini ve dönem değerlendirmesini **Bölüme Gönder**. Kullanıcı menüsü › İşlem Kayıtlarım.
 5. **Bölüm başkanı**: çıkış yapıp `bolum.baskani@selcuk.edu.tr` / `Baskan.2026!` → üst çubukta Derslerim ve Bölüm Yönetimi:
    - Bölüm Dersleri: açık döneme ders ekle, düzenle, sil, eğitmen ata.
-   - **Bologna'dan Ders Verisi Aktar** (Bölüm Dersleri sayfasında): `tools/ornek-veri/bologna/ornek-ders-verisi.xlsx`'i yükle → Önizle
-     (yeni / değişen / aynı / kaynakta yok; Bahar dönemi açık değilse Bahar dersleri atlanır) → Onayla ve Uygula → geçici şifre listesini indir.
+   - **Bologna'dan Ders Verisi Aktar** (Bölüm Dersleri sayfasında):
+     - **Bologna Sitesinden** (internet gerekir): Bologna'dan Oku → "x / y ders kontrol edildi" → karşılaştırma ve "E-posta gerekli" listesi
+       (demo kullanıcıları gerçek hocalarla eşleşmez) → Eksik E-postaları Excel ile Tamamla.
+     - **Excel Şablonundan**: `tools/ornek-veri/bologna/ornek-ders-verisi.xlsx`'i yükle → Önizle
+       (yeni / değişen / aynı / kaynakta yok; Bahar dönemi açık değilse Bahar dersleri atlanır) → Onayla ve Uygula → geçici şifre listesini indir.
    - Bölüm Kullanıcıları: öğretim elemanı/yardımcı ekle (geçici şifre bir kez gösterilir), rol ver, pasifleştir, şifre sıfırla.
    - Şifre Sıfırlama: bölümdeki kullanıcıların "Şifremi unuttum" talepleri.
    - Raporlar: gönderilen raporu salt okunur aç, **Revizyon İste** (hoca Raporlar kartında açıklamayı görür).
@@ -153,11 +156,36 @@ docs/      gereksinimler, nasıl çalışır, veritabanı, kurulum, ilerleme, ö
 
 ## Bologna ders verisi aktarımı
 
-Bölüm başkanı, bölümün derslerini, öğrenme çıktılarını, öğretim elemanı/yardımcı hesaplarını ve ders atamalarını tek Excel dosyasıyla aktarır
-(Bölüm Yönetimi › Bölüm Dersleri › **Bologna'dan Ders Verisi Aktar**).
+Bölüm başkanı, bölümün derslerini, öğrenme çıktılarını, öğretim elemanı/yardımcı hesaplarını ve ders atamalarını toplu aktarır
+(Bölüm Yönetimi › Bölüm Dersleri › **Bologna'dan Ders Verisi Aktar**). İki kaynak vardır: Bologna sitesi ve Excel şablonu. İkisi de aynı
+önizleme, karşılaştırma ve onay akışından geçer.
+
+### Bologna sitesinden
+
+- **Kaynak:** Selçuk Üniversitesi Bologna sitesinin (`https://bologna.selcuk.edu.tr`) giriş gerektirmeyen sayfaları: lisans birim listesi
+  (program, fakülte ve bölüm adından bulunur), programın Dersler sayfası (yarıyıl, kod, ad, AKTS, zorunlu/seçmeli, koordinatör) ve her dersin
+  ayrıntısı (teorik/uygulama saati, öğretim elemanları, ders öğrenme çıktıları). Sitede **ulusal kredi, öğretim türü (NÖ/İÖ) ve e-posta yoktur.**
+- **Okuma:** arka planda çalışır; ekranda "x / y ders kontrol edildi". Siteye aynı anda en fazla 3 istek gider, her istek 20 sn zaman aşımlı ve
+  bir kez yeniden denenir. Bilgisayar Mühendisliği: zorunlu 44 ders ~70 sn, seçmeliler dahil 118 ders ~3 dk. Okunan veri 30 dakika saklanır
+  (yıl değiştirip yeniden önizlemek için siteye tekrar gidilmez). Site erişilemezse Türkçe hata ve "Excel Şablonuyla Aktar" önerisi çıkar.
+- **Dersler:** yarıyıl tekse Güz, çiftse Bahar dönemine açılır; sınıf ⌈yarıyıl/2⌉. "Seçmeli dersleri de al" seçilmezse yalnız zorunlu dersler gelir.
+  Kredi ve öğretim türü boş gelir, sistemdeki değer korunur. Ders adları Bologna'daki gibi (büyük harf) yazılır.
+- **Hocalar:** dersin "Öğretim Elemanı" satırları, yoksa (seçmelilerde olduğu gibi) koordinatör. Unvan atılır ("DOÇ.DR. ..."), ad Türkçe harfler
+  sadeleştirilerek bölümdeki kullanıcılarla karşılaştırılır. Bölümde bu adla tek kullanıcı varsa derse atanır (bilgileri değişmez). Eşleşmeyen
+  ya da aynı adla birden çok kullanıcısı olan hoca **"E-posta gerekli"** listesine girer: hesabı açılmaz, derse atanmaz.
+- **Eksik e-postalar:** "Eksik E-postaları Excel ile Tamamla" okunan dersleri, çıktıları ve hocaları Excel şablonu biçiminde indirir; eşleşen
+  hocaların e-postası dolu, eşleşmeyenlerin E-posta ve Personel No hücreleri boştur. Personel sayfası doldurulup **Excel Şablonundan** yüklenir;
+  DersAtamaları sayfasında e-posta boşsa kişi "Ad Soyad"ından Personel sayfasında bulunur.
+- **Ayarlar:** `Bologna__TemelAdres` (varsayılan `https://bologna.selcuk.edu.tr`), `Bologna__EsZamanliIstek` (1–3, varsayılan 3),
+  `Bologna__ZamanAsimiSaniye` (varsayılan 20), `Bologna__Programlar__<bölüm kimliği>` (program kodu; boşsa addan bulunur, örn.
+  `teknoloji-bilgisayar_muhendisligi-bilgisayar_muhendisligi-lisans`).
+- **Site biçimi değişirse:** yalnız `BolognaSayfalari` (ayrıştırıcı) değişir; testleri `backend/tests/TestVerisi/Bologna/`'daki kaydedilmiş
+  sayfalarla (hoca adları sahte) çalışır, gerçek site çağrılmaz.
+
+### Excel şablonundan
 
 - **Şablon:** "Boş Şablonu İndir" ile gelir. Sayfalar: `Dersler` (kod, ad, yarıyıl, dönem, öğretim türü, kredi, AKTS),
-  `ÖğrenmeÇıktıları` (ders kodu, sıra, metin), `Personel` (ad soyad, e-posta, personel no, unvan, rol), `DersAtamaları` (ders kodu, e-posta, rol).
+  `ÖğrenmeÇıktıları` (ders kodu, sıra, metin), `Personel` (ad soyad, e-posta, personel no, unvan, rol), `DersAtamaları` (ders kodu, e-posta, rol, isteğe bağlı ad soyad).
   Dolu örnek: `tools/ornek-veri/bologna/ornek-ders-verisi.xlsx` (`cd tools/ornek-veri && dotnet run -- bologna` ile yeniden üretilir).
 - **Önizleme:** dosya sistemle karşılaştırılır: yeni, değişen (farklarıyla), aynı, sistemde olup kaynakta olmayan, atlanacak (dönemi açılmamış
   ya da kapalı). Hatalı satırlar sayfa ve satır numarasıyla listelenir, hata varken uygulanamaz. Önizleme hiçbir şeyi değiştirmez.
@@ -165,8 +193,8 @@ Bölüm başkanı, bölümün derslerini, öğrenme çıktılarını, öğretim 
   değiştiyse reddedilir (parmak izi). Açılan hesapların geçici şifreleri yalnız yanıttaki tek seferlik Excel'de gelir, sunucuda saklanmaz.
 - **Öğrenme çıktıları:** ders kodu düzeyinde katalogdadır. Metni değişen çıktının sürümü artar; eski sınavlar kullandıkları metnin
   kopyasını tuttuğu için raporları değişmez. Bologna çıktıları sınavın 5. adımındaki "Getir" listesinde ilk sırada görünür.
-- **Mimari:** kaynak `IDersVeriKaynagi` arayüzünün arkasındadır (şimdilik `ExcelDersVeriKaynagi`). Gerçek Bologna biçimi (dosya ya da servis)
-  gelince yalnız yeni bir kaynak sınıfı eklenir, karşılaştırma ve uygulama aynı kalır.
+- **Mimari:** kaynaklar `IDersVeriKaynagi` arayüzünün arkasındadır (`ExcelDersVeriKaynagi`, `BolognaWebDersVeriKaynagi`). Yeni bir kaynak
+  (örn. resmi Bologna servisi) yalnız yeni bir sınıftır; hoca eşleştirme (`HocaEslestirici`), karşılaştırma ve uygulama aynı kalır.
 
 ## Roller ve tanıtım turları
 
@@ -236,6 +264,8 @@ Render `PORT` değişkenini verir (varsayılan 10000); imaj bu portu dinler, ver
 | `Tohumlama__BolumBaskaniEposta`, `Tohumlama__BolumBaskaniSifre` | İlk açılışta | Bilgisayar Mühendisliği bölüm başkanı başlangıç hesabı |
 | `YapayZeka__ApiKey` | Hayır | Google AI Studio anahtarı. Boşsa yapay zeka düğmeleri "yapılandırılmadı" der |
 | `YapayZeka__Model` | Hayır | Boşsa `gemini-flash-latest` |
+| `Bologna__TemelAdres` | Hayır | Boşsa `https://bologna.selcuk.edu.tr` (Bologna sitesinden ders aktarımı) |
+| `Bologna__Programlar__<bölüm kimliği>` | Hayır | Bölümün Bologna program kodu; boşsa fakülte ve bölüm adından bulunur |
 | `PORT` | Hayır | Render kendisi verir |
 
 ### Ücretsiz planın sınırları
