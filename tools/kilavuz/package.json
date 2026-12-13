@@ -1,0 +1,9 @@
+{
+  "name": "sds-kilavuz-ekranlari",
+  "private": true,
+  "type": "module",
+  "description": "Kullanım kılavuzlarının ekran görüntülerini alan Playwright betikleri",
+  "dependencies": {
+    "playwright-core": "1.57.0"
+  }
+}
