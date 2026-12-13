@@ -760,3 +760,32 @@ Kaynak: `docs/GEREKSINIMLER-v2.md` §9–§10.
 
 ### Sonraki adım
 Canlıya alma (Render + Neon hesapları açılınca), Aşama 16 (kılavuz ekran görüntüleri; Playwright'ta turlar `localStorage`'a görüldü kaydı yazılarak kapatılabilir).
+
+## Aşama 15b – Gemini'nin gerçek anahtarla denenmesi (`asama-15b-gemini-deneme`)
+
+**Durum:** tamamlandı (2026-12-13).
+
+### Deneme
+Docker'daki tam sistemde (`docker compose up --build`, demo veritabanı, model `gemini-flash-latest`), BIL301'de geçici bir Bütünleme sınavı
+açılıp dört özellik uçtan uca denendi, sonra sınav silindi. `gercek-veri/` altında kitapçık olmadığı için `tools/ornek-veri/kitapcik/`
+altında cevap anahtarıyla uyumlu 25 soruluk A ve B kitapçıkları (PDF, DOCX; öğrenci ve cevaplı nüsha) üretildi.
+
+| Özellik | Sonuç | Süre |
+|---|---|---|
+| (a) Kitapçıktan anahtar: A/B × PDF/DOCX, cevaplı nüsha | 4 dosyanın hepsinde 25/25 soru, şık, doğru cevap ve puan birebir doğru | 22–67 sn |
+| (a) Cevapsız öğrenci nüshası | Sorular ve şıklar doğru, doğru cevaplar uydurulmadı (boş) | 54 sn |
+| (b) A/B soru + şık eşleme | Önce: sorular 25/25, şıklar 22/25 (3 soruda iki şık yer değiştirmişti). Düzeltmeden sonra: 25/25, yapay zekasız | 21 sn → 0,5 sn |
+| (b) Metni farklılaştırılmış 2 soru (yedek yol) | İkisi de doğru soruya eşlendi; şıkkı değişen soruda şık eşlemesi boş bırakıldı | 38 sn |
+| (c) Soru–çıktı önerisi | 23 soruda makul öneri; 19 ve 24 (genel O gösterimi, Fibonacci) için "iki çıktıya da tam uymuyor" gerekçesi | 15–33 sn |
+| (d) Değerlendirme taslağı | Tüm sayılar analizle aynı (ortalama, başarı oranı, soru ve şık oranları, ÖÇ başarıları) | 24 sn |
+
+Bir kez Gemini 503 (yoğun), bir kez okunamayan yanıt geldi; ikisi de yeniden denemede geçti.
+
+### Yapılan düzeltmeler
+- **Kitapçık eşlemesi metinden:** onaylı metinleri birebir aynı (büyük/küçük harf ve boşluk farkı hariç) soru ve şıklar kesin eşlenir
+  (`MetinEslestirici`); servise yalnız kalan sorular ve kullanılmamış A soruları gider. Hepsi kesinse servis çağrılmaz.
+- **Geçici hatada yeniden deneme:** 500/502/503/504'te 3 sn sonra bir kez.
+- **Çıktı önerisi:** gerekçe zorunlu; çıktısız öneri gerekçesiyle tabloda kalır, işaretsiz gelir ve matrise eklenmez.
+- **Kitapçık okuma uyarıları:** sorunsuz okunan şeyler (sayfaya taşan şık, cevabın nereden okunduğu) uyarı olarak yazılmaz.
+- **Tanı logu:** çözülemeyen yanıtta içerik değil, yalnız bitiş nedeni, metin uzunluğu ve JSON hatasının yeri loglanır.
+- Anahtar hiçbir dosyaya, loga ya da commit'e yazılmadı (depo, çıktılar ve konteyner logu tarandı).
