@@ -10,6 +10,7 @@ Selçuk Üniversitesi için optik okuyucu çıktısından not, harf notu, öğre
 
 | Dosya | İçerik |
 |---|---|
+| [`docs/kilavuz/`](docs/kilavuz/README.md) | **Kullanım kılavuzları**: Dekanlık, Bölüm Başkanı, Öğretim Elemanı ve Yardımcı için ekran görüntülü kılavuzlar (Markdown + Word) |
 | [`docs/GEREKSINIMLER.md`](docs/GEREKSINIMLER.md) | Sistemin ne yapması gerektiği: ekranlar, kurallar, hesap tanımları, raporlar |
 | [`docs/GEREKSINIMLER-v2.md`](docs/GEREKSINIMLER-v2.md) | Geri bildirim sonrası değişiklikler (roller, işlem kayıtları, yapay zeka, turlar, canlıya alma); çelişkide bu geçerlidir |
 | [`docs/NASIL-CALISIR.md`](docs/NASIL-CALISIR.md) | Kuralların kodda nasıl uygulandığı: optik okuma, eşleştirme, puan ve yuvarlama, istatistik, dönem hesabı, güvenlik, istek akışı |

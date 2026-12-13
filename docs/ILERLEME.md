@@ -821,3 +821,22 @@ Bir kez Gemini 503 (yoğun), bir kez okunamayan yanıt geldi; ikisi de yeniden d
 
 ### Sonraki adım
 Gerçek Bologna biçimi gelince `IDersVeriKaynagi`'nin yeni uygulaması (dosya ya da servis) ve DI kaydının değişmesi.
+
+## Aşama 16 – Kullanım kılavuzları (`asama-16-kilavuz`)
+
+**Durum:** tamamlandı (2026-12-13).
+
+### Yapılanlar
+- Demo verisi `demo-veri-hazirla.sh --docker` ile yedek alınarak yeniden kuruldu, ekran görüntüleri Playwright (headless Chromium, 1280×800) ile alındı:
+  `docs/kilavuz/ekranlar/` (4 rol, 50'ye yakın ekran: giriş, ilk şifre, şifremi unuttum, tur, iki sınav türünün 5 adımı, cevap anahtarı
+  giriş yolları ve yapay zeka, analiz, dönem değerlendirme, bölüme gönderme, bölüm dersleri, Bologna aktarımı, kullanıcılar, şifre talepleri,
+  raporlar ve revizyon, işlem kayıtları, Dekanlık ekranları, notlandırma, optik form). Çekimden sonra demo verisi yeniden temiz kuruldu.
+- Her rol için ayrı kılavuz (`docs/kilavuz/kilavuz-{dekanlik,bolum-baskani,ogretim-elemani,yardimci}.md`): amaç, işlem sırası, giriş ve ilk
+  şifre değiştirme, ekran ekran işlemler, düğme tabloları, dikkat edilecekler, olası hata mesajları (sunucudaki gerçek metinlerle) ve çözümleri.
+  Ortak bölüm (giriş, şifre, ekran düzeni, çıkış) her kılavuzda tekrarlanır, her kılavuz tek başına okunabilir.
+- Word sürümleri (`.docx`, görseller gömülü, içindekiler, çerçeveli tablolar): `tools/kilavuz/docx_uret.py` (pandoc + python-docx).
+- Ekran görüntüsü betikleri `tools/kilavuz/` altında, yeniden çekim adımları `tools/kilavuz/README.md`'de.
+
+### Bilinen eksikler
+- Word dosyaları LibreOffice/Word'de açılarak gözle denetlenmedi (makinede yok). Yapı python-docx ile denetlendi: tüm görseller gömülü, tablolar ve başlıklar yerinde.
+- Ekranlar değişirse görüntüler betiklerle yeniden alınmalıdır.
