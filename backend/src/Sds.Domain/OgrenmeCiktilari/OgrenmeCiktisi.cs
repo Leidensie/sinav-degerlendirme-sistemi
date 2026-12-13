@@ -16,6 +16,13 @@ public class OgrenmeCiktisi
     public string DersKodu { get; private set; } = string.Empty;
 
     public string Aciklama { get; private set; } = string.Empty;
+
+    /// <summary>Bologna'daki (ders veri kaynağındaki) sırası; elle girilen çıktıda boş.</summary>
+    public int? Sira { get; private set; }
+
+    /// <summary>Metin her değiştiğinde artar. Eski sınavlar kullandıkları metnin kopyasını tuttuğu için etkilenmez.</summary>
+    public int Surum { get; private set; } = 1;
+
     public Guid OlusturanId { get; private set; }
     public DateTimeOffset OlusturmaTarihi { get; private set; }
     public DateTimeOffset GuncellemeTarihi { get; private set; }
@@ -41,6 +48,22 @@ public class OgrenmeCiktisi
         if (temiz != Aciklama)
         {
             Aciklama = temiz;
+            Surum++;
+            GuncellemeTarihi = zaman;
+        }
+    }
+
+    /// <summary>Kaynaktaki sırası (1'den başlar).</summary>
+    public void SiraAta(int sira, DateTimeOffset zaman)
+    {
+        if (sira < 1)
+        {
+            throw new IsKuraliHatasi("Öğrenme çıktısının sırası 1 ya da daha büyük olmalıdır.");
+        }
+
+        if (Sira != sira)
+        {
+            Sira = sira;
             GuncellemeTarihi = zaman;
         }
     }

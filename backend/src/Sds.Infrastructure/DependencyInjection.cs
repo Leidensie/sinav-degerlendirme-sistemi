@@ -86,6 +86,12 @@ public static class DependencyInjection
         services.AddSingleton<ISinifListesiOkuyucu>(_ => new SinifListesiOkuyucu());
         services.AddSingleton<IPuanListesiOkuyucu, PuanListesiOkuyucu>();
 
+        // Bölüm ders verisi (Bologna): şimdilik Excel şablonu. Gerçek Bologna biçimi gelince yalnız buradaki uygulama değişir.
+        services.AddSingleton<ExcelDersVeriKaynagi>();
+        services.AddSingleton<Application.DersAktarimi.IDersVeriKaynagi>(sp => sp.GetRequiredService<ExcelDersVeriKaynagi>());
+        services.AddSingleton<Application.DersAktarimi.IDersVeriSablonu>(sp => sp.GetRequiredService<ExcelDersVeriKaynagi>());
+        services.AddSingleton<Application.DersAktarimi.IGeciciSifreListesi, GeciciSifreListesiRaporu>();
+
         services.AddSingleton<IRaporOlusturucu<NotTablosuRaporVerisi>, NotTablosuRaporu>();
         services.AddSingleton<IRaporOlusturucu<EkNotSablonuVerisi>, EkNotSablonu>();
         services.AddSingleton<IRaporOlusturucu<IslemKayitlariExcelVerisi>, IslemKayitlariRaporu>();

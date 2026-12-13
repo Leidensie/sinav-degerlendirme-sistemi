@@ -121,7 +121,7 @@ export const TURLAR: Record<TurAnahtari, { ad: string; adimlar: TurAdimi[] }> = 
       {
         baslik: 'Başlangıç Sırası',
         metin:
-          'Yeni kurulumda önce Bölüm Kullanıcıları sayfasından öğretim elemanı hesaplarını açın. Ardından Bölüm Dersleri sayfasında dersleri ekleyip eğitmenlerini atayın. Ders eklemek için ilgili akademik dönemin Dekanlık tarafından açılmış olması gerekir.',
+          'Yeni kurulumda dersleri, öğrenme çıktılarını, hesapları ve atamaları Bologna şablonuyla tek seferde aktarabilir ya da elle tek tek girebilirsiniz. Elle girişte önce Bölüm Kullanıcıları sayfasından hesapları açın, sonra Bölüm Dersleri sayfasında dersleri ekleyip eğitmenlerini atayın. Ders eklemek için ilgili akademik dönemin Dekanlık tarafından açılmış olması gerekir.',
       },
       CALISMA_ALANLARI,
       {
@@ -129,6 +129,13 @@ export const TURLAR: Record<TurAnahtari, { ad: string; adimlar: TurAdimi[] }> = 
         baslik: 'Bölüm Dersleri',
         metin:
           'Açık dönemlere ders ekler, ders bilgilerini düzenler ve derslere öğretim elemanı atarsınız. Sınav kaydı olan ders silinemez.',
+      },
+      {
+        hedef: 'bologna-aktar',
+        yoksaAtla: true,
+        baslik: 'Bologna Aktarımı',
+        metin:
+          'Bu düğmeyle şablonu indirip doldurduğunuz Excel dosyasını yüklersiniz. Sistem önce yeni, değişen ve aynı kayıtları gösterir, siz onaylayınca uygular. Açılan hesapların geçici şifreleri tek seferlik bir Excel listesinde verilir.',
       },
       {
         hedef: 'yan-menu-kullanicilar',

@@ -789,3 +789,35 @@ Bir kez Gemini 503 (yoğun), bir kez okunamayan yanıt geldi; ikisi de yeniden d
 - **Kitapçık okuma uyarıları:** sorunsuz okunan şeyler (sayfaya taşan şık, cevabın nereden okunduğu) uyarı olarak yazılmaz.
 - **Tanı logu:** çözülemeyen yanıtta içerik değil, yalnız bitiş nedeni, metin uzunluğu ve JSON hatasının yeri loglanır.
 - Anahtar hiçbir dosyaya, loga ya da commit'e yazılmadı (depo, çıktılar ve konteyner logu tarandı).
+
+## Aşama 13 – Bologna ders verisi aktarımı (`asama-13-bologna`)
+
+**Durum:** tamamlandı (2026-12-13). Gerçek Bologna biçimi gelmediği için GEREKSINIMLER-v2 §7'deki Excel şablonuyla.
+
+### Yapılanlar
+- **Kaynak arayüzü:** `IDersVeriKaynagi` (okuma) ve `IDersVeriSablonu` (boş şablon); ilk uygulama `ExcelDersVeriKaynagi`. Sayfa ve sütun adları
+  büyük/küçük harf, Türkçe karakter ve boşluktan bağımsız; sütun sırası serbest; hatalar sayfa + satır numarasıyla.
+- **Karşılaştırma** (`AktarimKarsilastirici`, saf, birim testli): dersler (kod + dönem), çıktılar (ders kodu + sıra; sırasız elle girilmiş aynı
+  metin kimliğini korur), personel (e-posta; başka bölümdeki kişi hata), atamalar (rol denetimi, aynı derste hem eğitmen hem yardımcı olamaz).
+  Durumlar: yeni / değişen / aynı / kaynakta yok / atlanacak.
+- **Uygulama** (`DersAktarimServisi`): tek `SaveChanges`; hesap açma (`BolumServisi.HesapAcAsync`, rastgele şifre, ilk girişte değiştirme),
+  ders açma ve güncelleme (kredi/AKTS yeni alanlar), çıktı ekleme ve güncelleme (sıra ve sürüm yeni alanlar), eğitmen ve yardımcı atama.
+  Önizlemenin parmak izi uyuşmazsa reddedilir. İşlem kaydı: `DersAktarimi` (özet sayılarla).
+- **Tek seferlik şifre listesi:** `GeciciSifreListesiRaporu`; yanıtta base64 Excel, sunucuda saklanmaz.
+- **Arayüz:** Bölüm Dersleri › "Bologna'dan Ders Verisi Aktar" (`/bolum/dersler/aktarim`): şablon indirme, yıl seçimi, yükleme, dört bölümlü
+  özet kartları, filtreli tablolar, hata ve uyarılar, onay penceresi, sonuç ve şifre listesi. Bilgi metni ve bölüm başkanı turuna bir adım eklendi.
+- "Getir" listesi Bologna çıktılarını (kullanılmamış olsalar da) sırasıyla ilk gösterir.
+- Örnek dolu şablon: `tools/ornek-veri/bologna/ornek-ders-verisi.xlsx` (`dotnet run -- bologna`).
+- Migration `BolognaAktarimi`: `dersler.Kredi`, `dersler.Akts`, `ogrenme_ciktilari.Sira`, `ogrenme_ciktilari.Surum`.
+- Testler: birim +14 (karşılaştırma 8, Excel okuyucu 6), entegrasyon +3 (uçtan uca, hatalı dosya, yetki), Vitest +3.
+- Demo veritabanında tarayıcıyla denendi (önce yedek alındı): 3 ders açıldı, 2 güncellendi, 18 çıktı, 4 hesap, 6 atama; şifre listesi indi.
+
+### Bilinen eksikler / kararlar
+- "Tür" sütunu öğretim türü (NÖ/İÖ/NÖ+İÖ) olarak yorumlandı (resmi formdaki alan). Zorunlu/seçmeli bilgisi tutulmuyor.
+- Sınıf, yarıyıldan hesaplanır (⌈yarıyıl/2⌉).
+- Aktarım hiçbir şeyi silmez; "kaynakta yok" yalnız bilgidir. Silme ve atama kaldırma Bölüm Dersleri ekranından elle yapılır.
+- Dönemi açılmamış ya da kapalı dönemin dersleri atlanır (uyarıyla), çıktıları yine uygulanır.
+- Pasif bir hesap kaynakta varsa aktifleştirilmez, uyarı verilir.
+
+### Sonraki adım
+Gerçek Bologna biçimi gelince `IDersVeriKaynagi`'nin yeni uygulaması (dosya ya da servis) ve DI kaydının değişmesi.

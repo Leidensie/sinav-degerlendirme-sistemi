@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<AyarYonetimServisi>();
         services.AddSingleton<ISifreUretici, GeciciSifreUretici>();
         services.AddScoped<BolumServisi>();
+        services.AddScoped<DersAktarimi.DersAktarimServisi>();
         services.AddScoped<DekanlikServisi>();
         services.AddScoped<SinavServisi>();
         services.AddScoped<SinavDosyaServisi>();

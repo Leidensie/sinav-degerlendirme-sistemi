@@ -6,6 +6,7 @@ import { NotlandirmaSayfasi } from '@/features/admin/NotlandirmaSayfasi'
 import { OptikFormSayfasi } from '@/features/admin/OptikFormSayfasi'
 import { YonetimLayout } from '@/features/admin/YonetimLayout'
 import { BolumDersleriSayfasi } from '@/features/bolum/BolumDersleriSayfasi'
+import { DersAktarimiSayfasi } from '@/features/bolum/DersAktarimiSayfasi'
 import { BolumKullanicilariSayfasi } from '@/features/bolum/BolumKullanicilariSayfasi'
 import { BolumLayout } from '@/features/bolum/BolumLayout'
 import { BolumSifreTalepleriSayfasi } from '@/features/bolum/BolumSifreTalepleriSayfasi'
@@ -75,6 +76,7 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <Navigate to="dersler" replace /> },
                   { path: 'dersler', element: <BolumDersleriSayfasi /> },
+                  { path: 'dersler/aktarim', element: <DersAktarimiSayfasi /> },
                   { path: 'kullanicilar', element: <BolumKullanicilariSayfasi /> },
                   { path: 'sifre-talepleri', element: <BolumSifreTalepleriSayfasi /> },
                   { path: 'raporlar', element: <GonderilenRaporlarSayfasi kapsam="bolum" /> },

@@ -13,6 +13,9 @@ public class OgrenmeCiktisiDeposu(SdsDbContext db) : IOgrenmeCiktisiDeposu
 
     public void Ekle(OgrenmeCiktisi cikti) => db.OgrenmeCiktilari.Add(cikti);
 
+    public async Task<IReadOnlyList<OgrenmeCiktisi>> DersKodlarininCiktilariAsync(IReadOnlyCollection<string> kodlar, CancellationToken ct = default) =>
+        kodlar.Count == 0 ? [] : await db.OgrenmeCiktilari.Where(c => kodlar.Contains(c.DersKodu)).ToListAsync(ct);
+
     public async Task<IReadOnlyList<KopyaKaynagi>> KopyaKaynaklariAsync(string dersKodu, Guid haricSinavId, CancellationToken ct = default)
     {
         var satirlar = await (
@@ -60,7 +63,7 @@ public class SistemOgrenmeCiktisiKaynagi(SdsDbContext db) : IOgrenmeCiktisiKayna
             .AsNoTracking()
             .ToListAsync(ct);
 
-        return satirlar
+        var kullanilan = satirlar
             .GroupBy(x => x.Id)
             .Select(g => new
             {
@@ -78,6 +81,18 @@ public class SistemOgrenmeCiktisiKaynagi(SdsDbContext db) : IOgrenmeCiktisiKayna
             .ThenBy(x => x.Sira)
             .ThenBy(x => x.Cikti.Aciklama, StringComparer.Ordinal)
             .Select(x => x.Cikti)
+            .ToList();
+
+        // Ders verisi aktarımından (Bologna) gelen çıktılar sınavda kullanılmamış olsa da listelenir: önce, kaynaktaki sırasıyla.
+        var bologna = await db.OgrenmeCiktilari.AsNoTracking()
+            .Where(o => o.DersKodu == dersKodu && o.Sira != null)
+            .OrderBy(o => o.Sira)
+            .Select(o => new { o.Id, o.Aciklama, o.Sira })
+            .ToListAsync(ct);
+        var kullanimlar = kullanilan.ToDictionary(c => c.Id, c => c.Kullanimlar);
+        return bologna
+            .Select(o => new KaynakCiktisi(o.Id, o.Aciklama, [$"Bologna ÖÇ{o.Sira}", .. kullanimlar.GetValueOrDefault(o.Id, [])]))
+            .Concat(kullanilan.Where(c => bologna.All(o => o.Id != c.Id)))
             .ToList();
     }
 }

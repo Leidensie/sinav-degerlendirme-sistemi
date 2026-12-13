@@ -58,6 +58,19 @@ public class Kullanici
         DamgayiYenile();
     }
 
+    /// <summary>Ad soyad, personel no ve unvan (ders veri aktarımında kaynaktaki değerlerle).</summary>
+    public void BilgileriGuncelle(string adSoyad, string personelNo, string? unvan)
+    {
+        if (string.IsNullOrWhiteSpace(adSoyad) || string.IsNullOrWhiteSpace(personelNo))
+        {
+            throw new IsKuraliHatasi("Ad soyad ve personel numarası boş olamaz.");
+        }
+
+        AdSoyad = adSoyad.Trim();
+        PersonelNo = personelNo.Trim();
+        Unvan = string.IsNullOrWhiteSpace(unvan) ? null : unvan.Trim();
+    }
+
     public bool RoluVar(Rol rol) => (Roller & rol) == rol;
 
     /// <summary>Dekanlık dışındaki roller bir bölüme bağlı olmalıdır.</summary>

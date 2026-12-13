@@ -214,6 +214,7 @@ public class OgrenmeCiktisiYapilandirmasi : IEntityTypeConfiguration<OgrenmeCikt
         b.HasIndex(c => c.DersKodu);
         b.Property(c => c.DersKodu).HasMaxLength(DersKodu.EnUzun).IsRequired();
         b.Property(c => c.Aciklama).HasMaxLength(CiktiMetni.EnFazla).IsRequired();
+        b.Property(c => c.Surum).HasDefaultValue(1);
         b.HasOne<Kullanici>().WithMany().HasForeignKey(c => c.OlusturanId).OnDelete(DeleteBehavior.Restrict);
     }
 }

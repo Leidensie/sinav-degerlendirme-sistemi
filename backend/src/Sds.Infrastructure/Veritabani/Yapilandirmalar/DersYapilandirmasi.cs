@@ -28,6 +28,8 @@ public class DersYapilandirmasi : IEntityTypeConfiguration<Ders>
         b.HasKey(d => d.Id);
         b.Property(d => d.Kod).HasMaxLength(DersKodu.EnUzun).IsRequired();
         b.Property(d => d.Ad).HasMaxLength(Ders.AdEnUzun).IsRequired();
+        b.Property(d => d.Kredi).HasPrecision(4, 1);
+        b.Property(d => d.Akts).HasPrecision(4, 1);
         b.HasIndex(d => new { d.AkademikDonemId, d.Kod }).IsUnique();
         b.HasOne(d => d.AkademikDonem).WithMany().HasForeignKey(d => d.AkademikDonemId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Kullanici>().WithMany().HasForeignKey(d => d.OlusturanId).OnDelete(DeleteBehavior.Restrict);

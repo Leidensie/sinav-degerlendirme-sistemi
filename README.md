@@ -103,6 +103,8 @@ hoca BIL301'e `yardimci@selcuk.edu.tr`'yi yardımcı atar ve sınavları girer:
    BIL301 sayfasındaki **Raporlar** kartından Vize analizini ve dönem değerlendirmesini **Bölüme Gönder**. Kullanıcı menüsü › İşlem Kayıtlarım.
 5. **Bölüm başkanı**: çıkış yapıp `bolum.baskani@selcuk.edu.tr` / `Baskan.2026!` → üst çubukta Derslerim ve Bölüm Yönetimi:
    - Bölüm Dersleri: açık döneme ders ekle, düzenle, sil, eğitmen ata.
+   - **Bologna'dan Ders Verisi Aktar** (Bölüm Dersleri sayfasında): `tools/ornek-veri/bologna/ornek-ders-verisi.xlsx`'i yükle → Önizle
+     (yeni / değişen / aynı / kaynakta yok; Bahar dönemi açık değilse Bahar dersleri atlanır) → Onayla ve Uygula → geçici şifre listesini indir.
    - Bölüm Kullanıcıları: öğretim elemanı/yardımcı ekle (geçici şifre bir kez gösterilir), rol ver, pasifleştir, şifre sıfırla.
    - Şifre Sıfırlama: bölümdeki kullanıcıların "Şifremi unuttum" talepleri.
    - Raporlar: gönderilen raporu salt okunur aç, **Revizyon İste** (hoca Raporlar kartında açıklamayı görür).
@@ -145,6 +147,23 @@ frontend/  src/features/<özellik> · src/components/ui · src/lib
 tools/ornek-veri/   sahte test verisi üretici
 docs/      gereksinimler, nasıl çalışır, veritabanı, kurulum, ilerleme, özet
 ```
+
+## Bologna ders verisi aktarımı
+
+Bölüm başkanı, bölümün derslerini, öğrenme çıktılarını, öğretim elemanı/yardımcı hesaplarını ve ders atamalarını tek Excel dosyasıyla aktarır
+(Bölüm Yönetimi › Bölüm Dersleri › **Bologna'dan Ders Verisi Aktar**).
+
+- **Şablon:** "Boş Şablonu İndir" ile gelir. Sayfalar: `Dersler` (kod, ad, yarıyıl, dönem, öğretim türü, kredi, AKTS),
+  `ÖğrenmeÇıktıları` (ders kodu, sıra, metin), `Personel` (ad soyad, e-posta, personel no, unvan, rol), `DersAtamaları` (ders kodu, e-posta, rol).
+  Dolu örnek: `tools/ornek-veri/bologna/ornek-ders-verisi.xlsx` (`cd tools/ornek-veri && dotnet run -- bologna` ile yeniden üretilir).
+- **Önizleme:** dosya sistemle karşılaştırılır: yeni, değişen (farklarıyla), aynı, sistemde olup kaynakta olmayan, atlanacak (dönemi açılmamış
+  ya da kapalı). Hatalı satırlar sayfa ve satır numarasıyla listelenir, hata varken uygulanamaz. Önizleme hiçbir şeyi değiştirmez.
+- **Uygulama:** bölüm başkanı onaylayınca tek işlemde uygulanır. Hiçbir şey silinmez, rol alınmaz, atama kaldırılmaz. Önizlemeden sonra veri
+  değiştiyse reddedilir (parmak izi). Açılan hesapların geçici şifreleri yalnız yanıttaki tek seferlik Excel'de gelir, sunucuda saklanmaz.
+- **Öğrenme çıktıları:** ders kodu düzeyinde katalogdadır. Metni değişen çıktının sürümü artar; eski sınavlar kullandıkları metnin
+  kopyasını tuttuğu için raporları değişmez. Bologna çıktıları sınavın 5. adımındaki "Getir" listesinde ilk sırada görünür.
+- **Mimari:** kaynak `IDersVeriKaynagi` arayüzünün arkasındadır (şimdilik `ExcelDersVeriKaynagi`). Gerçek Bologna biçimi (dosya ya da servis)
+  gelince yalnız yeni bir kaynak sınıfı eklenir, karşılaştırma ve uygulama aynı kalır.
 
 ## Roller ve tanıtım turları
 
