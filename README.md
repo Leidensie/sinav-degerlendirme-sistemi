@@ -6,6 +6,8 @@ Selçuk Üniversitesi için optik okuyucu çıktısından not, harf notu, öğre
 - **Frontend**: React 18 + TypeScript + Vite, Tailwind CSS, TanStack Query
 - **Altyapı**: tek Docker imajı (API derlenmiş arayüzü de sunar), Docker Compose (yerel), Render + Neon PostgreSQL (canlı), GitHub Actions
 
+**Canlı sistem:** https://sds-k7tj.onrender.com (ücretsiz sunucuda çalışır; bir süre kullanılmazsa uyku moduna geçer, ilk açılış yaklaşık 1 dakika sürebilir).
+
 ## Belgeler
 
 | Dosya | İçerik |

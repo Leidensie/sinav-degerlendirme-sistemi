@@ -26,13 +26,13 @@ Sınav Başarısı Analiz ve Değerlendirme Sistemi projemizin son halini, "Proj
 | | |
 |---|---|
 | GitHub kaynak kodu | https://github.com/Leidensie/sinav-degerlendirme-sistemi |
-| Canlı sistem | [https://….onrender.com] |
+| Canlı sistem | https://sds-k7tj.onrender.com |
 | Sesli tanıtım videosu | [Google Drive bağlantısı] |
 | Kullanıcı kılavuzları | E-postanın ekinde (Word). Depoda: `docs/kilavuz/` (Dekanlık, Bölüm Başkanı, Öğretim Elemanı, Yardımcı) |
 
 Kurulum, çalıştırma, ortam değişkenleri ve yapay zeka yapılandırması README dosyasında anlatılmıştır. API anahtarları, şifreler ve gerçek kişi verileri depoda yoktur, yalnız ortam değişkenlerinden okunur.
 
-Canlı sistemin ücretsiz planında uygulama bir süre kullanılmazsa uyku moduna geçer. İlk açılış 30–60 saniye sürebilir.
+Sistem ücretsiz sunucuda çalıştığı için bir süre kullanılmazsa uyku moduna geçer. İlk açılış yaklaşık 1 dakika sürebilir.
 
 ## 3. İlk yönetici hesapları
 
