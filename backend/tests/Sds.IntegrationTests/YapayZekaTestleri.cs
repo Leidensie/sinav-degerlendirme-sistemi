@@ -113,7 +113,7 @@ public partial class OgrenmeCiktilariTestleri
         {
             ciktilar = new[] { new CiktiMetni(1, "Temel veri yapılarını açıklar"), new CiktiMetni(2, "Karmaşıklık analizi yapar") },
         });
-        cikti.Should().Equal(new SoruCiktiOnerisi(1, 1, null, "tanım"), new SoruCiktiOnerisi(2, 2, null, null));
+        cikti.Should().Equal(new SoruCiktiOnerisi(1, 1, null, "tanım"), new SoruCiktiOnerisi(2, 2, null, null), new SoruCiktiOnerisi(3, null, null, null));
         var (sorular, _) = ((IReadOnlyList<SoruMetni>, IReadOnlyList<CiktiMetni>))Fabrika.YapayZeka.Istekler[^1];
         sorular.Should().HaveCount(n);
         sorular[0].Metin.Should().Be("A soru 1", "öneri onaylı A kitapçığı metinleriyle yapılır");
@@ -121,6 +121,32 @@ public partial class OgrenmeCiktilariTestleri
         var kayitlar = await YapayZekaKayitlariAsync();
         kayitlar.Should().HaveCount(3, "servise gitmeden reddedilen (400) istekler yapay zeka çağrısı sayılmaz");
         kayitlar.Should().OnlyContain(k => k.Aciklama.Contains($"Model: {SahteYapayZeka.Model}"));
+    }
+
+    [Fact]
+    public async Task Metinleri_ayni_kitapciklar_yapay_zeka_olmadan_kesin_eslenir()
+    {
+        await GirisVeDersAsync(); // yapay zeka yapılandırılmamış: servis çağrılsaydı 503 dönerdi
+        await DortAdimAsync("Vize");
+        var s = Sinav("Vize");
+        var n = Veri.SoruSayisi;
+        SoruMetni Soru(int no, int aNo, params string[] siklar) => new(no, $"Ortak soru {aNo}", Siklar(siklar), null, null, false);
+
+        var a = Enumerable.Range(1, n).Select(i => Soru(i, i, $"{i}-a", $"{i}-b", $"{i}-c", $"{i}-d")).ToArray();
+        // B: sorular ters sırada; ilk sorunun şıkları da karışık.
+        var b = Enumerable.Range(1, n).Select(i => n + 1 - i)
+            .Select((aNo, i) => i == 0 ? Soru(1, aNo, $"{aNo}-c", $"{aNo}-a", $"{aNo}-d", $"{aNo}-b") : Soru(i + 1, aNo, $"{aNo}-a", $"{aNo}-b", $"{aNo}-c", $"{aNo}-d"))
+            .ToArray();
+        await PutAsync<KitapcikMetinleriDto>($"{s}/kitapcik-metinleri", new { kitapcik = "A", sorular = a });
+        await PutAsync<KitapcikMetinleriDto>($"{s}/kitapcik-metinleri", new { kitapcik = "B", sorular = b });
+
+        var esleme = await PostAsync<List<SoruEslemeOnerisi>>($"{s}/yapay-zeka/kitapcik-esleme?kitapcik=B");
+
+        esleme.Should().HaveCount(n);
+        esleme[0].Should().Be(new SoruEslemeOnerisi(1, n, "CADB", MetinEslestirici.KesinGerekce));
+        esleme.Select(e => e.ASoruNo).Should().Equal(Enumerable.Range(1, n).Select(i => (int?)(n + 1 - i)));
+        esleme.Skip(1).Should().OnlyContain(e => e.SikEslemesi == null);
+        Fabrika.YapayZeka.Istekler.Should().BeEmpty();
     }
 
     [Fact]

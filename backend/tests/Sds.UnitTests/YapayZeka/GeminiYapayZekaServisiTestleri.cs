@@ -20,14 +20,18 @@ public class GeminiYapayZekaServisiTestleri
 {
     private const string Anahtar = "test-anahtari-gizli";
 
+    /// <summary>Hazır yanıt döner; <see cref="OncekiDurumlar"/> doluysa önce sırayla onları (yeniden denemeyi sınamak için).</summary>
     private sealed class SahteHttp(HttpStatusCode durum, string govde) : HttpMessageHandler
     {
         public List<(HttpRequestMessage Istek, string Govde)> Istekler { get; } = [];
 
+        public Queue<HttpStatusCode> OncekiDurumlar { get; } = new();
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Istekler.Add((request, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
-            return new HttpResponseMessage(durum) { Content = new StringContent(govde, Encoding.UTF8, "application/json") };
+            var d = OncekiDurumlar.TryDequeue(out var once) ? once : durum;
+            return new HttpResponseMessage(d) { Content = new StringContent(govde, Encoding.UTF8, "application/json") };
         }
     }
 
@@ -36,7 +40,7 @@ public class GeminiYapayZekaServisiTestleri
     private static (GeminiYapayZekaServisi Servis, SahteHttp Http) Kur(string ornek, HttpStatusCode durum = HttpStatusCode.OK, string? model = null)
     {
         var http = new SahteHttp(durum, ornek.EndsWith(".json") ? Ornek(ornek) : ornek);
-        var ayar = new YapayZekaAyarlari { ApiKey = Anahtar, Model = model };
+        var ayar = new YapayZekaAyarlari { ApiKey = Anahtar, Model = model, YenidenDenemeBekleme = TimeSpan.Zero };
         return (new GeminiYapayZekaServisi(new HttpClient(http), ayar, NullLogger<GeminiYapayZekaServisi>.Instance), http);
     }
 
@@ -130,6 +134,36 @@ public class GeminiYapayZekaServisiTestleri
         var cagri = () => servis.DegerlendirmeUretAsync(new DegerlendirmeVerisi("B", "A", "Vize", "x", 1, 1, 1, 60, [], []));
 
         (await cagri.Should().ThrowAsync<YapayZekaHatasi>().WithMessage(mesaj)).Which.Message.Should().NotContain(Anahtar);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task Gecici_sunucu_hatasinda_bir_kez_yeniden_denenir(HttpStatusCode gecici)
+    {
+        // Gerçek denemede Gemini yoğunken 503 döndü; ikinci istek başarılıydı.
+        var (servis, http) = Kur("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"metin\\\":\\\"Taslak\\\"}\"}]}}]}");
+        http.OncekiDurumlar.Enqueue(gecici);
+
+        var metin = await servis.DegerlendirmeUretAsync(new DegerlendirmeVerisi("B", "A", "Vize", "x", 1, 1, 1, 60, [], []));
+
+        metin.Should().Be("Taslak");
+        http.Istekler.Should().HaveCount(2);
+        http.Istekler[1].Govde.Should().Be(http.Istekler[0].Govde);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, 2)]
+    [InlineData((HttpStatusCode)429, 1)]
+    [InlineData(HttpStatusCode.BadRequest, 1)]
+    public async Task Kalici_hata_en_fazla_bir_kez_yeniden_denenir(HttpStatusCode durum, int istekSayisi)
+    {
+        var (servis, http) = Kur("{}", durum);
+
+        var cagri = () => servis.DegerlendirmeUretAsync(new DegerlendirmeVerisi("B", "A", "Vize", "x", 1, 1, 1, 60, [], []));
+
+        await cagri.Should().ThrowAsync<YapayZekaHatasi>();
+        http.Istekler.Should().HaveCount(istekSayisi);
     }
 
     [Theory]

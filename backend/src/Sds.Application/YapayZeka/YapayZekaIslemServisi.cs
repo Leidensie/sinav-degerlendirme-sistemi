@@ -99,9 +99,22 @@ public class YapayZekaIslemServisi(
         var a = sinav.KitapcikMetni("A") ?? throw new IsKuraliHatasi("Önce A kitapçığının soru metinlerini yükleyip onaylayın.");
         var k = sinav.KitapcikMetni(harf) ?? throw new IsKuraliHatasi($"Önce {harf} kitapçığının soru metinlerini yükleyip onaylayın.");
         var n = sinav.SoruSayisi ?? a.Sorular.Count;
+
+        // Metinleri birebir aynı sorular kesin eşlenir; hepsi öyleyse servis hiç çağrılmaz (anahtar yoksa da çalışır).
+        var kesin = MetinEslestirici.Esle(a.Sorular, k.Sorular);
+        if (kesin.All(e => e.Tam))
+        {
+            baglam.Ekle("Metinler birebir aynı, yapay zeka çağrılmadı");
+            return OneriTemizleyici.Esleme(MetinEslestirici.Birlestir(kesin, []), n);
+        }
+
         Model();
-        var oneriler = await yapayZeka.KitapcikEslemeOnerAsync(a.Sorular, harf, k.Sorular, ct);
-        return OneriTemizleyici.Esleme(oneriler, n);
+        // Servise yalnız kesin eşlenemeyen sorular ve henüz kullanılmamış A soruları gider (daha kısa istek, daha az karışıklık).
+        var tamlar = kesin.Where(e => e.Tam).ToList();
+        var kalanA = a.Sorular.Where(s => tamlar.All(e => e.ASoruNo != s.SoruNo)).ToList();
+        var kalanK = k.Sorular.Where(s => tamlar.All(e => e.KitapcikSoruNo != s.SoruNo)).ToList();
+        var oneriler = await yapayZeka.KitapcikEslemeOnerAsync(kalanA, harf, kalanK, ct);
+        return OneriTemizleyici.Esleme(MetinEslestirici.Birlestir(kesin, oneriler), n);
     }
 
     /// <summary>(c) Soru–çıktı önerisi. Çıktılar henüz kaydedilmemiş olabilir; ekrandaki liste gönderilir. Sorular A kitapçığı metinleridir.</summary>

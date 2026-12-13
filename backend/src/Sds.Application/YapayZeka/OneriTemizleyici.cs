@@ -30,7 +30,10 @@ public static partial class OneriTemizleyici
         return sonuc.OrderBy(s => s.KitapcikSoruNo).ToList();
     }
 
-    /// <summary>Soru başına bir öneri; çıktılar 1..<paramref name="ciktiSayisi"/> sırasıyla, ikincil birincilden farklı olmalı.</summary>
+    /// <summary>
+    /// Soru başına bir öneri; çıktılar 1..<paramref name="ciktiSayisi"/> sırasıyla, ikincil birincilden farklı olmalı.
+    /// Çıktısız öneri (geçersiz numara ya da "ilişkisi yok") gerekçesiyle kalır; arayüz onu matrise eklemez.
+    /// </summary>
     public static IReadOnlyList<SoruCiktiOnerisi> Cikti(IEnumerable<SoruCiktiOnerisi> oneriler, int soruSayisi, int ciktiSayisi)
     {
         bool Gecerli(int? c) => c is { } x && x >= 1 && x <= ciktiSayisi;
@@ -49,10 +52,7 @@ public static partial class OneriTemizleyici
                 (birincil, ikincil) = (ikincil, null);
             }
 
-            if (birincil is not null)
-            {
-                sonuc.Add(new SoruCiktiOnerisi(o.SoruNo, birincil, ikincil, Kisa(o.Gerekce)));
-            }
+            sonuc.Add(new SoruCiktiOnerisi(o.SoruNo, birincil, ikincil, Kisa(o.Gerekce)));
         }
 
         return sonuc.OrderBy(s => s.SoruNo).ToList();
