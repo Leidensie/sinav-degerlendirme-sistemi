@@ -13,7 +13,8 @@ internal static class Istemler
         - Hiçbir şeyi uydurma. Kitapçıkta doğru cevap ya da puan yazmıyorsa bu alanları null bırak.
         - Okunamayan, eksik ya da şekil/tablo yüzünden anlaşılamayan soruyu okunamadi = true olarak işaretle; okuyabildiğin kadarını yaz.
         - Soru metnini kısaltma, düzeltme ya da çevirme; şekil varsa metne "[şekil]" yaz.
-        - Belirsiz gördüğün her durumu kısa bir Türkçe cümleyle uyarilar listesine ekle.
+        - Belirsiz gördüğün her durumu kısa bir Türkçe cümleyle uyarilar listesine ekle. Sorunsuz okuduğun şeyleri (sayfaya taşan şıklar,
+          cevabı nereden okuduğun gibi) uyarı olarak yazma; uyarı yalnız öğretim elemanının denetlemesi gereken yerler içindir.
         - Kapak, açıklama ve öğrenci bilgisi alanlarını soru sayma.
         """;
 
@@ -35,7 +36,8 @@ internal static class Istemler
         - birincil: sorunun en çok ölçtüğü çıktının numarası,
         - ikincil: varsa ikinci derecede ilişkili çıktının numarası (yoksa null),
         - gerekce: Türkçe, en fazla bir cümle.
-        Yalnız listedeki çıktı numaralarını kullan. Hiçbir çıktıyla ilişkisi yoksa birincil = null bırak.
+        Listedeki her soru için bir öğe yaz. Yalnız listedeki çıktı numaralarını kullan. Hiçbir çıktıyla ilişkisi yoksa birincil = null bırak
+        ve nedenini gerekce'ye yaz.
         """;
 
     public const string Degerlendirme = """
@@ -66,14 +68,14 @@ internal static class Semalar
             ("kitapcikSoruNo", Tur("INTEGER")),
             ("aSoruNo", Bos(Tur("INTEGER"))),
             ("sikEslemesi", Bos(Tur("STRING"))),
-            ("gerekce", Bos(Tur("STRING")))))));
+            ("gerekce", Tur("STRING"))))));
 
     public static JsonObject Cikti => Nesne(
         ("oneriler", Dizi(Nesne(
             ("soruNo", Tur("INTEGER")),
             ("birincil", Bos(Tur("INTEGER"))),
             ("ikincil", Bos(Tur("INTEGER"))),
-            ("gerekce", Bos(Tur("STRING")))))));
+            ("gerekce", Tur("STRING"))))));
 
     public static JsonObject Degerlendirme => Nesne(("metin", Tur("STRING")));
 

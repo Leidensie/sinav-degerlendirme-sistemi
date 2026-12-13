@@ -38,14 +38,17 @@ public class OneriTemizleyiciTestleri
             new(3, 5, 1, null),
             new(9, 1, null, null),
             new(1, 2, null, "tekrar"),
+            new(4, null, null, "Hiçbir çıktıyla ilgili değil."),
         ];
 
-        var sonuc = OneriTemizleyici.Cikti(oneriler, soruSayisi: 3, ciktiSayisi: 2);
+        var sonuc = OneriTemizleyici.Cikti(oneriler, soruSayisi: 4, ciktiSayisi: 2);
 
+        // Çıktısız öneri gerekçesiyle kalır: öğretim elemanı o soruyu tabloda görür, isterse kendisi seçer (matrise eklenmez).
         sonuc.Should().Equal(
             new SoruCiktiOnerisi(1, 1, 2, "türev"),
             new SoruCiktiOnerisi(2, 2, null, null),
-            new SoruCiktiOnerisi(3, 1, null, null));
+            new SoruCiktiOnerisi(3, 1, null, null),
+            new SoruCiktiOnerisi(4, null, null, "Hiçbir çıktıyla ilgili değil."));
     }
 
     [Fact]

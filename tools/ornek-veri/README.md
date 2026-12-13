@@ -41,3 +41,18 @@ dotnet run -- oku puan  cikti/sinif-listesi-obis.xlsx --sutun 5   # değer sütu
 
 Hata varsa çıkış kodu 1'dir. Üretici, `backend/tests/Sds.UnitTests/OrnekVeri` testlerinde de kullanılır
 (üretilen dosyalar gerçek okuyucularla okunup özel durumların korunduğu doğrulanır).
+
+## Soru kitapçıkları (`kitapcik/`)
+
+Yapay zekayla cevap anahtarı okuma ve A/B eşleme denemesi için BIL301 Vize'nin 25 soruluk A ve B kitapçıkları (PDF ve DOCX).
+Cevaplar `cikti/cevap-anahtari.txt` ile birebir uyumludur; B'de soruların sırası `B → A` eşlemesine göre, doğru şıkkın harfi aynı,
+çeldiricilerin yeri değişiktir (şık eşlemesi de denensin diye).
+
+- `kitapcik-A.pdf`, `kitapcik-B.docx`...: öğrenci nüshası (doğru cevap işaretsiz; yapay zeka doğru cevabı boş bırakır).
+- `kitapcik-A-cevapli.pdf`...: öğretim elemanı nüshası (doğru şık kalın, sonda cevap anahtarı tablosu).
+
+Yeniden üretmek için (python-docx ve Chromium gerekir):
+
+```bash
+python3 kitapcik/uret.py --chrome /yol/chromium
+```

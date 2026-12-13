@@ -23,6 +23,9 @@ public class YapayZekaAyarlari
     public string? ApiUrl { get; set; }
     public int ZamanAsimiSaniye { get; set; } = 120;
 
+    /// <summary>Geçici sunucu hatasında (500, 502, 503, 504) tek yeniden denemeden önceki bekleme. Gemini yoğunken 503 sık görülür.</summary>
+    public TimeSpan YenidenDenemeBekleme { get; set; } = TimeSpan.FromSeconds(3);
+
     public string EtkinModel => string.IsNullOrWhiteSpace(Model) ? VarsayilanModel : Model.Trim();
     public string EtkinApiUrl => string.IsNullOrWhiteSpace(ApiUrl) ? VarsayilanApiUrl : ApiUrl.Trim().TrimEnd('/');
 }
@@ -106,27 +109,16 @@ public class GeminiYapayZekaServisi(HttpClient http, YapayZekaAyarlari ayarlar, 
             ["contents"] = new JsonArray { new JsonObject { ["role"] = "user", ["parts"] = parcalar } },
             ["generationConfig"] = new JsonObject { ["responseMimeType"] = "application/json", ["responseSchema"] = sema },
         };
-        using var istek = new HttpRequestMessage(HttpMethod.Post, $"{ayarlar.EtkinApiUrl}/models/{Uri.EscapeDataString(ayarlar.EtkinModel)}:generateContent")
-        {
-            Content = new StringContent(govde.ToJsonString(Json), Encoding.UTF8, "application/json"),
-        };
-        istek.Headers.Add("x-goog-api-key", ayarlar.ApiKey);
-
+        var govdeMetni = govde.ToJsonString(Json);
         using var zaman = CancellationTokenSource.CreateLinkedTokenSource(ct);
         zaman.CancelAfter(TimeSpan.FromSeconds(ayarlar.ZamanAsimiSaniye));
-        HttpResponseMessage yanit;
-        try
+        var yanit = await GonderAsync(govdeMetni, zaman, ct);
+        if (GeciciHata(yanit.StatusCode))
         {
-            yanit = await http.SendAsync(istek, zaman.Token);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            throw new YapayZekaHatasi("Yapay zeka zamanında yanıt vermedi. Biraz sonra yeniden deneyin ya da bu adımı elle tamamlayın.");
-        }
-        catch (HttpRequestException ex)
-        {
-            logger.LogWarning(ex, "Gemini'ye ulaşılamadı");
-            throw new YapayZekaHatasi("Yapay zeka servisine ulaşılamıyor. İnternet bağlantısını kontrol edin ya da bu adımı elle tamamlayın.");
+            logger.LogWarning("Gemini {Durum} döndü (model {Model}); bir kez yeniden deneniyor", (int)yanit.StatusCode, ayarlar.EtkinModel);
+            yanit.Dispose();
+            await Task.Delay(ayarlar.YenidenDenemeBekleme, ct);
+            yanit = await GonderAsync(govdeMetni, zaman, ct);
         }
 
         using (yanit)
@@ -138,9 +130,68 @@ public class GeminiYapayZekaServisi(HttpClient http, YapayZekaAyarlari ayarlar, 
                 throw new YapayZekaHatasi(HataMesaji(yanit.StatusCode));
             }
 
-            return Coz<T>(icerik);
+            try
+            {
+                return Coz<T>(icerik);
+            }
+            catch (YapayZekaHatasi)
+            {
+                // İçerik loglanmaz (soru metni olabilir); yalnız tanı için yanıtın biçimi.
+                logger.LogWarning("Gemini yanıtı çözülemedi (model {Model}): {Tani}", ayarlar.EtkinModel, Tani<T>(icerik));
+                throw;
+            }
         }
     }
+
+    /// <summary>Çözülemeyen yanıtın içeriksiz özeti: bitiş nedeni, metin uzunluğu, JSON hatasının yeri.</summary>
+    internal static string Tani<T>(string icerik)
+    {
+        try
+        {
+            var aday = JsonNode.Parse(icerik)?["candidates"]?[0];
+            var metin = string.Concat((aday?["content"]?["parts"]?.AsArray() ?? []).Select(p => p?["text"]?.GetValue<string>()));
+            string hata;
+            try
+            {
+                JsonSerializer.Deserialize<T>(metin, Json);
+                hata = "yok";
+            }
+            catch (JsonException ex)
+            {
+                hata = $"{ex.Path} (satır {ex.LineNumber}, konum {ex.BytePositionInLine})";
+            }
+
+            return $"finishReason={aday?["finishReason"]}, metin {metin.Length} karakter, JSON hatası: {hata}";
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return $"yanıt JSON değil ({icerik.Length} karakter)";
+        }
+    }
+
+    private async Task<HttpResponseMessage> GonderAsync(string govde, CancellationTokenSource zaman, CancellationToken ct)
+    {
+        using var istek = new HttpRequestMessage(HttpMethod.Post, $"{ayarlar.EtkinApiUrl}/models/{Uri.EscapeDataString(ayarlar.EtkinModel)}:generateContent")
+        {
+            Content = new StringContent(govde, Encoding.UTF8, "application/json"),
+        };
+        istek.Headers.Add("x-goog-api-key", ayarlar.ApiKey);
+        try
+        {
+            return await http.SendAsync(istek, zaman.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new YapayZekaHatasi("Yapay zeka zamanında yanıt vermedi. Biraz sonra yeniden deneyin ya da bu adımı elle tamamlayın.");
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "Gemini'ye ulaşılamadı");
+            throw new YapayZekaHatasi("Yapay zeka servisine ulaşılamıyor. İnternet bağlantısını kontrol edin ya da bu adımı elle tamamlayın.");
+        }
+    }
+
+    private static bool GeciciHata(HttpStatusCode durum) => (int)durum is 500 or 502 or 503 or 504;
 
     /// <summary>Yanıttan modelin JSON metnini çıkarır ve çözer. Engellenen, yarıda kalan ya da bozuk yanıt <see cref="YapayZekaHatasi"/> olur.</summary>
     internal static T Coz<T>(string icerik)

@@ -24,7 +24,7 @@ export function CiktiOneriPaneli({ s, taslak, uygula }: { s: SinavRef; taslak: T
   const iste = () =>
     oner.mutate(
       taslak.map((c, i) => ({ sira: i + 1, aciklama: c.aciklama })),
-      { onSuccess: (o) => setSatirlar(o.map((x) => ({ ...x, kabul: true }))) },
+      { onSuccess: (o) => setSatirlar(o.map((x) => ({ ...x, kabul: x.birincil !== null }))) },
     )
 
   const degistir = (soruNo: number, d: Partial<Satir>) => setSatirlar((l) => l && l.map((x) => (x.soruNo === soruNo ? { ...x, ...d } : x)))
