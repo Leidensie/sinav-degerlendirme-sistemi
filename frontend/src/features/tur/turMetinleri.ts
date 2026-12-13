@@ -135,7 +135,7 @@ export const TURLAR: Record<TurAnahtari, { ad: string; adimlar: TurAdimi[] }> = 
         yoksaAtla: true,
         baslik: 'Bologna Aktarımı',
         metin:
-          'Bu düğmeyle şablonu indirip doldurduğunuz Excel dosyasını yüklersiniz. Sistem önce yeni, değişen ve aynı kayıtları gösterir, siz onaylayınca uygular. Açılan hesapların geçici şifreleri tek seferlik bir Excel listesinde verilir.',
+          'Bu düğmeyle ders verisini doğrudan Bologna sitesinden okur ya da doldurduğunuz Excel şablonunu yüklersiniz. Sistem önce yeni, değişen ve aynı kayıtları gösterir, siz onaylayınca uygular. Açılan hesapların geçici şifreleri tek seferlik bir Excel listesinde verilir.',
       },
       {
         hedef: 'yan-menu-kullanicilar',

@@ -15,6 +15,8 @@ using Sds.Domain.OgrenmeCiktilari;
 
 namespace Sds.Application.DersAktarimi;
 
+/// <param name="EpostaGerekenler">E-postasız kaynakta (Bologna sitesi) bölümde eşleşmeyen hocalar; bunlara hesap açılmaz.</param>
+/// <param name="EslesenHoca">E-postasız kaynakta bölümdeki bir kullanıcıyla eşleşen hoca sayısı.</param>
 /// <param name="ParmakIzi">Uygulanacak değişikliklerin özeti; uygularken aynı olmalı (önizlemeden sonra veri değiştiyse reddedilir).</param>
 public record AktarimOnizlemesiDto(
     string Kaynak,
@@ -28,7 +30,9 @@ public record AktarimOnizlemesiDto(
     IReadOnlyList<string> Uyarilar,
     AktarimSayilari Sayilar,
     bool Uygulanabilir,
-    string ParmakIzi);
+    string ParmakIzi,
+    IReadOnlyList<EpostaGerekenHoca> EpostaGerekenler,
+    int EslesenHoca);
 
 public record AktarimSayilari(DurumSayilari Dersler, DurumSayilari Ciktilar, DurumSayilari Personel, DurumSayilari Atamalar);
 
@@ -41,7 +45,8 @@ public record AktarimSonucuDto(AktarimSayilari Sayilar, int AcilanHesap, string?
 /// yalnız uygulama yanıtındaki tek seferlik Excel'de döner (sunucuda saklanmaz).
 /// </summary>
 public class DersAktarimServisi(
-    IDersVeriKaynagi kaynak,
+    IEnumerable<IDersVeriKaynagi> kaynaklar,
+    IDersVeriSablonu sablon,
     IGeciciSifreListesi sifreListesi,
     IDersDeposu dersler,
     IAkademikDonemDeposu donemler,
@@ -54,19 +59,60 @@ public class DersAktarimServisi(
     IBirimIs birimIs,
     TimeProvider saat)
 {
+    public const string EksikEpostaDosyaAdi = "Bologna_Ders_Verisi_Eksik_Epostalar.xlsx";
+
+    /// <summary>Kodu verilen kaynak (<see cref="DersVeriKaynaklari"/>); aynı kodla birden çok kayıt varsa sonuncusu (DI kuralı).</summary>
+    public IDersVeriKaynagi Kaynak(string kod) =>
+        kaynaklar.LastOrDefault(k => k.Kod == kod) ?? throw new IsKuraliHatasi($"\"{kod}\" ders veri kaynağı tanımlı değil.");
+
+    /// <summary>Excel şablonunu okur ve sistemle karşılaştırır.</summary>
     public async Task<AktarimOnizlemesiDto> OnizleAsync(Guid bolumId, string? yil, Stream icerik, string dosyaAdi, CancellationToken ct = default)
     {
-        var (k, _, _) = await HazirlaAsync(bolumId, yil, icerik, dosyaAdi, ct);
+        var excel = Kaynak(DersVeriKaynaklari.Excel);
+        var veri = await excel.OkuAsync(new DersKaynagiIstegi(icerik, dosyaAdi), null, ct);
+        var (k, _, _) = await HazirlaAsync(bolumId, yil, veri, excel.Ad, dosyaAdi, ct);
         return k;
     }
 
     public async Task<AktarimSonucuDto> UygulaAsync(
         Guid bolumId, string? yil, Stream icerik, string dosyaAdi, string? parmakIzi, Guid yapanId, CancellationToken ct = default)
     {
-        var (onizleme, karsilastirma, durum) = await HazirlaAsync(bolumId, yil, icerik, dosyaAdi, ct);
+        var excel = Kaynak(DersVeriKaynaklari.Excel);
+        var veri = await excel.OkuAsync(new DersKaynagiIstegi(icerik, dosyaAdi), null, ct);
+        return await UygulaAsync(bolumId, yil, veri, excel.Ad, dosyaAdi, parmakIzi, yapanId, ct);
+    }
+
+    /// <summary>Bologna sitesinden okuma isteği: bölümün ve fakültesinin adıyla (program bunlardan bulunur).</summary>
+    public async Task<DersKaynagiIstegi> BolognaIstegiAsync(Guid bolumId, bool secmeliDersler, CancellationToken ct = default)
+    {
+        var bolum = await kurum.BolumAsync(bolumId, ct) ?? throw new BulunamadiHatasi("Bölüm bulunamadı.");
+        var fakulte = await kurum.FakulteAsync(ct);
+        return new DersKaynagiIstegi(BolumId: bolumId, BolumAdi: bolum.Ad, FakulteAdi: fakulte?.Ad, SecmeliDersler: secmeliDersler);
+    }
+
+    /// <summary>Önceden okunmuş veriyi (örn. Bologna sitesinden) sistemle karşılaştırır.</summary>
+    public async Task<AktarimOnizlemesiDto> OnizleAsync(
+        Guid bolumId, string? yil, DersVerisi veri, string kaynakAdi, string etiket, CancellationToken ct = default)
+    {
+        var (k, _, _) = await HazirlaAsync(bolumId, yil, veri, kaynakAdi, etiket, ct);
+        return k;
+    }
+
+    /// <summary>"Eksik e-postaları Excel ile tamamla": okunan veri, eşleşen hocalar e-postalarıyla, eşleşmeyenler e-postası boş.</summary>
+    public async Task<RaporDosyasi> EksikEpostaSablonuAsync(Guid bolumId, DersVerisi veri, CancellationToken ct = default)
+    {
+        var kisiler = (await kullanicilar.TumuAsync(ct))
+            .Select(k => new MevcutKisi(k.Id, k.AdSoyad, k.Eposta, k.PersonelNo, k.Unvan, k.Roller, k.BolumId, k.Aktif)).ToList();
+        return sablon.Doldurulmus(HocaEslestirici.SablonVerisi(HocaEslestirici.Eslestir(veri, bolumId, kisiler)), EksikEpostaDosyaAdi);
+    }
+
+    public async Task<AktarimSonucuDto> UygulaAsync(
+        Guid bolumId, string? yil, DersVerisi veri, string kaynakAdi, string etiket, string? parmakIzi, Guid yapanId, CancellationToken ct = default)
+    {
+        var (onizleme, karsilastirma, durum) = await HazirlaAsync(bolumId, yil, veri, kaynakAdi, etiket, ct);
         if (onizleme.Hatalar.Count > 0)
         {
-            throw new IsKuraliHatasi($"Kaynakta {onizleme.Hatalar.Count} hata var; önizlemedeki hataları düzeltip dosyayı yeniden yükleyin.");
+            throw new IsKuraliHatasi($"Kaynakta {onizleme.Hatalar.Count} hata var; önizlemedeki hataları düzeltip kaynağı yeniden okuyun.");
         }
 
         if (!onizleme.Uygulanabilir)
@@ -76,7 +122,7 @@ public class DersAktarimServisi(
 
         if (!string.Equals(parmakIzi, onizleme.ParmakIzi, StringComparison.Ordinal))
         {
-            throw new IsKuraliHatasi("Önizlemeden sonra sistemdeki veriler ya da dosya değişti. Dosyayı yeniden yükleyip önizlemeyi kontrol edin.");
+            throw new IsKuraliHatasi("Önizlemeden sonra sistemdeki veriler ya da kaynak değişti. Kaynağı yeniden okuyup önizlemeyi kontrol edin.");
         }
 
         var zaman = saat.GetUtcNow();
@@ -101,20 +147,21 @@ public class DersAktarimServisi(
     }
 
     private async Task<(AktarimOnizlemesiDto Onizleme, AktarimKarsilastirmasi Karsilastirma, MevcutDurum Durum)> HazirlaAsync(
-        Guid bolumId, string? yil, Stream icerik, string dosyaAdi, CancellationToken ct)
+        Guid bolumId, string? yil, DersVerisi veri, string kaynakAdi, string etiket, CancellationToken ct)
     {
         var secili = string.IsNullOrWhiteSpace(yil) ? dersServisi.Guncel().Yil.ToString() : AkademikYil.Ayristir(yil).ToString();
-        var veri = await kaynak.OkuAsync(icerik, dosyaAdi, ct);
         var durum = await DurumAsync(bolumId, secili, veri, ct);
-        var k = AktarimKarsilastirici.Karsilastir(veri, durum);
+        var eslestirme = HocaEslestirici.Eslestir(veri, bolumId, durum.Kisiler);
+        var k = AktarimKarsilastirici.Karsilastir(eslestirme.Veri, durum);
+        var uyarilar = (veri.Uyarilar ?? []).Concat(k.Uyarilar).ToList();
         var sayilar = new AktarimSayilari(
             AktarimKarsilastirmasi.Say(k.Dersler, x => x.Durum),
             AktarimKarsilastirmasi.Say(k.Ciktilar, x => x.Durum),
             AktarimKarsilastirmasi.Say(k.Personel, x => x.Durum),
             AktarimKarsilastirmasi.Say(k.Atamalar, x => x.Durum));
         var dto = new AktarimOnizlemesiDto(
-            kaynak.Ad, Path.GetFileName(dosyaAdi), secili, k.Dersler, k.Ciktilar, k.Personel, k.Atamalar, k.Hatalar, k.Uyarilar, sayilar,
-            k.Hatalar.Count == 0 && k.DegisiklikVar, ParmakIzi(secili, k));
+            kaynakAdi, Path.GetFileName(etiket), secili, k.Dersler, k.Ciktilar, k.Personel, k.Atamalar, k.Hatalar, uyarilar, sayilar,
+            k.Hatalar.Count == 0 && k.DegisiklikVar, ParmakIzi(secili, k), eslestirme.EpostaGerekenler, eslestirme.EslesenHoca);
         return (dto, k, durum);
     }
 

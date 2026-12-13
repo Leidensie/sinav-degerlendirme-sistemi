@@ -60,7 +60,7 @@ export const BILGI_METINLERI = {
   bolumDersler:
     'Bölümünüzün seçili yıldaki dersleri burada listelenir. Açık dönemlere ders ekleyebilir, dersin adını ve bilgilerini düzenleyebilir, derslere öğretim elemanı atayabilirsiniz. Sınav kaydı olan ders silinemez.',
   bolumAktarim:
-    'Bölümünüzün derslerini, öğrenme çıktılarını, öğretim elemanlarını ve ders atamalarını Excel şablonuyla toplu aktarabilirsiniz. Yüklediğiniz dosya önce sistemdeki verilerle karşılaştırılır ve siz onaylayana kadar hiçbir şey değişmez. Aktarım kayıt silmez, sistemde olup dosyada olmayan satırlar yalnız bilgi olarak gösterilir. Yeni açılan hesapların geçici şifreleri tek seferlik bir Excel listesinde verilir.',
+    'Bölümünüzün derslerini, öğrenme çıktılarını, öğretim elemanlarını ve ders atamalarını Bologna sitesinden ya da Excel şablonuyla toplu aktarabilirsiniz. Bologna\'da e-posta olmadığından hocalar bölümdeki kullanıcılarla adından eşleştirilir, eşleşmeyenlerin e-postası Excel ile tamamlanır. Okunan veri önce sistemdeki verilerle karşılaştırılır, siz onaylayana kadar hiçbir şey değişmez ve hiçbir kayıt silinmez. Yeni açılan hesapların geçici şifreleri tek seferlik bir Excel listesinde verilir.',
   bolumKullanicilar:
     'Bölümünüzdeki öğretim elemanı ve yardımcı öğretim elemanı hesapları bu sayfada yönetilir. Yeni hesabın ilk şifresi rastgele üretilir, yalnız bir kez gösterilir ve ilk girişte değiştirilmesi gerekir. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.',
   bolumSifreTalepleri:

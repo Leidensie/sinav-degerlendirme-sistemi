@@ -1,4 +1,4 @@
-import type { AktarimOnizlemesi, AtamaRolu, DegisiklikDurumu, DurumSayilari } from './aktarimApi'
+import type { AktarimOnizlemesi, AtamaRolu, DegisiklikDurumu, DurumSayilari, KaynakOkumaDurumu } from './aktarimApi'
 
 export const DURUM_ETIKETLERI: Record<DegisiklikDurumu, string> = {
   Yeni: 'Yeni',
@@ -51,3 +51,12 @@ export function base64Indir(base64: string, dosyaAdi: string): void {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+/** "12 / 44 ders kontrol edildi" (toplam henüz bilinmiyorsa program aranıyor). */
+export function ilerlemeMetni(d: Pick<KaynakOkumaDurumu, 'kontrol' | 'toplam'>): string {
+  return d.toplam === 0 ? 'Bologna sitesinde program ve ders listesi aranıyor…' : `${d.kontrol} / ${d.toplam} ders kontrol edildi`
+}
+
+/** İlerleme çubuğunun yüzdesi (0–100). */
+export const ilerlemeYuzdesi = (d: Pick<KaynakOkumaDurumu, 'kontrol' | 'toplam'>) =>
+  d.toplam === 0 ? 0 : Math.min(100, Math.round((d.kontrol / d.toplam) * 100))

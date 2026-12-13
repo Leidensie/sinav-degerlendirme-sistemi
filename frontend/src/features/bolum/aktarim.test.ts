@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AktarimOnizlemesi, DurumSayilari } from './aktarimApi'
-import { onayOzeti, rollerMetni, uygulanacak } from './aktarimYardimcilari'
+import { ilerlemeMetni, ilerlemeYuzdesi, onayOzeti, rollerMetni, uygulanacak } from './aktarimYardimcilari'
 
 const sifir: DurumSayilari = { yeni: 0, degisen: 0, ayni: 0, kaynaktaYok: 0, atlandi: 0 }
 
@@ -17,6 +17,8 @@ const onizleme = (sayilar: Partial<AktarimOnizlemesi['sayilar']>): AktarimOnizle
   sayilar: { dersler: sifir, ciktilar: sifir, personel: sifir, atamalar: sifir, ...sayilar },
   uygulanabilir: true,
   parmakIzi: 'x',
+  epostaGerekenler: [],
+  eslesenHoca: 0,
 })
 
 describe('Bologna aktarımı yardımcıları', () => {
@@ -43,5 +45,12 @@ describe('Bologna aktarımı yardımcıları', () => {
   it('roller virgülle yazılır', () => {
     expect(rollerMetni(true, true)).toBe('Öğretim Elemanı, Yardımcı')
     expect(rollerMetni(false, true)).toBe('Yardımcı')
+  })
+
+  it('Bologna okumasının ilerlemesi "x / y ders kontrol edildi" diye yazılır', () => {
+    expect(ilerlemeMetni({ kontrol: 12, toplam: 44 })).toBe('12 / 44 ders kontrol edildi')
+    expect(ilerlemeMetni({ kontrol: 0, toplam: 0 })).toContain('aranıyor')
+    expect(ilerlemeYuzdesi({ kontrol: 11, toplam: 44 })).toBe(25)
+    expect(ilerlemeYuzdesi({ kontrol: 0, toplam: 0 })).toBe(0)
   })
 })

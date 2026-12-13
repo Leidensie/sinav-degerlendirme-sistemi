@@ -13,7 +13,7 @@ public class ExcelDersVeriKaynagiTestleri
 {
     private static readonly ExcelDersVeriKaynagi Kaynak = new();
 
-    private static Task<DersVerisi> OkuAsync(byte[] icerik) => Kaynak.OkuAsync(new MemoryStream(icerik), "veri.xlsx");
+    private static Task<DersVerisi> OkuAsync(byte[] icerik) => Kaynak.OkuAsync(new DersKaynagiIstegi(new MemoryStream(icerik), "veri.xlsx"));
 
     private static byte[] Duzenle(Action<XLWorkbook> degistir)
     {
