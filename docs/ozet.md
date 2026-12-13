@@ -1,26 +1,87 @@
-# SDS – Çalışma özeti (v2: Aşama 12a, 12b, 14 ve 15 tamamlandı)
+# SDS – Çalışma özeti (v2: Aşama 12–16 tamamlandı, teslim e-postası taslağı hazır)
 
-Önceki özetler: `git show 58f3877:docs/ozet.md` (v1 sonu), `git show 71b84f6:docs/ozet.md` (12a yarım kaldığı an), `git show f779f28:docs/ozet.md` (14 sonu).
+Önceki özetler: `git show 58f3877:docs/ozet.md` (v1 sonu), `git show 71b84f6:docs/ozet.md` (12a yarım kaldığı an), `git show f779f28:docs/ozet.md` (14 sonu),
+`git show 024eaf8~2:docs/ozet.md` (15 sonu).
 Gereksinimler: `docs/GEREKSINIMLER-v2.md` (çelişkide v2 geçerli). Ayrıntılı ilerleme: `docs/ILERLEME.md`.
 
-## Durum
+## Sabah için kısa durum (13 Aralık 2026 gecesi)
+
+Gece verdiğiniz sıraya göre hepsi bitti, hepsi CI'den geçip main'e merge edildi. Çözemediğim, merge edilmeden bırakılan bir iş yok.
 
 | Aşama | Branch | PR | Durum |
 |---|---|---|---|
 | 12a – Roller, bölüm, yardımcı, dönem durumu, güvenli şifreler | `asama-12a-roller` | #15 | main'de |
 | 12b – İşlem kayıtları, rapor gönderme, GANO'nun kaldırılması, İOK kağıtlar | `asama-12b-kayit-rapor` | #16 | main'de |
-| 14 – Yapay zeka (Google Gemini) | `asama-14-yapay-zeka` | #17 | main'de (`17b6cd7`) |
-| 15 – Rol turları, temiz kurulum, canlıya alma hazırlığı | `asama-15-tur-kurulum-canli` | – | yerelde hazır, push ve merge onayı bekliyor |
+| 14 – Yapay zeka (Google Gemini) | `asama-14-yapay-zeka` | #17 | main'de |
+| 15 – Rol turları, temiz kurulum, canlıya alma hazırlığı | `asama-15-tur-kurulum-canli` | #18 | main'de |
+| 15b – Gemini'nin gerçek anahtarla denenmesi ve düzeltmeler | `asama-15b-gemini-deneme` | #19 | main'de |
+| 13 – Bologna ders verisi aktarımı (Excel şablonu) | `asama-13-bologna` | #20 | main'de |
+| 16 – Dört rolün kullanım kılavuzu (Markdown + Word, ekran görüntülü) | `asama-16-kilavuz` | #21 | main'de |
+| Teslim e-postası taslağı + bu özet | (main, yalnız `docs/`) | – | main'de |
 
-- Her PR'da CI'nin üç işi de geçti: Backend, Frontend ve Docker duman testi.
-- Son durumda testler: birim 718, entegrasyon 88, Vitest 272.
-- İstenildiği gibi **Aşama 13'e (Bologna aktarımı) başlanmadı, gerçek canlıya alma yapılmadı** (Render ve Neon hesapları açılınca birlikte).
-- Yerel demo veritabanı korunuyor.
-  - Yapay zekayı denemek için BIL301'de geçici bir Bütünleme sınavı açtım. Dönem notunu etkilemesin diye deneme bitince sildim.
-  - BIL301'de Vize ve dönem raporları önceki denemelerden kalma: Vize "Gönderildi", dönem "Revizyon İstendi" durumunda.
-- Aşama 15'te yerel demo veritabanına dokunulmadı: tek imaj ve turlar ayrı, geçici bir PostgreSQL konteyneriyle denendi, sonra silindi.
-- Yerel API (`dotnet run`, 5080) yapay zeka ayarı olmadan çalışıyor, yani düğmeler "yapılandırılmadı" der.
-  Gerçek anahtarla denemek için aşağıdaki "Yapay zekayı açmak" bölümüne bakın.
+- Testler: birim 741, entegrasyon 92, Vitest 280. CI'nin üç işi (Backend, Frontend, Docker duman testi) her PR'da geçti.
+- `sds-deneme:asama15` imajı silindi. `.env`'deki boş ikinci `YapayZeka__ApiKey=` satırı silindi (doluyu ezmesin diye), dolu olan duruyor.
+- **Anahtar hiçbir dosyaya, loga ya da commit'e yazılmadı.** Depo, betik çıktıları ve konteyner logları tarandı.
+- **Sunucular açık:** Docker'da `db` ve `uygulama` çalışıyor (http://localhost), yapay zeka anahtarla açık.
+  Demo verisi temiz kuruldu (kılavuz çekimlerinden sonra yeniden), BIL301'de Vize ve Final tamamlanmış, raporlar Taslak.
+- Demo veritabanı yedekleri `../sds-yedekler/` altında (her yıkıcı işlemden önce alındı: `*-gemini-oncesi.sql`, `*-bologna-oncesi.sql` ve `demo-veri-hazirla.sh`'nin aldıkları).
+- Gerçek canlıya alma **yapılmadı** (birlikte yapacağız, aşağıda sizden gerekenler).
+
+### 1. Gemini gerçek deneme (PR #19)
+
+`tools/ornek-veri/kitapcik/` altında `cevap-anahtari.txt`'e uyan 25 soruluk BIL301 A ve B kitapçıkları üretildi (PDF + DOCX, cevaplı ve cevapsız nüsha). `gercek-veri/` altında kitapçık yoktu.
+Deneme Docker'daki demo üzerinde, BIL301'de geçici bir Bütünleme sınavıyla yapıldı (sonra silindi).
+
+| Özellik | Sonuç |
+|---|---|
+| (a) Kitapçıktan anahtar: cevaplı A/B × PDF/DOCX | 4 dosyada da 25/25 soru, şık, doğru cevap ve puan doğru (22–67 sn) |
+| (a) Cevapsız nüsha | Cevaplar doğru biçimde boş bırakıldı, uydurma yok (54 sn) |
+| (b) A/B soru + şık eşleme | Sorular 25/25. Şıklar önce 22/25'ti (3 soruda şıklar karıştı). **Düzeltme:** metni birebir aynı sorular artık yapay zekasız, kesin eşleniyor → 25/25, 0,5 sn |
+| (b) Metni değiştirilmiş 2 soruyla | Kalan sorular kesin, değişenler Gemini'den: doğru (38 sn). Şıkkı değişen soruda şık eşlemesi boş bırakıldı (doğru davranış) |
+| (c) Soru–çıktı önerisi | 23 anlamlı öneri. 19 ve 24. soru "iki çıktıya da uymuyor" gerekçesiyle boş geldi. **Düzeltme:** gerekçe zorunlu, önerisiz sorular gerekçesiyle listede ve işaretsiz |
+| (d) Değerlendirme taslağı | Tüm sayılar analizle tutarlı (24 sn) |
+
+Diğer düzeltmeler: Gemini bir kez 503 döndürdü ve bir kez bozuk JSON verdi. Artık 500/502/503/504'te bir kez yeniden deneniyor, bozuk yanıtta logda yalnız tanı bilgisi (bitiş nedeni, uzunluk, hata konumu) var, içerik yok.
+Kitapçık okumada gereksiz "sayfa sonu" uyarıları istemle kesildi.
+
+### 2. Aşama 13 – Bologna (PR #20)
+
+- Bölüm Yönetimi › Bölüm Dersleri › **"Bologna'dan Ders Verisi Aktar"**: boş şablon indirme, yükleme, önizleme, sistemle karşılaştırma
+  (yeni / değişen / aynı / kaynakta yok / atlanacak), hatalar sayfa ve satır numarasıyla, bölüm başkanı onayı, tek işlemde uygulama
+  (ders + öğrenme çıktısı + hesap + ders atama), geçici şifre listesinin tek seferlik Excel'i (sunucuda saklanmıyor).
+- `IDersVeriKaynagi` arkasında `ExcelDersVeriKaynagi`. Gerçek Bologna biçimi gelince yeni bir kaynak sınıfı + DI kaydı yeterli.
+- Dolu örnek: `tools/ornek-veri/bologna/ornek-ders-verisi.xlsx` (7 ders, çıktılar, 7 kişi, 11 atama; `dotnet run -- bologna`).
+- Demo üzerinde tarayıcıyla uçtan uca denendi: 3 ders açıldı, 2 güncellendi, 18 çıktı, 4 hesap, 6 atama, şifre listesi indi.
+  (Sonra demo verisi yeniden kurulduğu için bu aktarım demo'da yok. Örnek dosyayla kendiniz deneyebilirsiniz.)
+
+### 3. Aşama 16 – Kılavuzlar (PR #21)
+
+- `docs/kilavuz/`: Dekanlık, Bölüm Başkanı, Öğretim Elemanı, Yardımcı. Her biri Markdown + Word (görseller gömülü, içindekiler, çerçeveli tablolar).
+  İçerik: amaç, işlem sırası, giriş ve ilk şifre, ekran ekran işlemler, düğme tabloları, dikkat edilecekler, olası hata mesajları (sunucudaki gerçek metinler).
+- 54 ekran görüntüsü (`docs/kilavuz/ekranlar/`), Playwright ile demo verisinden. Yeniden çekmek ve Word'ü yeniden üretmek: `tools/kilavuz/README.md`.
+- **Word dosyalarını gözle kontrol edemedim** (makinede Word/LibreOffice yok). Yapıyı python-docx ile denetledim (tüm görseller gömülü), ama bir kez açıp bakmanızı öneririm.
+
+### 4. Teslim e-postası taslağı
+
+`docs/teslim-eposta.md`: hocanın belgesindeki 8 başlık (proje bilgileri, GitHub, canlı bağlantı, ilk hesaplar, düzeltmeler, video, kılavuzlar, tamamlanamayanlar).
+"Tespit edilen eksiklik – Yapılan düzeltme – Son durum" tablosu belgedeki **12 ortak madde** (`~/Downloads/BMU_Proje_SonKontroller_ve_Teslim_Gereksinimleri.pdf`'den) ve sözlü geri bildirimlerle.
+Köşeli parantezli yerleri siz dolduracaksınız: grup / öğrenci bilgileri, canlı adres, başlangıç hesaplarının e-postaları, video bağlantısı.
+
+Gözden geçirmenizi istediğim noktalar:
+- **Madde 12 (Bilgi İşlem Yöneticisi, isteğe bağlı)** yapılmadı. Tamamlanamayanlara gerekçesiyle yazdım.
+- **Sözlü geri bildirimler** bölümünü GEREKSINIMLER-v2'den çıkardım (GANO, temiz kurulum, canlı, kullanılabilirlik). Sunumda başka bir şey söylendiyse ekleyin.
+- Belgede **sesli tanıtım videosu** da isteniyor. Onu sizin çekmeniz gerekiyor. Kılavuzlardaki işlem sırası senaryo olarak kullanılabilir.
+
+## Canlıya almada sizden gerekenler
+
+1. **Neon:** hesap ve Frankfurt bölgesinde bir proje, doğrudan (pooling'siz) bağlantı dizesi.
+2. **Render:** hesap ve GitHub deposuna erişim izni (Blueprint `render.yaml`'ı okur, `autoDeploy: false`).
+3. **Başlangıç hesapları:** Dekanlık ve Bilgisayar Mühendisliği bölüm başkanı için gerçek e-posta adresleri ve birer geçici şifre (en az 12 karakter, harf ve rakam).
+   Hocaya e-postada bu adresler yazılacak, şifreler ilk girişte değişecek.
+4. **Gemini anahtarı:** `.env`'deki anahtarı Render'da `YapayZeka__ApiKey` ortam değişkeni olarak girmeniz (ben girmedim, depoda da yok).
+   Ücretsiz kota canlıda yeterli olmalı. İsterseniz canlı için ayrı bir anahtar açın.
+5. Canlı adres çıkınca: `docs/teslim-eposta.md`'deki boşlukları doldurmak ve temiz sistemde iki başlangıç hesabıyla bir kez giriş denemek (ilk şifre değişimi + tur).
+6. Video (sizde) ve e-posta gönderimi.
 
 ## Yapılanlar (kısaca)
 
@@ -85,9 +146,7 @@ YapayZeka__Model=            # boşsa gemini-flash-latest; örn. gemini-2.5-flas
 
 **14**
 - Varsayılan model `gemini-flash-latest` takma adı. Google'ın model sürümleri sık değiştiği için kesin sürüm `YapayZeka__Model` ile verilir.
-- **Gerçek anahtarla deneme yapılmadı**, çünkü istenmedi ve testler gerçek API'yi çağırmamalı.
-  - İstek biçimi Gemini REST belgesine göre yazıldı; örnek yanıtları elle kaydettim.
-  - İlk gerçek denemede kitapçık okuma kalitesine ve hata mesajlarına bakmak gerekir.
+- Gerçek anahtarla deneme 15b'de yapıldı (yukarıda). Testler yine gerçek API'yi çağırmıyor, kaydedilmiş yanıtlar kullanılıyor.
 - PDF olduğu gibi gönderilir, yani taranmış kitapçığı da Gemini okur. DOCX'ten yalnız metin gider, resimler gitmez.
 - Gemini'ye yalnız soru/şık metinleri, çıktı açıklamaları ve toplu sayılar gider. Öğrenci adı ve numarası hiçbir istekte yoktur; bunu bir test sınıyor.
 - Önerinin uygulanma biçimi:
@@ -113,6 +172,27 @@ YapayZeka__Model=            # boşsa gemini-flash-latest; örn. gemini-2.5-flas
 - Tur görülme durumu tarayıcıda (localStorage) saklanıyor, sunucuda değil. Böylece migration gerekmedi. Başka bir tarayıcıda tur bir kez daha açılabilir.
 - Hem öğretim elemanı hem bölüm başkanı olan kullanıcı iki tur görür: önce Derslerim'de, Bölüm Yönetimi'ni ilk açınca da başkan turunu.
 - `render.yaml`'da `autoDeploy: false`: main'e her merge canlıya çıkmasın, yayın elle yapılsın.
+
+**15b**
+- Kitapçık metinleri birebir aynıysa (normalize: Unicode, boşluk, büyük/küçük harf) Gemini hiç çağrılmıyor. Soru kökü tek olmalı, aynı kökte iki soru varsa yapay zekaya bırakılıyor.
+- Yeniden deneme yalnız bir kez ve 3 sn bekleyerek (`YapayZeka__YenidenDenemeBekleme`). 429 (kota) yeniden denenmiyor, kullanıcıya mesaj gidiyor.
+
+**13**
+- "Tür" sütunu öğretim türü (NÖ / İÖ / NÖ+İÖ) olarak yorumlandı. Zorunlu / seçmeli bilgisi sistemde tutulmuyor. Gerçek Bologna verisinde farklıysa söyleyin.
+- Sınıf yarıyıldan hesaplanıyor (⌈yarıyıl / 2⌉).
+- Aktarım **hiçbir şeyi silmez**, rol almaz, atama kaldırmaz. "Kaynakta yok" yalnız bilgi. Silmenin toplu yapılması tehlikeli olduğu için elle.
+- Dönemi açılmamış ya da kapalı dönemin dersleri atlanıyor (uyarıyla), ama o derslerin öğrenme çıktıları yine yazılıyor (çıktılar ders koduna bağlı, döneme değil).
+- Öğrenme çıktıları ders kodu düzeyinde, sıra numarasıyla eşleniyor. Metni değişen çıktının sürümü artıyor. Eski sınavların kopyası değişmiyor.
+  Elle girilmiş sırasız ve aynı metinli çıktı kimliğini koruyup sıra alıyor.
+- Başka bölümde kayıtlı e-posta hata. Pasif hesap aktifleştirilmiyor, uyarı veriliyor.
+- Önizleme ile uygulama arasında veri değişirse (parmak izi) uygulama reddediliyor.
+- 5. adımdaki "Öğrenme Çıktılarını Getir" listesi Bologna çıktılarını (kullanılmamış olsalar da) sırasıyla en üstte, "Bologna ÖÇn" etiketiyle gösteriyor.
+
+**16**
+- Kılavuzlarda ortak bölüm (giriş, ilk şifre, şifremi unuttum, ekran düzeni, çıkış) dördünde de tekrar ediyor. Her kılavuz tek başına verilebilsin diye.
+- Yardımcı kılavuzu kısa tutuldu. Sınav adımları için Öğretim Elemanı kılavuzuna yönlendiriyor (işlemler aynı).
+- Ekran görüntüleri 256 renge indirildi (6,4 MB → 2,3 MB, gözle fark yok). Word dosyaları toplam ~3 MB.
+- Görüntülerdeki geçici şifre, çekim için açılıp sonra silinen sahte bir hesaba ait.
 
 ## Rol bazlı elle test listesi
 
@@ -144,6 +224,9 @@ Demo hesapları:
 
 **Bölüm Başkanı**
 - [ ] Bölüm › Dersler: ders eklenir, düzenlenir, silinir, eğitmen atanır.
+- [ ] Bölüm › Dersler › Bologna'dan Ders Verisi Aktar: boş şablon iner. `tools/ornek-veri/bologna/ornek-ders-verisi.xlsx` önizlenir
+  (Bahar dönemi açık değilse Bahar dersleri "Atlanacak"). Onayla ve Uygula → şifre listesi iner, yeni hesaplarla giriş yapılır, dersler hocaların panosunda görünür.
+  Aynı dosya ikinci kez önizlenince her şey "Aynı" ve uygulanamaz. Bir hücreyi bozunca hata sayfa ve satırıyla çıkar.
 - [ ] Bölüm › Kullanıcılar ve Şifre Talepleri: hesap açılır (geçici şifre), talep karşılanır.
 - [ ] Bölüm › Raporlar: hocanın gönderdiği rapor görünür ve açılınca salt okunurdur ("Raporlara Dön"; düzenleme ve yapay zeka düğmeleri yok).
   Kaydedilmiş "Sınavın Değerlendirmesi" metni okunur.
