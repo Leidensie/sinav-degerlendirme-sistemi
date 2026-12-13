@@ -23,6 +23,13 @@ public class Ders
     public AkademikDonem? AkademikDonem { get; private set; }
     public OgretimTuru? OgretimTuru { get; private set; }
     public int? Sinif { get; private set; }
+
+    /// <summary>Ulusal kredi (Bologna aktarımından; elle eklenen derste boş olabilir).</summary>
+    public decimal? Kredi { get; private set; }
+
+    /// <summary>AKTS (Bologna aktarımından; elle eklenen derste boş olabilir).</summary>
+    public decimal? Akts { get; private set; }
+
     public Guid OlusturanId { get; private set; }
     public DateTimeOffset OlusturmaTarihi { get; private set; }
     public IReadOnlyCollection<DersEgitmen> Egitmenler => _egitmenler;
@@ -66,6 +73,23 @@ public class Ders
         Ad = yeniAd;
         OgretimTuru = ogretimTuru;
         Sinif = sinif;
+    }
+
+    public const decimal KrediEnBuyuk = 60;
+
+    /// <summary>Kredi ve AKTS (0–60, yarım değerler olabilir); boş bırakılabilir.</summary>
+    public void KredileriGuncelle(decimal? kredi, decimal? akts)
+    {
+        foreach (var (ad, deger) in new[] { ("Kredi", kredi), ("AKTS", akts) })
+        {
+            if (deger is < 0 or > KrediEnBuyuk)
+            {
+                throw new IsKuraliHatasi($"{ad} 0 ile {KrediEnBuyuk} arasında olmalıdır.");
+            }
+        }
+
+        Kredi = kredi;
+        Akts = akts;
     }
 
     public bool EgitmenMi(Guid kullaniciId) => _egitmenler.Any(e => e.KullaniciId == kullaniciId);

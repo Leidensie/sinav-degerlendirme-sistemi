@@ -8,12 +8,14 @@ using Sds.OrnekVeri;
 //   dotnet run -- uret [--tohum 2026] [--cikti <klasör>]
 //   dotnet run -- oku optik|sinif <dosya>
 //   dotnet run -- oku puan|eknot <dosya> [--sutun <no>]
+//   dotnet run -- bologna [--cikti <dosya>]
 var komut = args.FirstOrDefault() ?? "uret";
 try
 {
     return komut switch
     {
         "uret" => Uret(args.Skip(1).ToArray()),
+        "bologna" => Bologna(args.Skip(1).ToArray()),
         "oku" when args.Length >= 3 => await Oku(args[1], args[2], args.Skip(3).ToArray()),
         _ => Yardim(),
     };
@@ -33,6 +35,7 @@ static int Yardim()
           oku optik DOSYA                         Optik .txt dosyasını varsayılan optik form ayarıyla okur
           oku sinif DOSYA                         Sınıf listesi .xlsx okur
           oku puan|eknot DOSYA [--sutun N]        Puan / ek not listesini okur
+          bologna [--cikti DOSYA]                 Örnek dolu ders verisi şablonu (varsayılan: tools/ornek-veri/bologna/)
         """);
     return 2;
 }
@@ -62,6 +65,17 @@ static int Uret(string[] args)
 }
 
 // Proje klasörünü bin/<yapılandırma>/net8.0'dan yukarı çıkarak bulur; bulamazsa çalışma klasörü kullanılır.
+static int Bologna(string[] args)
+{
+    var dosya = Path.GetFullPath(Secenek(args, "--cikti")
+        ?? Path.Combine(Path.GetDirectoryName(VarsayilanCikti())!, "bologna", OrnekDersVerisi.DosyaAdi));
+    Directory.CreateDirectory(Path.GetDirectoryName(dosya)!);
+    var icerik = ExcelDersVeriKaynagi.Yaz(OrnekDersVerisi.Olustur()).Icerik;
+    File.WriteAllBytes(dosya, icerik);
+    Console.WriteLine($"Örnek ders verisi şablonu: {dosya} ({icerik.Length:N0} bayt)");
+    return 0;
+}
+
 static string VarsayilanCikti()
 {
     for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)

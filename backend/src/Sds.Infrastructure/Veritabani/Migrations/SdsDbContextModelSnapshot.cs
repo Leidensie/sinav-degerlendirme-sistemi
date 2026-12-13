@@ -79,6 +79,10 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                     b.Property<Guid>("AkademikDonemId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("Akts")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)");
+
                     b.Property<Guid>("BolumId")
                         .HasColumnType("uuid");
 
@@ -86,6 +90,10 @@ namespace Sds.Infrastructure.Veritabani.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<decimal?>("Kredi")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)");
 
                     b.Property<int?>("OgretimTuru")
                         .HasColumnType("integer");
@@ -423,6 +431,14 @@ namespace Sds.Infrastructure.Veritabani.Migrations
 
                     b.Property<DateTimeOffset>("OlusturmaTarihi")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Surum")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.HasKey("Id");
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { BilgiDugmesi, BilgiKutusu } from '@/components/bilgi/BilgiKutusu'
 import { useBilgiKutusu } from '@/components/bilgi/useBilgiKutusu'
 import { Button } from '@/components/ui/Button'
@@ -49,6 +50,13 @@ export function BolumDersleriSayfasi() {
             </select>
           </label>
         )}
+        <Link
+          to="/bolum/dersler/aktarim"
+          data-tur="bologna-aktar"
+          className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 shadow-xs hover:bg-gray-50"
+        >
+          Bologna'dan Ders Verisi Aktar
+        </Link>
         <Button onClick={() => setYeniAcik(true)} disabled={!veri}>
           + Yeni Ders Ekle
         </Button>

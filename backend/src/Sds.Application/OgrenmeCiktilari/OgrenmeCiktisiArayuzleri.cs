@@ -29,6 +29,9 @@ public interface IOgrenmeCiktisiDeposu
 
     void Ekle(OgrenmeCiktisi cikti);
 
+    /// <summary>Verilen ders kodlarının katalogdaki tüm çıktıları (izlenen; ders verisi aktarımı günceller).</summary>
+    Task<IReadOnlyList<OgrenmeCiktisi>> DersKodlarininCiktilariAsync(IReadOnlyCollection<string> kodlar, CancellationToken ct = default);
+
     /// <summary>Aynı ders kodunun çıktısı girilmiş diğer sınavları (yeniden eskiye).</summary>
     Task<IReadOnlyList<KopyaKaynagi>> KopyaKaynaklariAsync(string dersKodu, Guid haricSinavId, CancellationToken ct = default);
 }

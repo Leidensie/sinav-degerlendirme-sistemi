@@ -59,6 +59,8 @@ export const BILGI_METINLERI = {
   // Bölüm başkanı
   bolumDersler:
     'Bölümünüzün seçili yıldaki dersleri burada listelenir. Açık dönemlere ders ekleyebilir, dersin adını ve bilgilerini düzenleyebilir, derslere öğretim elemanı atayabilirsiniz. Sınav kaydı olan ders silinemez.',
+  bolumAktarim:
+    'Bölümünüzün derslerini, öğrenme çıktılarını, öğretim elemanlarını ve ders atamalarını Excel şablonuyla toplu aktarabilirsiniz. Yüklediğiniz dosya önce sistemdeki verilerle karşılaştırılır ve siz onaylayana kadar hiçbir şey değişmez. Aktarım kayıt silmez, sistemde olup dosyada olmayan satırlar yalnız bilgi olarak gösterilir. Yeni açılan hesapların geçici şifreleri tek seferlik bir Excel listesinde verilir.',
   bolumKullanicilar:
     'Bölümünüzdeki öğretim elemanı ve yardımcı öğretim elemanı hesapları bu sayfada yönetilir. Yeni hesabın ilk şifresi rastgele üretilir, yalnız bir kez gösterilir ve ilk girişte değiştirilmesi gerekir. Kullanıcılar silinmez, pasifleştirilir, böylece dersleri ve kayıtları korunur.',
   bolumSifreTalepleri:
@@ -107,6 +109,7 @@ export const BILGI_SAYFA_ADLARI: Record<BilgiAnahtari, string> = {
   dekanlikBolumler: 'Dekanlık · Bölümler',
   dekanlikDonemler: 'Dekanlık · Akademik Dönemler',
   bolumDersler: 'Bölüm Yönetimi · Bölüm Dersleri',
+  bolumAktarim: 'Bölüm Yönetimi · Bologna\'dan Ders Verisi Aktar',
   bolumKullanicilar: 'Bölüm Yönetimi · Bölüm Kullanıcıları',
   bolumSifreTalepleri: 'Bölüm Yönetimi · Şifre Sıfırlama Talepleri',
   islemKayitlari: 'İşlem Kayıtları (üç rolde ortak)',

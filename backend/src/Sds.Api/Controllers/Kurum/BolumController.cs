@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Sds.Api.Altyapi;
 using Sds.Api.Kimlik;
 using Sds.Application.Auth;
+using Sds.Application.DersAktarimi;
 using Sds.Application.Dersler;
 using Sds.Application.Kurum;
 using Sds.Domain.Kullanicilar;
@@ -17,8 +18,11 @@ namespace Sds.Api.Controllers.Kurum;
 [ApiController]
 [Route("api/bolumler/{bolumId:guid}")]
 [Authorize(Policy = Politikalar.BolumBaskani)]
-public class BolumController(BolumServisi bolum, DersServisi dersler, SifreTalepServisi talepler) : ControllerBase
+public class BolumController(
+    BolumServisi bolum, DersServisi dersler, SifreTalepServisi talepler, DersAktarimServisi aktarim, IDersVeriSablonu sablon) : ControllerBase
 {
+    /// <summary>En büyük ders verisi dosyası (Excel).</summary>
+    public const long AktarimEnBuyukDosya = 10 * 1024 * 1024;
     [HttpGet]
     public Task<BolumOzetiDto> Ozet(Guid bolumId, CancellationToken ct) => bolum.OzetAsync(bolumId, ct);
 
@@ -83,6 +87,50 @@ public class BolumController(BolumServisi bolum, DersServisi dersler, SifreTalep
     [HttpDelete("dersler/{dersId:guid}/egitmenler/{kullaniciId:guid}")]
     public Task<BolumDersiDto> EgitmenCikar(Guid bolumId, Guid dersId, Guid kullaniciId, CancellationToken ct) =>
         bolum.EgitmenCikarAsync(bolumId, dersId, kullaniciId, ct);
+
+    /// <summary>Ders verisi aktarım şablonu (boş Excel: sayfalar, başlıklar, açıklama).</summary>
+    [HttpGet("ders-aktarimi/sablon")]
+    public FileContentResult AktarimSablonu()
+    {
+        var dosya = sablon.Sablon();
+        return File(dosya.Icerik, dosya.IcerikTuru, dosya.DosyaAdi);
+    }
+
+    /// <summary>Kaynağı okur ve sistemle karşılaştırır; hiçbir şeyi değiştirmez.</summary>
+    [IslemKaydiYok("Yalnız önizleme, veri değiştirmez (dosya POST ile gelir). Uygulama ayrıca kaydedilir.")]
+    [HttpPost("ders-aktarimi/onizleme")]
+    [RequestSizeLimit(AktarimEnBuyukDosya + (1024 * 1024))]
+    [RequestFormLimits(MultipartBodyLengthLimit = AktarimEnBuyukDosya + (1024 * 1024))]
+    public async Task<AktarimOnizlemesiDto> AktarimOnizle(Guid bolumId, IFormFile dosya, [FromForm] string? yil, CancellationToken ct)
+    {
+        DosyaBoyutu(dosya);
+        await using var akis = dosya.OpenReadStream();
+        return await aktarim.OnizleAsync(bolumId, yil, akis, dosya.FileName, ct);
+    }
+
+    /// <summary>
+    /// Önizlenen değişiklikleri uygular (aynı dosya ve önizlemenin parmak izi). Açılan hesapların geçici şifreleri yalnız bu yanıttaki
+    /// Excel'dedir.
+    /// </summary>
+    [Islem(IslemTuru.DersAktarimi, "Ders verisi aktarıldı")]
+    [HttpPost("ders-aktarimi/uygula")]
+    [RequestSizeLimit(AktarimEnBuyukDosya + (1024 * 1024))]
+    [RequestFormLimits(MultipartBodyLengthLimit = AktarimEnBuyukDosya + (1024 * 1024))]
+    public async Task<AktarimSonucuDto> AktarimUygula(
+        Guid bolumId, IFormFile dosya, [FromForm] string? yil, [FromForm] string? parmakIzi, CancellationToken ct)
+    {
+        DosyaBoyutu(dosya);
+        await using var akis = dosya.OpenReadStream();
+        return await aktarim.UygulaAsync(bolumId, yil, akis, dosya.FileName, parmakIzi, User.KullaniciId(), ct);
+    }
+
+    private static void DosyaBoyutu(IFormFile dosya)
+    {
+        if (dosya.Length == 0 || dosya.Length > AktarimEnBuyukDosya)
+        {
+            throw new Domain.IsKuraliHatasi($"Dosya boş ya da çok büyük (en fazla {AktarimEnBuyukDosya / 1024 / 1024} MB).");
+        }
+    }
 
     /// <summary>Bölümdeki öğretim elemanı ve yardımcıların şifre sıfırlama talepleri.</summary>
     [HttpGet("sifre-talepleri")]
