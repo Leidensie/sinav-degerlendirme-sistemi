@@ -34,7 +34,8 @@ if calisiyor_mu api; then
   echo "→ API zaten çalışıyor."
 else
   echo "→ API derleniyor ve başlatılıyor (log: $CALISMA/api.log)..."
-  setsid dotnet run --project backend/src/Sds.Api >"$CALISMA/api.log" 2>&1 </dev/null &
+  # Boş veritabanında demo hesapları açılsın (demo betiği). Kullanıcısı olan veritabanına dokunulmaz.
+  Tohumlama__DemoVeri="${Tohumlama__DemoVeri:-true}" setsid dotnet run --project backend/src/Sds.Api >"$CALISMA/api.log" 2>&1 </dev/null &
   echo $! >"$CALISMA/api.pid"
 fi
 bekle api http://localhost:5080/api/saglik 180 "$CALISMA/api.log"

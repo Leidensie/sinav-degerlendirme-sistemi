@@ -19,8 +19,9 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
-    build: ./backend
+  uygulama:
+    # Tek imaj (kök Dockerfile): API + derlenmiş arayüz. Render'da çalışan imajın aynısı.
+    build: .
     restart: unless-stopped
     depends_on:
       db:
@@ -34,11 +35,15 @@ services:
       # Yapay zeka (Google Gemini): anahtar boşsa yapay zeka düğmeleri "yapılandırılmadı" der, manuel yollar çalışır.
       YapayZeka__ApiKey: ${YapayZeka__ApiKey:-}
       YapayZeka__Model: ${YapayZeka__Model:-}
-      # Boş veritabanında demo hesaplarını ekler (admin / yonetici.hoca / hoca). Gerçek kurulumda false yapın.
-      Tohumlama__DemoHesaplar: ${Tohumlama__DemoHesaplar:-true}
-    # API dış dünyaya açılmaz; web (nginx) /api isteklerini aktarır. Yerel 'dotnet run' 5080'i kullandığı için çakışma olmaz.
-    expose:
-      - "8080"
+      # Temiz kurulum (varsayılan): boş veritabanında yalnız aşağıdaki iki başlangıç hesabı açılır, ilk girişte şifre değiştirilir.
+      # Demo hesaplarını yalnız demo betiği açar (./demo-veri-hazirla.sh --docker, Tohumlama__DemoVeri=true ile).
+      Tohumlama__DemoVeri: ${Tohumlama__DemoVeri:-false}
+      Tohumlama__DekanlikEposta: ${Tohumlama__DekanlikEposta:-}
+      Tohumlama__DekanlikSifre: ${Tohumlama__DekanlikSifre:-}
+      Tohumlama__BolumBaskaniEposta: ${Tohumlama__BolumBaskaniEposta:-}
+      Tohumlama__BolumBaskaniSifre: ${Tohumlama__BolumBaskaniSifre:-}
+    ports:
+      - "${WEB_PORT:-80}:8080"
     healthcheck:
       # aspnet imajında curl yok: port açıldıysa migration + tohumlama bitmiştir (Program.cs bunları dinlemeden önce yapar).
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
@@ -46,15 +51,6 @@ services:
       timeout: 3s
       retries: 30
       start_period: 10s
-
-  web:
-    build: ./frontend
-    restart: unless-stopped
-    depends_on:
-      api:
-        condition: service_healthy
-    ports:
-      - "${WEB_PORT:-80}:80"
 
 volumes:
   sds-db:

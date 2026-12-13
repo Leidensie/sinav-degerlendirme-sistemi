@@ -726,3 +726,37 @@ Kaynak: `docs/GEREKSINIMLER-v2.md` §8.
 
 ### Sonraki adım
 Aşama 13 (Bologna aktarımı) veri biçimi gelince; canlıya alma ayrıca planlanacak.
+
+## Aşama 15 – Rol turları, temiz kurulum, canlıya alma hazırlığı (`asama-15-tur-kurulum-canli`)
+
+Kaynak: `docs/GEREKSINIMLER-v2.md` §9–§10.
+
+### Yapılanlar
+- **Rol turları** (§9): driver.js ile dört tur (öğretim elemanı, yardımcı, bölüm başkanı, Dekanlık). Çalışma alanının giriş sayfası
+  (`/dersler`, `/bolum/dersler`, `/yonetim/bolumler`) ilk açıldığında o rolün turu bir kez açılır; görülme durumu tarayıcıda kullanıcı ve tur
+  bazında (`sds.tur.<kullanıcı>.<tur>`) saklanır. Kullanıcı menüsünde **Turu Başlat** bulunulan alanın turunu yeniden açar.
+  Metinler tek dosyada (`features/tur/turMetinleri.ts`); bilgi kutularıyla aynı kurallar ortak `lib/yazimKurallari.ts` ile testte denetlenir.
+  Hedefler `data-tur` öznitelikleriyle işaretli; sayfada olmayan hedef ortada gösterilir, çalışma alanı adımı tek rollü kullanıcıda atlanır.
+  driver.js ayrı parça olarak yalnız tur açılırken yüklenir (ana paket büyümedi).
+- **Temiz kurulum** (§10): `Tohumlama__DemoVeri` varsayılanı `false`. Kullanıcısız veritabanında yalnız Dekanlık ve Bilgisayar Mühendisliği
+  bölüm başkanı açılır; e-posta ve geçici şifre `Tohumlama__{Dekanlik,BolumBaskani}{Eposta,Sifre}` değişkenlerinden okunur (şifre en az 12
+  karakter, harf ve rakam), ilk girişte şifre değiştirme zorunlu. Eksik/hatalı değerde API açılmaz ve eksikleri listeler. Kullanıcısı olan
+  veritabanına dokunulmaz. Demo hesapları yalnız `demo-baslat.sh` ve `demo-veri-hazirla.sh` ile (`Tohumlama__DemoVeri=true`).
+  Eski `Tohumlama__DemoHesaplar` kaldırıldı.
+- **Canlıya alma hazırlığı** (§10): kök `Dockerfile` tek imaj üretir (Vite derlemesi `wwwroot`'a, API `ArayuzSunucusu` ile sunar: statik dosya,
+  `/assets` için uzun önbellek, `index.html` no-cache, SPA yönlendirmesi, bilinmeyen `/api` 404, yalnız arayüz dosyalarında sıkıştırma).
+  `PORT` verilirse o port dinlenir. nginx ve iki ayrı Dockerfile kaldırıldı; `docker-compose.yml` artık `db` + `uygulama`.
+  `render.yaml` (Frankfurt, free, `/api/saglik`, `autoDeploy: false`, gizli değerler `sync: false`, JWT anahtarı Render üretir).
+  `BaglantiDizesi.Normallestir`: Neon'un `postgresql://...?sslmode=require&channel_binding=require` adresini Npgsql biçimine çevirir.
+  README'de adım adım canlıya alma ve ortam değişkenleri tablosu.
+- CI Docker işi: tek imaj, temiz kurulum (başlangıç hesapları şifre değiştirmeli, demo hesabı 401), SPA yolu, `/api` 404 ve `PORT=10000` ile açılış.
+- Testler: birim 718, entegrasyon 88, Vitest 272. Tek imaj yerelde ayrı bir PostgreSQL konteyneriyle denendi (demo veritabanına dokunulmadı);
+  headless tarayıcıda dört rolün turu, yenilemede tekrar açılmaması, menüden başlatma ve temiz kurulumda ilk giriş → şifre değiştirme → tur akışı denendi, konsol hatasız.
+
+### Bilinen eksikler / kararlar
+- Gerçek canlıya alma yapılmadı (hesaplar açılınca birlikte yapılacak). Neon'a gerçek bağlantı denenmedi; `sslmode=verify-full` o sırada denenecek.
+- Tur görülme durumu sunucuda değil tarayıcıda: başka bir tarayıcıdan ilk girişte tur yeniden açılabilir.
+- Başlangıç bölüm başkanı yalnız Bölüm Başkanı rolüyle açılır; ders de verecekse Bölüm Kullanıcıları sayfasından kendi hesabına Öğretim Elemanı rolü ekler.
+
+### Sonraki adım
+Canlıya alma (Render + Neon hesapları açılınca), Aşama 16 (kılavuz ekran görüntüleri; Playwright'ta turlar `localStorage`'a görüldü kaydı yazılarak kapatılabilir).

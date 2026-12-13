@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { bilgiAcikMi, bilgiDepoAnahtari, bilgiDurumuYaz } from './bilgiDurumu'
 import { BILGI_METINLERI, BILGI_SAYFA_ADLARI, type BilgiAnahtari } from './bilgiMetinleri'
+import { cumleSayisi, isaretHatalari } from './yazimKurallari'
 
 const metinler = Object.entries(BILGI_METINLERI) as [BilgiAnahtari, string][]
-
-// Sayılardaki ve dosya uzantılarındaki noktalar cümle sonu sayılmaz (".txt", "2.5").
-const cumleSayisi = (m: string) => m.split(/[.?](?=\s|$)/).filter((p) => p.trim().length > 0).length
-
-const YASAK_SOZCUKLER = ['harika', 'kolayca', 'sizin için', 'güçlü', 'akıllı', 'sorunsuz', 'tek tıkla', 'hızlıca', 'mükemmel', 'muhteşem']
 
 describe('bilgi metinleri', () => {
   it.each(metinler)('%s: 2-4 cümle', (_, m) => {
@@ -15,16 +11,8 @@ describe('bilgi metinleri', () => {
     expect(cumleSayisi(m)).toBeLessThanOrEqual(4)
   })
 
-  it.each(metinler)('%s: ünlem, noktalı virgül, emoji, madde işareti, kalın yazı, uzun tire yok', (_, m) => {
-    expect(m).not.toMatch(/[!—–•*#]/)
-    expect(m).not.toContain(';')
-    expect(m).not.toMatch(/\p{Extended_Pictographic}/u)
-    expect(m).not.toMatch(/^\s*-/m)
-  })
-
-  it.each(metinler)('%s: pazarlama sözcüğü yok', (_, m) => {
-    const kucuk = m.toLocaleLowerCase('tr')
-    for (const s of YASAK_SOZCUKLER) expect(kucuk).not.toContain(s)
+  it.each(metinler)('%s: ünlem, noktalı virgül, emoji, madde işareti, kalın yazı, uzun tire, pazarlama sözcüğü yok', (_, m) => {
+    expect(isaretHatalari(m)).toEqual([])
   })
 
   it('her metnin sayfa adı var', () => {

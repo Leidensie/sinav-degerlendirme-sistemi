@@ -59,6 +59,7 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException(
                 $"'ConnectionStrings:{BaglantiAdi}' tanımlı değil. Kök dizindeki .env dosyasını kontrol edin (.env.example'a bakın).");
 
+        baglanti = BaglantiDizesi.Normallestir(baglanti);
         services.AddDbContext<SdsDbContext>(o => o.UseNpgsql(baglanti));
         services.AddScoped<IBirimIs>(sp => sp.GetRequiredService<SdsDbContext>());
         services.AddHealthChecks().AddDbContextCheck<SdsDbContext>("veritabani");

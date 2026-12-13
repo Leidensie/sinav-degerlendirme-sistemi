@@ -1,0 +1,16 @@
+# Kök Dockerfile yalnız frontend/ ve backend/src/ kullanır; gerisi bağlama gönderilmez.
+.git
+.github
+.env
+.env.*
+docs
+tools
+gercek-veri
+**/bin/
+**/obj/
+**/TestResults/
+backend/tests/
+frontend/node_modules/
+frontend/dist/
+**/*.tsbuildinfo
+**/*.user

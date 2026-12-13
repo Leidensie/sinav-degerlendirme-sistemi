@@ -87,4 +87,5 @@ Loglar ve PID dosyaları `${TMPDIR:-/tmp}/sds-demo/` altındadır (`api.log`, `w
 - Repo GitHub'da olduğu için iki sistem arasında `git pull` ile geçiş yapabilirsin.
 
 ## 9. Tam sistem Docker ile
-`docker compose up --build` → http://localhost (db + api + web/nginx). Ayrıntılar ve demo senaryosu: kökteki `README.md`.
+`docker compose up --build` → http://localhost (db + tek imajlı uygulama: API derlenmiş arayüzü de sunar). Temiz kurulumdur, `.env`'de başlangıç hesapları gerekir.
+Ayrıntılar, demo senaryosu ve canlıya alma (Render + Neon): kökteki `README.md`.

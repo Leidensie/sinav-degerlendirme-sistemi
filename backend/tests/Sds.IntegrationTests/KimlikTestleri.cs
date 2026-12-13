@@ -181,13 +181,6 @@ public class KimlikTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika)
         (await scope.ServiceProvider.GetRequiredService<SdsDbContext>().SifreSifirlamaTalepleri.CountAsync()).Should().Be(0);
     }
 
-    private async Task<GirisYaniti> SifreDegistirAsync(string token, string mevcut, string yeni)
-    {
-        var yanit = await Istemci(token).PostAsJsonAsync("/api/auth/sifre-degistir", new { mevcutSifre = mevcut, yeniSifre = yeni });
-        yanit.EnsureSuccessStatusCode();
-        return (await yanit.Content.ReadFromJsonAsync<GirisYaniti>(JsonAyarlari.Api))!;
-    }
-
     private static async Task<string?> Detay(HttpResponseMessage yanit) =>
         (await yanit.Content.ReadFromJsonAsync<ProblemDetails>())?.Detail;
 }

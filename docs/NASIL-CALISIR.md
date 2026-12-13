@@ -276,8 +276,9 @@ Yönetici ayarları değiştirebilir, ama tamamlanmış işlerin raporları değ
 
 Örnek istek: hoca sınav tarihini değiştiriyor, `PUT /api/dersler/{dersId}/sinavlar/vize/tarih`.
 
-1. **nginx** (`frontend/nginx.conf`, Docker'da `web` servisi): `/api/` ile başlayan istekleri `api` konteynerine aktarır, diğer yollara React uygulamasını verir.
-   Yerel geliştirmede bunu Vite proxy'si yapar (`frontend/vite.config.ts`).
+1. **Tek imaj** (kök `Dockerfile`, Docker Compose ve Render): derlenmiş React uygulaması API'nin `wwwroot` klasöründedir. `ArayuzSunucusu`
+   statik dosyaları sunar, `/api/` dışındaki bilinmeyen yollara `index.html`'i verir (istemci tarafı yönlendirme), bilinmeyen `/api` yolları 404 olur.
+   Yerel geliştirmede arayüzü Vite sunar ve `/api` isteklerini proxy ile API'ye aktarır (`frontend/vite.config.ts`).
 2. **Middleware sırası** (`Sds.Api/Program.cs`):
    - `UseExceptionHandler` en dışta durur. Sonraki adımlardan fırlayan hataları `HataYakalayici` yakalar ve ProblemDetails JSON'una çevirir.
      `IsKuraliHatasi` 400, `BulunamadiHatasi` 404, `KimlikDogrulamaHatasi` 401, `GirisKilitliHatasi` 429, diğer hatalar 500 olur. Yalnızca 500 hataları günlüğe yazılır.

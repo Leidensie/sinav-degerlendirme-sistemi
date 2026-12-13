@@ -39,6 +39,7 @@ builder.Services.AddSwaggerGen(o =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSdsKimlik(builder.Configuration);
+builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 
 var app = builder.Build();
 
@@ -52,11 +53,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+ArayuzSunucusu.StatikDosyalariKullan(app);
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/api/saglik").AllowAnonymous();
+ArayuzSunucusu.YonlendirmeleriEkle(app);
 
 app.Run();
 

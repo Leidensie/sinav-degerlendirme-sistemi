@@ -128,4 +128,11 @@ public abstract class ApiTestiTemeli(ApiFabrikasi fabrika) : IAsyncLifetime
         yanit.EnsureSuccessStatusCode();
         return (await yanit.Content.ReadFromJsonAsync<GirisYaniti>(JsonAyarlari.Api))!;
     }
+
+    protected async Task<GirisYaniti> SifreDegistirAsync(string token, string mevcut, string yeni)
+    {
+        var yanit = await Istemci(token).PostAsJsonAsync("/api/auth/sifre-degistir", new { mevcutSifre = mevcut, yeniSifre = yeni });
+        yanit.EnsureSuccessStatusCode();
+        return (await yanit.Content.ReadFromJsonAsync<GirisYaniti>(JsonAyarlari.Api))!;
+    }
 }

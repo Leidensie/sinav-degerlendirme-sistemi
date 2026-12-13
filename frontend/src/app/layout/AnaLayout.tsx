@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { Logo } from '@/components/ui/Logo'
 import { useOturum } from '@/features/auth/useOturum'
 import { calismaAlanlari } from '@/features/auth/yonlendirme'
+import { TurYoneticisi } from '@/features/tur/TurYoneticisi'
 import { KullaniciMenusu } from './KullaniciMenusu'
 
 /** Üst çubuk: birden çok rolü olan kullanıcı için çalışma alanları arasında geçiş (birleşik menü, GEREKSINIMLER-v2 §1). */
@@ -21,7 +22,7 @@ export function AnaLayout() {
             </div>
           </Link>
           {alanlar.length > 1 && (
-            <nav aria-label="Çalışma alanları" className="ml-4 hidden gap-1 md:flex">
+            <nav aria-label="Çalışma alanları" data-tur="calisma-alanlari" className="ml-4 hidden gap-1 md:flex">
               {alanlar.map((a) => (
                 <NavLink
                   key={a.yol}
@@ -43,6 +44,7 @@ export function AnaLayout() {
       <main className="mx-auto max-w-7xl px-4 py-6 print:max-w-none print:p-0">
         <Outlet />
       </main>
+      <TurYoneticisi />
     </div>
   )
 }

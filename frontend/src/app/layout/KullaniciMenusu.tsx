@@ -1,21 +1,25 @@
 import { useCallback, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useDisariTiklama } from '@/components/ui/useDisariTiklama'
 import { useOturum } from '@/features/auth/useOturum'
 import { basHarfler, calismaAlanlari, DERS_ROLLERI, rolEtiketleri, rollerdenBiriVar } from '@/features/auth/yonlendirme'
+import { menudenTur, TUR_SAYFALARI, type TurIstegi } from '@/features/tur/turSecimi'
 
 export function KullaniciMenusu() {
   const { kullanici, cikisYap } = useOturum()
   const [acik, setAcik] = useState(false)
   const kok = useRef<HTMLDivElement>(null)
+  const konum = useLocation()
+  const navigate = useNavigate()
 
   const kapat = useCallback(() => setAcik(false), [])
   useDisariTiklama(kok, acik, kapat)
 
   if (!kullanici) return null
+  const tur = menudenTur(kullanici, konum.pathname)
 
   return (
-    <div ref={kok} className="relative">
+    <div ref={kok} data-tur="kullanici-menusu" className="relative">
       <button
         type="button"
         onClick={() => setAcik((a) => !a)}
@@ -60,6 +64,19 @@ export function KullaniciMenusu() {
             >
               İşlem Kayıtlarım
             </Link>
+          )}
+          {tur && (
+            <button
+              role="menuitem"
+              type="button"
+              onClick={() => {
+                setAcik(false)
+                navigate(TUR_SAYFALARI[tur], { state: { turBaslat: tur, istekNo: Date.now() } satisfies TurIstegi })
+              }}
+              className="block w-full px-3 py-2 text-left text-sm hover:bg-gray-50"
+            >
+              Turu Başlat
+            </button>
           )}
           <Link
             role="menuitem"

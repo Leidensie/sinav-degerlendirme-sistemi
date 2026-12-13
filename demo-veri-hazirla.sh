@@ -35,7 +35,7 @@ echo "→ Örnek veri üretiliyor..."
 
 echo "→ API durduruluyor, veritabanı sıfırlanıyor..."
 ./demo-durdur.sh --db-acik >/dev/null
-((DOCKER)) && docker compose stop api web >/dev/null 2>&1
+((DOCKER)) && docker compose stop uygulama >/dev/null 2>&1
 docker compose up -d --wait db >/dev/null 2>&1
 
 # Silmeden önce yedek: repo dışında (varsayılan: reponun yanındaki sds-yedekler/, SDS_YEDEK_KLASORU ile değiştirilebilir).
@@ -51,9 +51,11 @@ docker compose exec -T db psql -q -U "$DB_KUL" -d postgres \
   -c "DROP DATABASE IF EXISTS \"$DB_ADI\" WITH (FORCE);" -c "CREATE DATABASE \"$DB_ADI\";"
 
 # API açılışta migration'ları uygular, demo hesaplarını ve sistem ayarlarını yazar.
+# Demo hesapları yalnız bu bayrakla açılır; varsayılan temiz kurulumdur (yalnız Dekanlık ve bölüm başkanı, ortam değişkenlerinden).
+export Tohumlama__DemoVeri=true
 if ((DOCKER)); then
-  echo "→ Docker: api ve web başlatılıyor..."
-  docker compose up -d --wait api web >/dev/null
+  echo "→ Docker: uygulama başlatılıyor..."
+  docker compose up -d --wait uygulama >/dev/null
 else
   ./demo-baslat.sh
 fi

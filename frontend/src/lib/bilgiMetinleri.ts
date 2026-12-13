@@ -1,8 +1,9 @@
 /**
  * Sayfaların üstündeki "Bilgi" kutusunda görünen metinler. Metinleri düzeltmek için yalnızca bu dosyayı değiştirmeniz yeterlidir.
  *
- * Yazım kuralları (bilgiMetinleri.test.ts denetler): 2-4 kısa cümle, "siz" hitabı, düz ve resmi dil.
+ * Yazım kuralları (yazimKurallari.ts, bilgiMetinleri.test.ts denetler): 2-4 kısa cümle, "siz" hitabı, düz ve resmi dil.
  * Emoji, ünlem, noktalı virgül, madde işareti, kalın yazı, uzun tire ve pazarlama sözcükleri kullanılmaz.
+ * Tanıtım turlarının metinleri aynı kurallarla features/tur/turMetinleri.ts dosyasındadır.
  */
 export const BILGI_METINLERI = {
   // Giriş ve hesap
