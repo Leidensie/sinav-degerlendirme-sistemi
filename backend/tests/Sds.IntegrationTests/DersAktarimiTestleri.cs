@@ -180,9 +180,10 @@ public class DersAktarimiTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
             ["Bologna'daki 1 seçmeli ders alınmadı."]);
 
         var basla = await OkuAsync<KaynakOkumaDurumu>(await baskan.PostAsJsonAsync($"{Aktarim}/bologna", new { secmeliDersler = false }));
+        var y = await BolognaBekleAsync(baskan, basla.Id);
+        // Okuma arka planda çalışır: istek ancak iş bittikten sonra denetlenebilir.
         Fabrika.Bologna.SonIstek!.Should().Match<DersKaynagiIstegi>(i =>
             i.BolumAdi == VarsayilanKurum.BolumAdi && i.FakulteAdi == VarsayilanKurum.FakulteAdi && !i.SecmeliDersler);
-        var y = await BolognaBekleAsync(baskan, basla.Id);
 
         y.Durum.Should().Match<KaynakOkumaDurumu>(d => d.Durum == OkumaDurumu.Bitti && d.Kontrol == 2 && d.Toplam == 2);
         var on = y.Onizleme!;
