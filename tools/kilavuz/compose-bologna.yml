@@ -1,0 +1,17 @@
+# Kılavuz ekran görüntüleri için: uygulamayı gerçek Bologna sitesi yerine sahte siteye bağlar (bkz. README.md).
+# Sahte site Docker ağında bologna.selcuk.edu.tr adıyla görünür, gerçek siteye istek gitmez.
+#   docker compose -f docker-compose.yml -f tools/kilavuz/compose-bologna.yml up -d --wait
+services:
+  bologna-sahte:
+    image: python:3-alpine
+    volumes:
+      - ./tools/kilavuz/bologna-sahte.py:/bologna-sahte.py:ro
+      - ./backend/tests/TestVerisi/Bologna:/sayfalar:ro
+    command: ["python", "/bologna-sahte.py"]
+    networks:
+      default:
+        aliases: [bologna.selcuk.edu.tr]
+  uygulama:
+    depends_on: [bologna-sahte]
+    environment:
+      Bologna__TemelAdres: http://bologna.selcuk.edu.tr

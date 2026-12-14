@@ -27,6 +27,19 @@ node 1-ekranlar.mjs && node 2-sifre-ve-rapor.mjs && node 3-taslak-sinav.mjs && n
 cd ../.. && ./demo-veri-hazirla.sh --docker   # demo verisini temiz haline döndürür
 ```
 
+Ders verisi aktarım ekranları (`baskan-aktarim*`, `baskan-bologna*`) ayrı betikle alınır. Gerçek Bologna sitesi ve gerçek hoca adları kullanılmasın diye
+uygulama, testlerdeki anonimleştirilmiş sayfaları sunan sahte siteye bağlanır (`bologna-sahte.py`, Docker ağında `bologna.selcuk.edu.tr` adıyla).
+Betik bölüme "Ayşe Yıldız" kullanıcısını ekler (eşleşmeyi göstermek için), hiçbir aktarımı uygulamaz. Excel'i doldurmak için `openpyxl` gerekir:
+
+```bash
+docker compose -f docker-compose.yml -f tools/kilavuz/compose-bologna.yml up -d --wait
+cd tools/kilavuz && PYTHON=python3 node 5-bologna.mjs          # PYTHON: openpyxl kurulu yorumlayıcı
+cd ../.. && docker compose -f docker-compose.yml -f tools/kilavuz/compose-bologna.yml rm -sf bologna-sahte
+docker compose up -d --wait uygulama                          # gerçek Bologna adresine döner
+```
+
+Ardından demo verisini yedekten ya da `./demo-veri-hazirla.sh --docker` ile geri döndürün.
+
 Görüntüler `docs/kilavuz/ekranlar/` altına 1280×800 (uzun sayfalar tam boy) yazılır. Adres `SDS_ADRES` ile değiştirilebilir (varsayılan `http://localhost`).
 Depoyu küçük tutmak için görüntüler 256 renge indirilir (boyut yaklaşık üçte bir, gözle fark yok):
 

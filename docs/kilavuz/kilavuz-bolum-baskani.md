@@ -7,7 +7,7 @@ Sınav Değerlendirme Sistemi (SDS) · Selçuk Üniversitesi Teknoloji Fakültes
 Bu kılavuz **bölüm başkanları** içindir. Bölüm başkanı, bölümünün derslerini, kullanıcılarını ve raporlarını yönetir:
 
 - Bölümün derslerini açar, düzenler ve derslere eğitmen (öğretim elemanı) atar.
-- Dersleri, öğrenme çıktılarını, hesapları ve ders atamalarını **Bologna'dan Ders Verisi Aktar** ile tek seferde Excel'den aktarabilir.
+- Dersleri ve öğrenme çıktılarını **Bologna'dan Ders Verisi Aktar** ile Bologna sitesinden otomatik okuyabilir. Hesapları ve ders atamalarını Excel şablonuyla tamamlayabilir.
 - Öğretim elemanı ve yardımcı öğretim elemanı (araştırma görevlisi) hesaplarını açar, rollerini değiştirir, pasifleştirir, şifrelerini sıfırlar.
 - Bölümdeki kullanıcıların "Şifremi unuttum" taleplerini onaylar ya da reddeder.
 - Öğretim elemanlarının gönderdiği sınav analizlerini ve dönem değerlendirmelerini inceler, gerekirse **revizyon ister**.
@@ -20,7 +20,7 @@ Bölüm başkanı aynı zamanda ders veren bir öğretim elemanıdır. Üst çub
 1. İlk girişte şifrenizi değiştirin (2.2).
 2. Dekanlığın ilgili dönemi (örneğin 2026-2027 Güz) **açtığından** emin olun. Açılmamış döneme ders eklenemez.
 3. Hesapları ve dersleri oluşturun. İki yol vardır:
-   - **Toplu (önerilen):** **Bologna'dan Ders Verisi Aktar** ile şablonu doldurup yükleyin (5). Dersler, öğrenme çıktıları, hesaplar ve atamalar tek seferde gelir.
+   - **Toplu (önerilen):** **Bologna'dan Ders Verisi Aktar** ile dersleri ve öğrenme çıktılarını Bologna sitesinden okuyun (5.1). E-postası bilinmeyen hocaları Excel ile tamamlayın. Ya da şablonu baştan doldurup yükleyin (5.2). Dersler, öğrenme çıktıları, hesaplar ve atamalar tek seferde gelir.
    - **Elle:** önce **Bölüm Kullanıcıları**'ndan hesapları açın (6), sonra **Bölüm Dersleri**'nden dersleri ekleyip eğitmen atayın (4).
 4. Açılan hesapların geçici şifrelerini kişilere güvenli bir yoldan iletin.
 5. Dönem boyunca şifre taleplerini (7) ve gelen raporları (8) takip edin.
@@ -93,7 +93,7 @@ Seçili akademik yıldaki bölüm dersleri; dönemi (Güz / Bahar ve Açık / Ka
 
 | Düğme | Görevi |
 |---|---|
-| **Bologna'dan Ders Verisi Aktar** | Excel şablonuyla toplu aktarım ekranını açar (bkz. 5). |
+| **Bologna'dan Ders Verisi Aktar** | Bologna sitesinden ya da Excel şablonuyla toplu aktarım ekranını açar (bkz. 5). |
 | **+ Yeni Ders Ekle** | Tek bir ders ekler. |
 | **Eğitmenler** (satırda) | Derse eğitmen ekler ya da çıkarır. Bir dersin birden fazla eğitmeni olabilir. |
 | **Düzenle** (satırda) | Dersin adını, öğretim türünü ve sınıfını değiştirir. Ders kodu ve dönemi değiştirilemez. |
@@ -120,25 +120,89 @@ Aynı ders kodu aynı dönemde bir kez açılabilir.
 
 ## 5. Bologna'dan Ders Verisi Aktar
 
-Bu ekran, bölümün derslerini, öğrenme çıktılarını, öğretim elemanı ve yardımcı hesaplarını ve ders atamalarını **tek bir Excel dosyasıyla** sisteme aktarır. Dosya önce sistemdeki verilerle karşılaştırılır. **Siz onaylayana kadar hiçbir şey değişmez.**
+Bu ekran, bölümün derslerini, öğrenme çıktılarını, öğretim elemanı ve yardımcı hesaplarını ve ders atamalarını toplu olarak sisteme aktarır. İki kaynak vardır:
 
-![Aktarım ekranı](ekranlar/baskan-aktarim.png)
+- **Bologna Sitesinden** (önerilen): dersler ve öğrenme çıktıları Selçuk Üniversitesi Bologna sitesinden (bologna.selcuk.edu.tr) otomatik okunur (5.1).
+- **Excel Şablonundan**: bilgiler bir Excel dosyasıyla yüklenir (5.2–5.4). Bologna'dan okunamayan bilgileri (hocaların e-postaları gibi) tamamlamak için de kullanılır.
 
-### 5.1. Şablonu doldurma
+Her iki yolda da veriler önce sistemdekilerle karşılaştırılır. **Siz onaylayana kadar hiçbir şey değişmez.**
 
-1. **Boş Şablonu İndir**'e basın. İnen Excel dosyasında bir **Açıklama** sayfası ve dört veri sayfası bulunur. Her sütun başlığında açıklama notu vardır.
-2. Sayfaları doldurun:
+### 5.1. Bologna sitesinden ders verisi aktarma
+
+![Bologna sitesinden aktarım](ekranlar/baskan-bologna.png)
+
+Bologna sitesinin herkese açık sayfalarından şunlar okunur: ders kodu, ders adı, yarıyıl, AKTS, zorunlu/seçmeli bilgisi, her dersin **öğrenme çıktıları** ve **öğretim elemanlarının adları**. Sitede **ulusal kredi, öğretim türü (NÖ/İÖ) ve e-posta yoktur**. Kredi ve öğretim türü sistemde varsa korunur, yoksa boş kalır (sonradan **Düzenle** ile girilebilir).
+
+**Bologna'dan Oku**
+
+1. **Akademik Yıl**'ı seçin.
+2. **Kaynak** olarak **Bologna Sitesinden** seçili olsun (ekran bu seçenekle açılır).
+3. Seçmeli dersleri de almak istiyorsanız **Seçmeli dersleri de al** kutusunu işaretleyin. Varsayılan olarak yalnız zorunlu dersler alınır.
+4. **Bologna'dan Oku**'ya basın.
+
+**İlerleme**
+
+![Bologna'dan okuma sürerken](ekranlar/baskan-bologna-ilerleme.png)
+
+Okuma arka planda sürer, çubuğun altında **"x / y ders kontrol edildi"** yazar. Her dersin ayrıntı sayfası ayrı açıldığı için okuma, siteyi yormamak adına yavaş yapılır: yalnız zorunlu dersler yaklaşık **1 dakika**, seçmelilerle birlikte yaklaşık **3 dakika** sürer. Bu sırada sayfadan ayrılmayın.
+
+Bologna sitesine ulaşılamazsa kırmızı kutuda Türkçe bir hata ve **Excel Şablonuyla Aktar** düğmesi çıkar. Bir süre sonra yeniden deneyin ya da verileri Excel şablonuyla aktarın (5.2).
+
+**Önizleme**
+
+![Bologna önizlemesi](ekranlar/baskan-bologna-onizleme.png)
+
+Okuma bitince Excel aktarımındaki önizlemenin aynısı açılır (dört özet kart, Yeni / Değişen / Aynı / Kaynakta yok / Atlanacak durumları, bkz. 5.3). Ek olarak:
+
+- Kartların üstünde kaç hocanın bölümünüzdeki kullanıcılarla **eşleştiği** ve kaçı için **e-posta gerektiği** yazar.
+- Sarı uyarılarda alınmayan seçmeli dersler, öğrenme çıktısı olmayan dersler ve açılmamış dönemler listelenir. Bunlar engel değildir.
+- Bir dersin ayrıntı sayfası okunamadıysa kırmızı kutuda o ders gösterilir. **Bologna'dan Yeniden Oku** ile yeniden deneyin.
+
+Önizleme doğruysa **Onayla ve Uygula** ile uygulayın (5.4).
+
+**"E-posta gerekli" listesi**
+
+![E-posta gerekli listesi](ekranlar/baskan-bologna-eposta-gerekli.png)
+
+Bologna'da e-posta olmadığı için hocalar **adlarından** eşleştirilir: unvan (Prof. Dr., Dr. Öğr. Üyesi, Arş. Gör. …) atılır, ad Türkçe harf farkları gözetilmeden bölümünüzdeki kullanıcıların adlarıyla karşılaştırılır.
+
+- **Tam olarak bir** kullanıcıyla eşleşen hoca, o kullanıcının hesabıyla derse atanır.
+- Eşleşmeyen hoca **"E-posta gerekli"** listesine düşer. Nedeni yazar: "Bölümde bu adla kullanıcı yok" ya da "Bölümde bu adla birden fazla kullanıcı var".
+- **E-postası bilinmeyen hocaya hesap açılmaz ve derslerine atanmaz.** Dersler ve öğrenme çıktıları yine aktarılır.
+
+Hocanın adı sistemde farklı yazılmışsa (örneğin ikinci adı eksikse) eşleşmez. Kullanıcının adını **Bölüm Kullanıcıları**'ndan düzeltip yeniden okuyabilir ya da Excel ile tamamlayabilirsiniz.
+
+**Excel ile tamamlama**
+
+1. **Eksik E-postaları Excel ile Tamamla**'ya basın. İnen dosya ders verisi şablonudur. Dersler, öğrenme çıktıları ve hoca adları Bologna'dan okunduğu gibi doludur.
+2. **Personel** sayfasında e-postası boş olan hocaların **E-posta** ve **Personel No** hücrelerini doldurun. **DersAtamaları** sayfasında e-posta hücresi boş bırakılabilir: e-posta, **Ad Soyad** sütunundaki addan Personel sayfasında bulunur.
+3. **Doldurulmuş Dosyayı Yükle**'ye basın. Ekran **Excel Şablonundan** kaynağına geçer. Dosyayı seçip **Önizle**'ye basın (5.3).
+4. Önizlemede bu hocalar için hesap açılacağını ve derslere atanacaklarını kontrol edip uygulayın (5.4).
+
+![Doldurulmuş dosyanın önizlemesi](ekranlar/baskan-bologna-tamamlama.png)
+
+Örnekte e-postası yazılan hoca için **Personel** kartında 1 yeni hesap, **Ders Atamaları** kartında derslere atamalar görünür.
+
+Bologna okumasını önce uygulamanız gerekmez. Dosya dersleri de içerdiği için doğrudan Excel ile aktarmak yeterlidir.
+
+### 5.2. Excel şablonunu doldurma
+
+![Aktarım ekranı (Excel şablonundan)](ekranlar/baskan-aktarim.png)
+
+1. **Kaynak** olarak **Excel Şablonundan**'ı seçin.
+2. **Boş Şablonu İndir**'e basın. İnen Excel dosyasında bir **Açıklama** sayfası ve dört veri sayfası bulunur. Her sütun başlığında açıklama notu vardır.
+3. Sayfaları doldurun:
 
 | Sayfa | Sütunlar | Not |
 |---|---|---|
 | **Dersler** | Ders Kodu, Ders Adı, Yarıyıl (1–12), Dönem (Güz / Bahar), Öğretim Türü (NÖ / İÖ / NÖ+İÖ), Kredi, AKTS | Sınıf yarıyıldan hesaplanır (1–2 → 1. sınıf, 3–4 → 2. sınıf…). |
 | **ÖğrenmeÇıktıları** | Ders Kodu, Sıra (1, 2, 3…), Metin | Aynı sıradaki çıktının metni değişirse güncellenir. Eski sınav raporları değişmez. |
 | **Personel** | Ad Soyad (unvansız), E-posta, Personel No, Unvan, Rol (Öğretim Elemanı / Yardımcı / ikisi) | Sistemde hesabı olmayanlara hesap açılır. |
-| **DersAtamaları** | Ders Kodu, Dönem, E-posta, Rol | Hangi derse kim, hangi rolle atanacak. |
+| **DersAtamaları** | Ders Kodu, E-posta, Rol, Ad Soyad (isteğe bağlı) | Hangi derse kim, hangi rolle atanacak. E-posta boşsa kişi Ad Soyad'dan Personel sayfasında bulunur. |
 
 Başlık satırını (1. satır) değiştirmeyin. Sütunların sırası değişebilir. Dolu bir örnek dosya sistemle birlikte gelir (`tools/ornek-veri/bologna/ornek-ders-verisi.xlsx`).
 
-### 5.2. Önizleme ve karşılaştırma
+### 5.3. Önizleme ve karşılaştırma
 
 1. **Akademik Yıl**'ı seçin.
 2. **Ders verisi dosyası** alanından doldurduğunuz Excel'i seçin.
@@ -158,7 +222,7 @@ Dört özet kart (Dersler, Öğrenme Çıktıları, Personel, Ders Atamaları) h
 
 **Yalnız yeni ve değişenler** kutusu tabloyu daraltır. Dosyada hata varsa kırmızı kutuda **sayfa ve satır numarasıyla** listelenir (örneğin "Personel, 5. satır: e-posta geçersiz"). Hata varken aktarım uygulanamaz: dosyayı düzeltip yeniden yükleyin ve yeniden **Önizle**'ye basın. Sarı uyarılar (örneğin "Bahar dönemi henüz açılmamış") engel değildir.
 
-### 5.3. Onay ve uygulama
+### 5.4. Onay ve uygulama
 
 ![Onay penceresi](ekranlar/baskan-aktarim-onay.png)
 
@@ -234,6 +298,7 @@ Bölümünüzdeki tüm işlemler (kim, hangi rolle, ne zaman, ne yaptı) listele
 - **Geçici şifreler bir kez gösterilir.** Pencereyi kapatmadan önce kopyalayın. Kaçırırsanız **Şifre Sıfırla** ile yenisini üretin.
 - **Kimlik doğrulama:** şifre taleplerini onaylamadan önce talebin gerçekten o kişiden geldiğinden emin olun.
 - **Kullanıcı silinmez**, pasifleştirilir. Ayrılan personeli pasifleştirin, sınav kayıtları korunur.
+- **E-postasız hesap açılmaz:** Bologna'dan okunan ve bölümde eşleşmeyen hocalar "E-posta gerekli" listesinde kalır. E-postalarını Excel ile tamamlamadan derslerine atanmazlar.
 - **Aktarım silmez:** "Kaynakta yok" görünen kayıtlar olduğu gibi kalır. Kaldırılması gerekenleri ilgili ekrandan elle kaldırın.
 - **Revizyon açıklamasını** öğretim elemanının ne yapacağını anlayacağı açıklıkta yazın.
 
@@ -254,3 +319,7 @@ Bölümünüzdeki tüm işlemler (kim, hangi rolle, ne zaman, ne yaptı) listele
 | (Aktarım) Başka bir bölüme kayıtlı bir e-posta bu dosyayla değiştirilemez. | Kişi başka bölümde kayıtlı. Dekanlıkla görüşün. |
 | (Aktarım) Önizlemeden sonra sistemdeki veriler ya da dosya değişti… | Önizleme ile onay arasında sistemde değişiklik oldu. Dosyayı yeniden yükleyip **Önizle**'ye basın. |
 | Dosya okunamadı. Lütfen .xlsx veya .xls biçiminde bir Excel dosyası yükleyin. | Dosyayı Excel biçiminde kaydedin. |
+| (Bologna) Bologna sitesine (…) ulaşılamadı… | Site geçici olarak kapalı ya da yavaş olabilir. Bir süre sonra **Bologna'dan Oku**'ya yeniden basın ya da **Excel Şablonuyla Aktar** ile devam edin. |
+| (Bologna) Bologna sitesinde "…" lisans programı bulunamadı… | Bölüm adı Bologna'dakinden farklı. Sistem yöneticisinden programın ayarlanmasını isteyin ya da Excel şablonuyla aktarın. |
+| (Bologna) …programının ders listesi okunamadı (sayfa biçimi değişmiş olabilir)… | Bologna sitesinin sayfa düzeni değişmiş olabilir. Excel şablonuyla aktarın ve durumu sistem yöneticisine bildirin. |
+| (Bologna) …: ayrıntı sayfası alınamadı. | O dersin sayfası okunamadı. **Bologna'dan Yeniden Oku**'ya basın. Sürerse dersi Excel ile ya da elle ekleyin. |

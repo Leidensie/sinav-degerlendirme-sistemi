@@ -1,4 +1,4 @@
-import { oturum, tarayici, git, foto, hatalar, turuKapat, ADRES, ORNEK } from './ortak.mjs'
+import { oturum, tarayici, git, foto, hatalar, turuKapat, ADRES } from './ortak.mjs'
 const BIL = process.env.BIL // BIL301'in kimliği (README)
 const b = await tarayici()
 const basarisiz = []
@@ -89,14 +89,7 @@ let geciciSifre = null
   await adim('b-dersler', async () => { await git(p, '/bolum/dersler'); await foto(p, 'baskan-bolum-dersleri', { tam: true }) })
   await adim('b-yeni-ders', async () => { await tikla(p, 'Yeni Ders Ekle'); await p.waitForTimeout(500); await foto(p, 'baskan-yeni-ders'); await modalKapat(p) })
   await adim('b-ders-duzenle', async () => { await git(p, '/bolum/dersler'); await tikla(p, 'Düzenle'); await p.waitForTimeout(500); await foto(p, 'baskan-ders-duzenle'); await modalKapat(p) })
-  await adim('b-aktarim', async () => {
-    await git(p, '/bolum/dersler/aktarim'); await foto(p, 'baskan-aktarim')
-    await p.setInputFiles('input[type=file]', ORNEK + 'bologna/ornek-ders-verisi.xlsx')
-    await tikla(p, 'Önizle', { exact: true })
-    await p.waitForSelector('text=3. Karşılaştırmayı kontrol edin')
-    await foto(p, 'baskan-aktarim-onizleme', { tam: true })
-    await tikla(p, 'Onayla ve Uygula'); await p.waitForTimeout(500); await foto(p, 'baskan-aktarim-onay'); await modalKapat(p)
-  })
+  // Ders verisi aktarım ekranları: 5-bologna.mjs
   await adim('b-kullanicilar', async () => { await git(p, '/bolum/kullanicilar'); await foto(p, 'baskan-kullanicilar') })
   await adim('b-kullanici-ekle', async () => {
     await tikla(p, 'Kullanıcı Ekle'); await p.waitForTimeout(500)
