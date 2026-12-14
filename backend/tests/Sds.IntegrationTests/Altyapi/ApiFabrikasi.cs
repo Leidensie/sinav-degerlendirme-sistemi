@@ -23,6 +23,9 @@ public class ApiFabrikasi : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Gerçek Gemini yerine; testler gerçek API'yi asla çağırmaz.</summary>
     public SahteYapayZeka YapayZeka { get; } = new();
 
+    /// <summary>Bologna sitesi yerine (testler gerçek siteyi çağırmaz).</summary>
+    public SahteBolognaKaynagi Bologna { get; } = new();
+
     public string BaglantiDizesi => _veritabani.GetConnectionString();
 
     /// <summary>Temiz kurulumun başlangıç hesabı ayarları (yalnız testler için uydurma değerler).</summary>
@@ -59,6 +62,7 @@ public class ApiFabrikasi : WebApplicationFactory<Program>, IAsyncLifetime
         {
             s.Replace(ServiceDescriptor.Singleton<TimeProvider>(Saat));
             s.Replace(ServiceDescriptor.Singleton<Sds.Application.YapayZeka.IYapayZekaServisi>(YapayZeka));
+            s.AddSingleton<Sds.Application.DersAktarimi.IDersVeriKaynagi>(Bologna);
         });
     }
 

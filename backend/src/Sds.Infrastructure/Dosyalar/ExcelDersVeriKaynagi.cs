@@ -53,14 +53,18 @@ public class ExcelDersVeriKaynagi : IDersVeriKaynagi, IDersVeriSablonu
     private static readonly Sutun[] AtamaSutunlari =
     [
         new("Ders Kodu", true, "\"Dersler\" sayfasındaki kodlardan biri.", "DERSKODU", "KOD"),
-        new("E-posta", true, "\"Personel\" sayfasındaki ya da sistemde kayıtlı bir kişi.", "EPOSTA", "EMAIL", "MAIL"),
+        new("E-posta", true, "\"Personel\" sayfasındaki ya da sistemde kayıtlı bir kişi. Hücre boşsa kişi \"Ad Soyad\"ından \"Personel\" sayfasında aranır.", "EPOSTA", "EMAIL", "MAIL"),
         new("Rol", true, "Öğretim Elemanı ya da Yardımcı.", "ROL", "ROLU"),
+        new("Ad Soyad", false, "Bilgi için. E-posta boşsa kişi bu adla \"Personel\" sayfasında aranır ve oradaki e-posta kullanılır.", "ADSOYAD", "ADISOYADI"),
     ];
+
+    public string Kod => DersVeriKaynaklari.Excel;
 
     public string Ad => "Excel şablonu";
 
-    public async Task<DersVerisi> OkuAsync(Stream icerik, string dosyaAdi, CancellationToken ct = default)
+    public async Task<DersVerisi> OkuAsync(DersKaynagiIstegi istek, IProgress<KaynakIlerlemesi>? ilerleme = null, CancellationToken ct = default)
     {
+        var icerik = istek.Icerik ?? throw new IsKuraliHatasi("Dosya seçilmedi.");
         var sayfalar = await ExcelOkuma.AcAsync(icerik, ct)
             ?? throw new IsKuraliHatasi(ExcelOkuma.AcilamadiMesaji);
         var hatalar = new List<AktarimHatasi>();
@@ -68,7 +72,7 @@ public class ExcelDersVeriKaynagi : IDersVeriKaynagi, IDersVeriSablonu
         var dersler = Oku(sayfalar, ExcelSayfalari.Dersler, DersSutunlari, hatalar, Ders);
         var ciktilar = Oku(sayfalar, ExcelSayfalari.Ciktilar, CiktiSutunlari, hatalar, Cikti);
         var personel = Oku(sayfalar, ExcelSayfalari.Personel, PersonelSutunlari, hatalar, Personel);
-        var atamalar = Oku(sayfalar, ExcelSayfalari.Atamalar, AtamaSutunlari, hatalar, Atama);
+        var atamalar = AdlaEpostaBul(Oku(sayfalar, ExcelSayfalari.Atamalar, AtamaSutunlari, hatalar, Atama), personel, hatalar);
 
         Tekrar(dersler, d => (d.Kod, d.Donem), d => $"{d.Kod} ({AktarimKarsilastirici.DonemAdi(d.Donem)}) birden fazla satırda var.", ExcelSayfalari.Dersler, d => d.Satir, hatalar);
         Tekrar(ciktilar, c => (c.DersKodu, c.Sira), c => $"{c.DersKodu} dersinin {c.Sira}. çıktısı birden fazla satırda var.", ExcelSayfalari.Ciktilar, c => c.Satir, hatalar);
@@ -84,8 +88,41 @@ public class ExcelDersVeriKaynagi : IDersVeriKaynagi, IDersVeriSablonu
 
     public RaporDosyasi Sablon() => Yaz(null);
 
-    /// <summary>Şablonu yazar; <paramref name="ornek"/> verilirse satırlar doldurulur (örnek dolu şablon için).</summary>
-    public static RaporDosyasi Yaz(DersVerisi? ornek)
+    public RaporDosyasi Doldurulmus(DersVerisi veri, string dosyaAdi) => Yaz(veri, dosyaAdi);
+
+    /// <summary>
+    /// E-postası boş atama satırları: kişi "Ad Soyad"ından "Personel" sayfasında (unvan ve Türkçe harf farkı gözetmeden) aranır; tek kişi bulunursa
+    /// onun e-postası kullanılır. Böylece "eksik e-postaları tamamla" şablonunda e-posta yalnız Personel sayfasına yazılır.
+    /// </summary>
+    private static List<KaynakAtama> AdlaEpostaBul(List<KaynakAtama> atamalar, List<KaynakPersonel> personel, List<AktarimHatasi> hatalar)
+    {
+        var adlar = personel.ToLookup(p => HocaAdi.Anahtar(p.AdSoyad));
+        var sonuc = new List<KaynakAtama>();
+        foreach (var a in atamalar)
+        {
+            if (a.Eposta.Length > 0)
+            {
+                sonuc.Add(a);
+                continue;
+            }
+
+            var adaylar = adlar[HocaAdi.Anahtar(a.AdSoyad)].ToList();
+            if (adaylar.Count == 1)
+            {
+                sonuc.Add(a with { Eposta = adaylar[0].Eposta });
+                continue;
+            }
+
+            hatalar.Add(new AktarimHatasi(ExcelSayfalari.Atamalar, a.Satir, adaylar.Count == 0
+                ? $"\"{a.AdSoyad}\" \"{ExcelSayfalari.Personel}\" sayfasında yok (ya da e-postası boş olduğu için okunamadı); e-postasını yazın."
+                : $"\"{a.AdSoyad}\" adıyla \"{ExcelSayfalari.Personel}\" sayfasında birden fazla kişi var; e-postayı yazın."));
+        }
+
+        return sonuc;
+    }
+
+    /// <summary>Şablonu yazar; <paramref name="ornek"/> verilirse satırlar doldurulur (örnek dolu şablon, Bologna'dan okunan veri).</summary>
+    public static RaporDosyasi Yaz(DersVerisi? ornek, string dosyaAdi = SablonDosyaAdi)
     {
         using var kitap = new XLWorkbook();
         Aciklama(kitap.AddWorksheet("Açıklama"));
@@ -102,8 +139,8 @@ public class ExcelDersVeriKaynagi : IDersVeriKaynagi, IDersVeriSablonu
         {
             Doldur(dersler, ornek.Dersler, d => [d.Kod, d.Ad, d.Yariyil, AktarimKarsilastirici.DonemAdi(d.Donem), d.OgretimTuru is null ? null : AktarimKarsilastirici.TurAdi(d.OgretimTuru), d.Kredi, d.Akts]);
             Doldur(ciktilar, ornek.Ciktilar, c => [c.DersKodu, c.Sira, c.Metin]);
-            Doldur(personel, ornek.Personel, p => [p.AdSoyad, p.Eposta, p.PersonelNo, p.Unvan, string.Join(", ", new[] { p.OgretimElemani ? "Öğretim Elemanı" : null, p.Yardimci ? "Yardımcı" : null }.OfType<string>())]);
-            Doldur(atamalar, ornek.Atamalar, a => [a.DersKodu, a.Eposta, AktarimKarsilastirici.RolAdi(a.Rol)]);
+            Doldur(personel, ornek.Personel, p => [p.AdSoyad, p.Eposta.Length == 0 ? null : p.Eposta, p.PersonelNo.Length == 0 ? null : p.PersonelNo, p.Unvan, string.Join(", ", new[] { p.OgretimElemani ? "Öğretim Elemanı" : null, p.Yardimci ? "Yardımcı" : null }.OfType<string>())]);
+            Doldur(atamalar, ornek.Atamalar, a => [a.DersKodu, a.Eposta.Length == 0 ? null : a.Eposta, AktarimKarsilastirici.RolAdi(a.Rol), a.AdSoyad]);
         }
 
         foreach (var s in kitap.Worksheets.Skip(1))
@@ -113,7 +150,7 @@ public class ExcelDersVeriKaynagi : IDersVeriKaynagi, IDersVeriSablonu
         }
 
         ciktilar.Column(3).Width = 90;
-        return RaporYardimcisi.Kaydet(kitap, SablonDosyaAdi);
+        return RaporYardimcisi.Kaydet(kitap, dosyaAdi);
     }
 
     private static void Aciklama(IXLWorksheet s)
@@ -130,7 +167,8 @@ public class ExcelDersVeriKaynagi : IDersVeriKaynagi, IDersVeriSablonu
             "Dersler: ders kodu, adı, yarıyılı, dönemi (Güz/Bahar), öğretim türü, kredi ve AKTS.",
             "ÖğrenmeÇıktıları: her dersin çıktıları, sırasıyla. Aynı sıradaki çıktının metni değişirse güncellenir; eski sınav raporları değişmez.",
             "Personel: öğretim elemanı ve yardımcılar. Sistemde hesabı olmayanlara hesap açılır, geçici şifreleri tek seferlik bir Excel'de verilir.",
-            "DersAtamaları: hangi derse kim, hangi rolle atanacak.",
+            "DersAtamaları: hangi derse kim, hangi rolle atanacak. E-posta boş bırakılırsa kişi \"Ad Soyad\"ından Personel sayfasında aranır.",
+            "Bologna'dan gelen dosyada e-postası bilinmeyen hocaların E-posta ve Personel No hücreleri boştur: Personel sayfasında doldurun (aktarmak istemediğiniz hocanın satırlarını silin).",
             string.Empty,
             "Kurallar",
             "Başlık satırı (1. satır) değiştirilmemelidir; sütun sırası değişebilir.",
@@ -146,7 +184,7 @@ public class ExcelDersVeriKaynagi : IDersVeriKaynagi, IDersVeriSablonu
         s.Cell(1, 1).Style.Font.Bold = true;
         s.Cell(1, 1).Style.Font.FontSize = 14;
         s.Cell(7, 1).Style.Font.Bold = true;
-        s.Cell(13, 1).Style.Font.Bold = true;
+        s.Cell(14, 1).Style.Font.Bold = true;
         s.Column(1).Width = 130;
     }
 
@@ -310,8 +348,15 @@ public class ExcelDersVeriKaynagi : IDersVeriKaynagi, IDersVeriSablonu
             throw new IsKuraliHatasi("Atamada rol tek olmalıdır: Öğretim Elemanı ya da Yardımcı.");
         }
 
-        return new KaynakAtama(s.No, DersKodu.Dogrula(s.Metin("Ders Kodu")), EpostaKurali.Normallestir(s.Zorunlu("E-posta")),
-            oe ? AtamaRolu.OgretimElemani : AtamaRolu.Yardimci);
+        var eposta = s.Metin("E-posta");
+        var ad = s.Metin("Ad Soyad");
+        if (eposta.Length == 0 && ad.Length == 0)
+        {
+            throw new IsKuraliHatasi("\"E-posta\" boş olamaz (ya da kişinin \"Ad Soyad\"ını yazın).");
+        }
+
+        return new KaynakAtama(s.No, DersKodu.Dogrula(s.Metin("Ders Kodu")), eposta.Length == 0 ? string.Empty : EpostaKurali.Normallestir(eposta),
+            oe ? AtamaRolu.OgretimElemani : AtamaRolu.Yardimci, ad.Length == 0 ? null : ad);
     }
 
     /// <summary>"Öğretim Elemanı", "Yardımcı", "Yardımcı Öğretim Elemanı", "Öğretim Elemanı, Yardımcı"...</summary>

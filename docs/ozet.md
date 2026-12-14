@@ -1,4 +1,98 @@
-# SDS – Çalışma özeti (v2: Aşama 12–16 tamamlandı, teslim e-postası taslağı hazır)
+# SDS – Çalışma özeti (v3: Aşama 17 – Bologna sitesinden ders verisi, merge bekliyor)
+
+## Sabah için: Aşama 17 – Bologna sitesinden otomatik ders verisi (14 Aralık 2026 gecesi)
+
+**Durum:** `asama-17-bologna-web` dalında bitti, **commit'lendi ama push edilmedi, PR açılmadı, merge edilmedi** (istediğiniz gibi).
+Bütün testler yerelde geçiyor. Onay verirseniz push edip PR açarım, CI geçince merge ederim.
+Çalışma ağacı şu an bu dalda (`git checkout main` ile main'e dönülür).
+
+### 1. Site incelemesi (~12 dakika, giriş gerekmedi)
+
+Bilgi Paketi: **https://bologna.selcuk.edu.tr** (ASP.NET MVC, herkese açık). Teknoloji Fakültesi › Bilgisayar Mühendisliği (Lisans),
+program kodu `teknoloji-bilgisayar_muhendisligi-bilgisayar_muhendisligi-lisans`.
+
+| İstenen bilgi | Nerede | Var mı |
+|---|---|---|
+| Program listesi | `/tr/partialBirimListele/?id=lisans` (Birimler › Lisans sayfasının AJAX ile yüklediği parça) | Var: fakülte › bölüm › program |
+| Ders listesi: kod, ad, yarıyıl, AKTS, zorunlu/seçmeli, koordinatör | `/tr/Dersler/{program}` ("Dönem 1–8" tabloları) | Var. 118 ders: 44 zorunlu, 74 seçmeli |
+| Teorik/uygulama saati | Ders ayrıntısı `/Home/IDersAyrinti?id=..&lang=tr&programId=..` | Var (örn. "3 / 1") |
+| Öğretim elemanı adı | Ders ayrıntısı, "DERS ÖĞRETİM ÜYELERİ" (Öğretim Elemanı / Koordinatör) | Var, **unvanlı ad**. Seçmelilerde yalnız Koordinatör |
+| Öğrenme çıktıları | Ders ayrıntısı, "DERS ÖĞRENİM ÇIKTILARI" (D.Ö.Ç.1…) | Var. 3 seçmeli derste girilmemiş |
+| Ulusal kredi | – | **Yok** (yalnız AKTS) |
+| Öğretim türü (NÖ/İÖ), e-posta | – | **Yok** |
+
+`robots.txt` yok. Bu gece siteye toplam ~180 istek gitti (inceleme ~12, iki tam okuma ~166), en fazla 3'ü aynı anda.
+
+### 2. Docker demoda uçtan uca deneme (gerçek siteyle)
+
+Önce yedek: `../sds-yedekler/sds-20261214-023847-bologna-web-oncesi.sql`. Akademik yıl 2026-2027 (demoda Güz açık, Bahar açılmamış).
+
+| Deneme | Okuma | Sonuç |
+|---|---|---|
+| API, yalnız zorunlu | 44 ders, ~70 sn, ilerleme 0/44 → 44/44 | 44 ders ve **304 öğrenme çıktısı** okundu, 0 hata. Güz: 23 ders yeni; Bahar: 21 ders atlanacak (dönem kapalı). 89 hoca–ders ilişkisi, 23 farklı hoca: **0 eşleşen**, 23 "e-posta gerekli". Unvanların hepsi tanındı (Prof. Dr. 6, Doç. Dr. 9, Dr. Öğr. Üyesi 4, Öğr. Gör. 3, Öğr. Gör. Dr. 1) |
+| Tarayıcı (Playwright), seçmeliler dahil | 118 ders, ~178 sn, "x / 118 ders kontrol edildi" | 118 ders, **771 öğrenme çıktısı**, 25 hoca (0 eşleşen, 25 "e-posta gerekli"), 0 hata, konsol hatası 0. Uyarı: 3 dersin Bologna'da çıktısı yok (3301669, 3301775, 3301776). **Uygulandı:** 68 ders açıldı (Güz), 771 çıktı eklendi, 0 hesap, 0 atama |
+| Eksik e-posta şablonu | – | İndi: Dersler 118, ÖğrenmeÇıktıları 771, Personel 25 (e-posta/personel no boş), DersAtamaları 163 |
+| Şablonla tamamlama | 1 hocanın e-postası (`hoca.deneme@ornek.test`) yalnız Personel sayfasına yazıldı, öbür hocalar silindi | Excel önizlemesi: 1 yeni hesap, 1 yeni atama (Güz), 1 atlanacak (Bahar), 0 hata. **Uygulanmadı** |
+
+- **Neden 0 eşleşme:** demo kullanıcıları uydurma adlı. Gerçek hocaların adıyla demo hesabı açmak istemedim. Eşleşme birim ve entegrasyon testlerinde doğrulandı.
+  Canlıda bölüm başkanı kullanıcıları açtıysa (ya da Excel ile tamamladıysa) sonraki okumada adlarıyla eşleşirler.
+- Deneme bitince demo veritabanı **deneme öncesi yedeğe geri döndürüldü** (2 ders, 5 kullanıcı, 2 sınav). Denemeden sonraki hâlin yedeği:
+  `../sds-yedekler/sds-20261214-024450-bologna-web-denemesi-sonrasi.sql`. Uygulama son kodla yeniden kuruldu, sunucular açık (http://localhost).
+- Siteye ulaşılamazsa: "Bologna sitesine (…) ulaşılamadı. Bir süre sonra yeniden deneyin ya da ders verisini Excel şablonuyla aktarın…" ve
+  "Excel Şablonuyla Aktar" düğmesi (testte sınandı, gerçek kesinti yaşanmadı).
+
+### 3. Yapılanlar
+
+- **Backend**
+  - `IDersVeriKaynagi` genişledi: `Kod`, `OkuAsync(DersKaynagiIstegi, IProgress<KaynakIlerlemesi>?)`. `ExcelDersVeriKaynagi` aynen çalışıyor.
+    `DersVerisi`'ne isteğe bağlı `Hocalar`, `Uyarilar`, `Etiket`.
+  - `BolognaWebDersVeriKaynagi` (Infrastructure/Bologna): en fazla 3 eşzamanlı istek, 20 sn zaman aşımı, bir yeniden deneme, ilerleme bildirimi.
+    `BolognaSayfalari`: AngleSharp ile ayrıştırma (site biçimi değişirse yalnız bu sınıf değişir).
+  - Ayarlar: `Bologna__TemelAdres` (varsayılan `https://bologna.selcuk.edu.tr`), `Bologna__EsZamanliIstek` (1–3), `Bologna__ZamanAsimiSaniye`,
+    `Bologna__Programlar__<bölüm kimliği>` (program kodu; boşsa fakülte ve bölüm adından bulunur).
+  - `HocaEslestirici` ve `HocaAdi` (Application, saf): unvan ayrıştırma, Türkçe normalize ad anahtarı, bölüm kullanıcılarıyla eşleştirme,
+    eksik e-posta şablonunun verisi.
+  - Arka plan okuma işleri: `IKaynakOkumaIsleri` / `KaynakOkumaIsleri`.
+  - `DersAktarimServisi`: önizleme/uygulama artık okunmuş veriden de çalışıyor (Excel yolu aynı). Önizlemeye `EpostaGerekenler`, `EslesenHoca` eklendi.
+  - Uçlar: `POST /api/bolumler/{id}/ders-aktarimi/bologna`, `GET …/bologna/{isId}?yil=`, `GET …/bologna/{isId}/eksik-eposta-sablonu`,
+    `POST …/bologna/{isId}/uygula`. Okuma başlatma işlem kaydına yazılmaz (veri değiştirmez), uygulama yazılır.
+  - Excel şablonu: DersAtamaları'na isteğe bağlı "Ad Soyad" sütunu. E-posta hücresi boşsa kişi adından Personel sayfasında bulunur,
+    böylece bölüm başkanı e-postayı yalnız Personel sayfasına yazar.
+- **Arayüz:** aktarım sayfasında kaynak seçimi (Bologna Sitesinden / Excel Şablonundan), "Seçmeli dersleri de al", ilerleme çubuğu,
+  hata durumunda "Excel Şablonuyla Aktar", eşleşen hoca sayısı, "E-posta gerekli" kartı ("Eksik E-postaları Excel ile Tamamla",
+  "Doldurulmuş Dosyayı Yükle"). Uygulama içi bilgi metni ve bölüm başkanı turundaki adım güncellendi.
+- **Testler** (gerçek site çağrılmıyor): `backend/tests/TestVerisi/Bologna/` altında kaydedilmiş sayfalar. Ders listesi 5 derse kısaltıldı,
+  hoca adları sahte adlarla değiştirildi. Birim 741 → **765**, entegrasyon 92 → **94**, Vitest 280 → **281**. `dotnet build` 0 uyarı, lint ve build temiz.
+- **Belgeler:** README (Bologna sitesinden aktarım bölümü, demo adımı, ortam değişkenleri), `.env.example`, ILERLEME (Aşama 17).
+  **Kılavuz ve teslim e-postası değiştirilmedi.**
+- **Bağımlılık:** AngleSharp 1.11.1. İlk denediğim 1.1.2'de bilinen orta düzey açık vardı (NU1902), güncel sürüme geçildi.
+
+### 4. Kararlarım (değiştirmek isterseniz söyleyin)
+
+1. **Seçmeli dersler varsayılan olarak alınmaz** (kutucukla alınır). 74 seçmelinin hepsi her yıl açılmıyor; hepsini açmak ders panolarını doldurur.
+2. **Yarıyıl → dönem:** tek yarıyıl Güz, çift Bahar; sınıf = ⌈yarıyıl/2⌉ (Excel aktarımıyla aynı).
+3. **Kredi boş:** sitede ulusal kredi yok. Teorik/uygulama saati okunuyor ama sistemde alanı yok. İsterseniz kredi = teorik + uygulama/2
+   (yaygın YÖK hesabı) yazılabilir. Kural uydurmamak için yapmadım, karar sizin.
+4. **Hangi hoca atanır:** dersin "Öğretim Elemanı" satırları; yoksa koordinatör (seçmelilerde yalnız koordinatör var). Hepsi Öğretim Elemanı rolüyle.
+5. **Eşleştirme yalnız tam adla** (unvan, büyük/küçük harf ve Türkçe karakter farkı gözetilmez; "Zeynep Kaya Öztürk" = "ZEYNEP KAYA OZTURK").
+   Benzer ad tahmini yapılmadı (yanlış kişiye ders atamamak için). Bölümde aynı adla iki kullanıcı varsa eşleşmez. Yalnız aynı bölümün kullanıcılarına bakılır.
+   Eşleşen kişinin bilgileri değiştirilmez, gerekirse yalnız Öğretim Elemanı rolü eklenir.
+6. **Ders adları Bologna'daki gibi büyük harfle** gelir ("MATEMATİK-1"). Otomatik başlık düzenine çevirmedim (kısaltma ve özel adları bozabilir).
+7. **Ayrıntısı alınamayan ders hata sayılır** ve uygulamayı engeller (yarım çıktıyla aktarmamak için). Yeniden okumak yeter.
+8. **Okumalar bellekte, 30 dakika:** uygulama yeniden başlarsa (Render'da uykudan uyanınca) okuma yeniden yapılır. Bölümde aynı anda tek okuma çalışır.
+9. **Program bulma:** fakülte ve bölüm adı sitedeki lisans programlarıyla karşılaştırılır. Bulunamazsa `Bologna__Programlar__<bölüm kimliği>` ayarı önerilir.
+10. Bahar dönemi kapalıyken Bahar derslerinin çıktıları kataloğa yine eklenir. Aşama 13'teki davranış korundu.
+
+### 5. Sizden gerekenler
+
+- Onay: `asama-17-bologna-web` push → PR → CI → merge.
+- Karar: seçmeli varsayılanı, kredi hesabı (madde 3), ders adlarının yazımı (madde 6).
+- Canlıda Render'dan `bologna.selcuk.edu.tr`'ye erişim denenmedi (yerelden çalışıyor). Canlıya alınca bir kez "Bologna'dan Oku" denemek yeterli.
+  Ek ortam değişkeni gerekmiyor.
+
+---
+
+# Önceki özet (v2: Aşama 12–16 tamamlandı, teslim e-postası taslağı hazır)
 
 Önceki özetler: `git show 58f3877:docs/ozet.md` (v1 sonu), `git show 71b84f6:docs/ozet.md` (12a yarım kaldığı an), `git show f779f28:docs/ozet.md` (14 sonu),
 `git show 024eaf8~2:docs/ozet.md` (15 sonu).

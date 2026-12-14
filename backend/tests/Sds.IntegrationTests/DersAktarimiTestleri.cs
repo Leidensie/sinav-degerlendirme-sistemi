@@ -146,4 +146,109 @@ public class DersAktarimiTestleri(ApiFabrikasi fabrika) : ApiTestiTemeli(fabrika
         (await digerBaskan.PostAsync($"{Aktarim}/onizleme", Form(Ornek))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await digerBaskan.GetAsync($"{Aktarim}/sablon")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    private async Task<BolognaOkumaYanitiTest> BolognaBekleAsync(HttpClient baskan, Guid isId)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var y = await OkuAsync<BolognaOkumaYanitiTest>(await baskan.GetAsync($"{Aktarim}/bologna/{isId}?yil=2026-2027"));
+            if (y.Durum.Durum != OkumaDurumu.Calisiyor)
+            {
+                return y;
+            }
+
+            await Task.Delay(20);
+        }
+
+        throw new TimeoutException();
+    }
+
+    private sealed record BolognaOkumaYanitiTest(KaynakOkumaDurumu Durum, AktarimOnizlemesiDto? Onizleme);
+
+    [Fact]
+    public async Task Bologna_sitesinden_okunur_hoca_adla_eslesir_eslesmeyene_hesap_acilmaz_eksik_eposta_sablonu_iner()
+    {
+        var baskan = await BaskanAsync();
+        var ayse = await KullaniciEkleAsync("ayse@selcuk.edu.tr", "Sifre12345", adSoyad: "Ayşe Yıldız");
+        await DersAcAsync(ayse.Id, "BIL999", "Eski Ders"); // 2026-2027 Güz açık
+        Fabrika.Bologna.Hata = null;
+        Fabrika.Bologna.Veri = new DersVerisi(
+            [new KaynakDers(1, "3301151", "MATEMATİK-1", 1, Donem.Guz, null, null, 6), new KaynakDers(2, "3301152", "FİZİK-1", 1, Donem.Guz, null, null, 6)],
+            [new KaynakCikti(1, "3301151", 1, "Limit bulabilme"), new KaynakCikti(1, "3301151", 2, "Türev alabilme"), new KaynakCikti(2, "3301152", 1, "Kuvveti açıklar")],
+            [], [], [],
+            [new KaynakHoca("3301151", "DR. ÖĞRETİM ÜYESİ AYŞE YILDIZ", AtamaRolu.OgretimElemani), new KaynakHoca("3301152", "DOÇ.DR. ZEYNEP KAYA ÖZTÜRK", AtamaRolu.OgretimElemani)],
+            ["Bologna'daki 1 seçmeli ders alınmadı."]);
+
+        var basla = await OkuAsync<KaynakOkumaDurumu>(await baskan.PostAsJsonAsync($"{Aktarim}/bologna", new { secmeliDersler = false }));
+        var y = await BolognaBekleAsync(baskan, basla.Id);
+        // Okuma arka planda çalışır: istek ancak iş bittikten sonra denetlenebilir.
+        Fabrika.Bologna.SonIstek!.Should().Match<DersKaynagiIstegi>(i =>
+            i.BolumAdi == VarsayilanKurum.BolumAdi && i.FakulteAdi == VarsayilanKurum.FakulteAdi && !i.SecmeliDersler);
+
+        y.Durum.Should().Match<KaynakOkumaDurumu>(d => d.Durum == OkumaDurumu.Bitti && d.Kontrol == 2 && d.Toplam == 2);
+        var on = y.Onizleme!;
+        on.Kaynak.Should().Be("Bologna sitesi");
+        on.Hatalar.Should().BeEmpty();
+        on.EslesenHoca.Should().Be(1);
+        on.EpostaGerekenler.Should().ContainSingle().Which.Should().Match<EpostaGerekenHoca>(h =>
+            h.AdSoyad == "Zeynep Kaya Öztürk" && h.Unvan == "Doç. Dr." && h.Dersler.Single() == "3301152");
+        on.Sayilar.Dersler.Yeni.Should().Be(2);
+        on.Sayilar.Ciktilar.Yeni.Should().Be(3);
+        on.Sayilar.Personel.Yeni.Should().Be(0, "e-postasız hocaya hesap açılmaz");
+        on.Personel.Single(p => p.Eposta == "ayse@selcuk.edu.tr").Durum.Should().Be(DegisiklikDurumu.Ayni);
+        on.Atamalar.Where(a => a.Durum == DegisiklikDurumu.Yeni).Should().ContainSingle()
+            .Which.Should().Match<AtamaSatiri>(a => a.DersKodu == "3301151" && a.Eposta == "ayse@selcuk.edu.tr");
+        on.Uyarilar.Should().Contain("Bologna'daki 1 seçmeli ders alınmadı.");
+
+        // Eksik e-postalar: dersler, çıktılar, hocalar dolu; Zeynep'in e-postası boş.
+        var sablon = await baskan.GetAsync($"{Aktarim}/bologna/{basla.Id}/eksik-eposta-sablonu");
+        sablon.IsSuccessStatusCode.Should().BeTrue();
+        using (var kitap = new XLWorkbook(new MemoryStream(await sablon.Content.ReadAsByteArrayAsync())))
+        {
+            var personel = kitap.Worksheet(ExcelSayfalari.Personel).RowsUsed().Skip(1).Select(r => (r.Cell(1).GetString(), r.Cell(2).GetString())).ToList();
+            personel.Should().BeEquivalentTo(new[] { ("Ayşe Yıldız", "ayse@selcuk.edu.tr"), ("Zeynep Kaya Öztürk", string.Empty) });
+            kitap.Worksheet(ExcelSayfalari.Ciktilar).RowsUsed().Count().Should().Be(4);
+        }
+
+        var sonuc = await OkuAsync<AktarimSonucuDto>(await baskan.PostAsJsonAsync(
+            $"{Aktarim}/bologna/{basla.Id}/uygula", new { yil = "2026-2027", parmakIzi = on.ParmakIzi }));
+
+        sonuc.AcilanHesap.Should().Be(0);
+        sonuc.SifreListesi.Should().BeNull();
+        await using var scope = Fabrika.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SdsDbContext>();
+        var mat = await db.Dersler.Include(d => d.Egitmenler).SingleAsync(d => d.Kod == "3301151");
+        mat.Egitmenler.Select(e => e.KullaniciId).Should().Equal(ayse.Id);
+        (await db.Dersler.Include(d => d.Egitmenler).SingleAsync(d => d.Kod == "3301152")).Egitmenler.Should().BeEmpty();
+        (await db.Kullanicilar.CountAsync(k => k.AdSoyad == "Zeynep Kaya Öztürk")).Should().Be(0);
+        (await db.IslemKayitlari.AnyAsync(k => k.Tur == IslemTuru.DersAktarimi && k.Aciklama.Contains("Bologna"))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Bologna_erisilemezse_hata_turkce_doner_baska_bolum_okumayi_goremez()
+    {
+        var baskan = await BaskanAsync();
+        Fabrika.Bologna.Hata = new Sds.Domain.IsKuraliHatasi("Bologna sitesine ulaşılamadı. Ders verisini Excel şablonuyla aktarın.");
+
+        try
+        {
+            var basla = await OkuAsync<KaynakOkumaDurumu>(await baskan.PostAsJsonAsync($"{Aktarim}/bologna", new { secmeliDersler = true }));
+            var y = await BolognaBekleAsync(baskan, basla.Id);
+
+            y.Durum.Durum.Should().Be(OkumaDurumu.Hata);
+            y.Durum.Hata.Should().Contain("Excel");
+            y.Onizleme.Should().BeNull();
+            (await baskan.PostAsJsonAsync($"{Aktarim}/bologna/{basla.Id}/uygula", new { yil = "2026-2027", parmakIzi = "x" }))
+                .StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+            var digerBolum = await BolumEkleAsync("Makine Mühendisliği");
+            await KullaniciEkleAsync("diger.baskan@selcuk.edu.tr", "Sifre12345", Rol.BolumBaskani, bolumId: digerBolum);
+            var diger = Istemci((await GirisAsync("diger.baskan@selcuk.edu.tr", "Sifre12345")).Token);
+            (await diger.GetAsync($"/api/bolumler/{digerBolum}/ders-aktarimi/bologna/{basla.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        }
+        finally
+        {
+            Fabrika.Bologna.Hata = null;
+        }
+    }
 }

@@ -6,6 +6,7 @@ using Sds.Application.Auth;
 using Sds.Application.DersAktarimi;
 using Sds.Application.Dersler;
 using Sds.Application.Kurum;
+using Sds.Application.Ortak;
 using Sds.Domain.Kullanicilar;
 using Sds.Domain.IslemKayitlari;
 
@@ -19,7 +20,12 @@ namespace Sds.Api.Controllers.Kurum;
 [Route("api/bolumler/{bolumId:guid}")]
 [Authorize(Policy = Politikalar.BolumBaskani)]
 public class BolumController(
-    BolumServisi bolum, DersServisi dersler, SifreTalepServisi talepler, DersAktarimServisi aktarim, IDersVeriSablonu sablon) : ControllerBase
+    BolumServisi bolum,
+    DersServisi dersler,
+    SifreTalepServisi talepler,
+    DersAktarimServisi aktarim,
+    IDersVeriSablonu sablon,
+    IKaynakOkumaIsleri okumalar) : ControllerBase
 {
     /// <summary>En büyük ders verisi dosyası (Excel).</summary>
     public const long AktarimEnBuyukDosya = 10 * 1024 * 1024;
@@ -124,6 +130,49 @@ public class BolumController(
         return await aktarim.UygulaAsync(bolumId, yil, akis, dosya.FileName, parmakIzi, User.KullaniciId(), ct);
     }
 
+    /// <summary>
+    /// Bologna sitesinden okumayı arka planda başlatır (siteye aynı anda en fazla 3 istek). Durum ve önizleme
+    /// <c>GET ders-aktarimi/bologna/{isId}</c> ile izlenir. Bölümde süren bir okuma varsa yenisi başlamaz, o döner.
+    /// </summary>
+    [IslemKaydiYok("Yalnız Bologna sitesinden okuma başlatır, sistemde veri değiştirmez. Uygulama ayrıca kaydedilir.")]
+    [HttpPost("ders-aktarimi/bologna")]
+    public async Task<KaynakOkumaDurumu> BolognaOkumaBaslat(Guid bolumId, BolognaOkumaIstegi istek, CancellationToken ct)
+    {
+        var kaynak = aktarim.Kaynak(DersVeriKaynaklari.BolognaWeb);
+        var okuma = await aktarim.BolognaIstegiAsync(bolumId, istek.SecmeliDersler, ct);
+        return okumalar.Baslat(bolumId, kaynak, okuma, kaynak.Ad);
+    }
+
+    /// <summary>Okumanın ilerlemesi ("x / y ders kontrol edildi"); bittiyse seçili yıl için önizleme (sistemle karşılaştırma).</summary>
+    [HttpGet("ders-aktarimi/bologna/{isId:guid}")]
+    public async Task<BolognaOkumaYaniti> BolognaOkumaDurumu(Guid bolumId, Guid isId, [FromQuery] string? yil, CancellationToken ct)
+    {
+        var durum = okumalar.Durum(isId, bolumId) ?? throw new BulunamadiHatasi(BolognaOkumasiYok);
+        var sonuc = okumalar.Sonuc(isId, bolumId);
+        return new BolognaOkumaYaniti(
+            durum, sonuc is null ? null : await aktarim.OnizleAsync(bolumId, yil, sonuc.Veri, sonuc.KaynakAdi, sonuc.Etiket, ct));
+    }
+
+    /// <summary>"Eksik e-postaları Excel ile tamamla": okunan dersler, çıktılar ve hocalar; bilinmeyen e-postalar boş.</summary>
+    [HttpGet("ders-aktarimi/bologna/{isId:guid}/eksik-eposta-sablonu")]
+    public async Task<FileContentResult> BolognaEksikEpostaSablonu(Guid bolumId, Guid isId, CancellationToken ct)
+    {
+        var sonuc = okumalar.Sonuc(isId, bolumId) ?? throw new BulunamadiHatasi(BolognaOkumasiYok);
+        var dosya = await aktarim.EksikEpostaSablonuAsync(bolumId, sonuc.Veri, ct);
+        return File(dosya.Icerik, dosya.IcerikTuru, dosya.DosyaAdi);
+    }
+
+    /// <summary>Bologna'dan okunan veriyi uygular (önizlemenin parmak izi ile). Eşleşmeyen hocalara hesap açılmaz.</summary>
+    [Islem(IslemTuru.DersAktarimi, "Ders verisi Bologna sitesinden aktarıldı")]
+    [HttpPost("ders-aktarimi/bologna/{isId:guid}/uygula")]
+    public async Task<AktarimSonucuDto> BolognaUygula(Guid bolumId, Guid isId, BolognaUygulaIstegi istek, CancellationToken ct)
+    {
+        var sonuc = okumalar.Sonuc(isId, bolumId) ?? throw new BulunamadiHatasi(BolognaOkumasiYok);
+        return await aktarim.UygulaAsync(bolumId, istek.Yil, sonuc.Veri, sonuc.KaynakAdi, sonuc.Etiket, istek.ParmakIzi, User.KullaniciId(), ct);
+    }
+
+    private const string BolognaOkumasiYok = "Bologna okuması bulunamadı ya da süresi doldu (30 dakika). Bologna'dan yeniden okuyun.";
+
     private static void DosyaBoyutu(IFormFile dosya)
     {
         if (dosya.Length == 0 || dosya.Length > AktarimEnBuyukDosya)
@@ -147,3 +196,10 @@ public class BolumController(
     public Task<SifreTalebiDto> TalepReddet(Guid bolumId, Guid id, CancellationToken ct) =>
         talepler.ReddetAsync(TalepKapsami.Bolum(bolumId, User.KullaniciId()), id, ct);
 }
+
+public record BolognaOkumaIstegi(bool SecmeliDersler);
+
+public record BolognaUygulaIstegi(string? Yil, string? ParmakIzi);
+
+/// <param name="Onizleme">Okuma bittiyse seçili yılın önizlemesi; sürüyorsa ya da hata varsa boş.</param>
+public record BolognaOkumaYaniti(KaynakOkumaDurumu Durum, AktarimOnizlemesiDto? Onizleme);

@@ -840,3 +840,44 @@ Gerçek Bologna biçimi gelince `IDersVeriKaynagi`'nin yeni uygulaması (dosya y
 ### Bilinen eksikler
 - Word dosyaları LibreOffice/Word'de açılarak gözle denetlenmedi (makinede yok). Yapı python-docx ile denetlendi: tüm görseller gömülü, tablolar ve başlıklar yerinde.
 - Ekranlar değişirse görüntüler betiklerle yeniden alınmalıdır.
+
+## Aşama 17 – Bologna sitesinden otomatik ders verisi (`asama-17-bologna-web`)
+
+**Durum:** tamamlandı, **merge edilmedi** (kullanıcı onayı bekliyor, 2026-12-14).
+
+### Yapılanlar
+- **Site incelemesi:** `https://bologna.selcuk.edu.tr` giriş gerektirmeyen sayfaları. Lisans birim listesi `/tr/partialBirimListele/?id=lisans`
+  (fakülte › bölüm › program, program kodu adreste), program dersleri `/tr/Dersler/{program}` (yarıyıl başlıklı tablolar: kod, ad, AKTS, tür,
+  koordinatör, ayrıntı kimliği), ders ayrıntısı `/Home/IDersAyrinti?id=..&lang=tr&programId=..` (yarıyıl, kod, teorik/uygulama saati, AKTS,
+  öğretim üyeleri, ders öğrenme çıktıları). Sitede ulusal kredi, öğretim türü ve e-posta yok. `robots.txt` yok.
+- **Kaynak arayüzü genişletildi:** `IDersVeriKaynagi.OkuAsync(DersKaynagiIstegi, IProgress<KaynakIlerlemesi>?)`, `Kod` (`excel`, `bologna-web`).
+  `DersVerisi`'ne isteğe bağlı `Hocalar` (adla bilinen hocalar), `Uyarilar`, `Etiket`. Excel kaynağı aynen çalışır.
+- **`BolognaWebDersVeriKaynagi` + `BolognaSayfalari`** (AngleSharp 1.11.1): program addan bulunur ya da `Bologna__Programlar__<bölüm>` ayarından;
+  aynı anda en fazla 3 istek (`SemaphoreSlim`), istek başına 20 sn zaman aşımı, bir yeniden deneme; site erişilemezse Excel öneren Türkçe hata;
+  ayrıntısı alınamayan ders hata olarak bildirilir (uygulamayı engeller). Yarıyıl tek → Güz, çift → Bahar. Hoca: "Öğretim Elemanı" satırları,
+  yoksa koordinatör.
+- **`HocaEslestirici`** (saf): unvanı atılmış, Türkçe harfleri sadeleşmiş tam adla bölüm kullanıcılarına eşleştirme. Tek eşleşme → derse atama
+  (kişinin bilgisi değişmez); yok ya da birden çok → "e-posta gerekli", hesap açılmaz. `HocaAdi.Ayristir` unvanı düzgün yazar ("Doç. Dr.").
+- **Arka plan okuma:** `IKaynakOkumaIsleri` (bellek içi, bölüm başına tek çalışan okuma, 30 dk saklama, 10 dk üst sınır).
+  Uçlar: `POST ders-aktarimi/bologna`, `GET ders-aktarimi/bologna/{isId}?yil=` (ilerleme + önizleme), `GET .../eksik-eposta-sablonu`,
+  `POST .../uygula` (işlem kaydı: "Ders verisi Bologna sitesinden aktarıldı").
+- **Excel şablonu:** DersAtamaları'na isteğe bağlı "Ad Soyad" sütunu; e-posta hücresi boşsa kişi adından Personel sayfasında bulunur.
+  `IDersVeriSablonu.Doldurulmus` ile "Eksik E-postaları Excel ile Tamamla" dosyası.
+- **Arayüz:** aktarım sayfasında "Bologna Sitesinden / Excel Şablonundan" seçimi, "Seçmeli dersleri de al", ilerleme çubuğu
+  ("x / y ders kontrol edildi"), hata + "Excel Şablonuyla Aktar", eşleşen hoca sayısı, "E-posta gerekli" kartı ve şablon indirme. Bilgi metni ve tur adımı güncellendi.
+- **Testler:** birim +24 (kaydedilmiş, kısaltılmış ve hoca adları sahteleştirilmiş HTML'lerle ayrıştırma ve kaynak: eşzamanlılık ≤ 3,
+  yeniden deneme, erişilemezlik, bozuk ayrıntı, ayardan program; hoca adı/eşleştirme; eksik e-posta şablonunun gidiş-dönüşü; arka plan işleri),
+  entegrasyon +2 (sahte Bologna kaynağıyla uçtan uca ve hata/bölüm ayrımı), Vitest +1. Toplam: 765 / 94 / 281.
+- **Docker demoda gerçek siteyle denendi** (önce yedek): zorunlu 44 ders ~70 sn, seçmeliler dahil 118 ders ~178 sn; ayrıntılar `docs/ozet.md`.
+  Deneme sonrası demo veritabanı deneme öncesi yedeğe döndürüldü.
+
+### Bilinen eksikler / kararlar
+- Ulusal kredi ve öğretim türü sitede yok, boş gelir (sistemdeki değer korunur). Teorik/uygulama saati okunuyor ama sistemde alanı yok.
+- Ders adları Bologna'daki gibi büyük harfle gelir.
+- Eşleştirme yalnız tam ad (unvan ve Türkçe harf farkı gözetmeden); benzer ad (yazım farkı) eşleşmez, "e-posta gerekli"ye düşer.
+- Okuma işleri bellekte; uygulama yeniden başlarsa okuma yeniden yapılır.
+- Bahar dönemi kapalıyken Bahar derslerinin öğrenme çıktıları yine kataloğa eklenir (Aşama 13 davranışı).
+
+### Sonraki adım
+Kullanıcı onayıyla push, PR, CI ve merge. Kılavuz ve teslim e-postası bilinçli olarak değiştirilmedi.
+

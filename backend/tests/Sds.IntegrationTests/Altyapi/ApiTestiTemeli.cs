@@ -41,14 +41,14 @@ public abstract class ApiTestiTemeli(ApiFabrikasi fabrika) : IAsyncLifetime
     /// <see cref="VarsayilanKurum.BolumId"/>) bağlanır.
     /// </summary>
     protected async Task<Kullanici> KullaniciEkleAsync(
-        string eposta, string sifre, Rol roller = Rol.OgretimElemani, bool sifreDegistirmeli = false, Guid? bolumId = null)
+        string eposta, string sifre, Rol roller = Rol.OgretimElemani, bool sifreDegistirmeli = false, Guid? bolumId = null, string adSoyad = "Test Kullanıcısı")
     {
         await using var scope = Fabrika.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SdsDbContext>();
         var hasher = scope.ServiceProvider.GetRequiredService<ISifreHasher>();
         await KurumuHazirlaAsync(db);
         var kullanici = new Kullanici(
-            "Test Kullanıcısı", eposta, "12345", null, roller, hasher.Hashle(sifre), sifreDegistirmeli,
+            adSoyad, eposta, "12345", null, roller, hasher.Hashle(sifre), sifreDegistirmeli,
             Kullanici.BolumGerekirMi(roller) ? bolumId ?? VarsayilanKurum.BolumId : null);
         db.Kullanicilar.Add(kullanici);
         await db.SaveChangesAsync();

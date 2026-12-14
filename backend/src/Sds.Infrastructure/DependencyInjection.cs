@@ -20,6 +20,7 @@ using Sds.Application.Raporlar;
 using Sds.Application.Sinavlar;
 using Sds.Application.SinifListesi;
 using Sds.Application.YapayZeka;
+using Sds.Infrastructure.Bologna;
 using Sds.Infrastructure.Depolar;
 using Sds.Infrastructure.Dosyalar;
 using Sds.Infrastructure.Kimlik;
@@ -86,9 +87,22 @@ public static class DependencyInjection
         services.AddSingleton<ISinifListesiOkuyucu>(_ => new SinifListesiOkuyucu());
         services.AddSingleton<IPuanListesiOkuyucu, PuanListesiOkuyucu>();
 
-        // Bölüm ders verisi (Bologna): şimdilik Excel şablonu. Gerçek Bologna biçimi gelince yalnız buradaki uygulama değişir.
+        // Bölüm ders verisi: Excel şablonu ve Bologna sitesi (herkese açık sayfalar). Yeni kaynak = yeni bir IDersVeriKaynagi.
         services.AddSingleton<ExcelDersVeriKaynagi>();
         services.AddSingleton<Application.DersAktarimi.IDersVeriKaynagi>(sp => sp.GetRequiredService<ExcelDersVeriKaynagi>());
+        var bolognaBolumu = configuration.GetSection("Bologna");
+        var bologna = new BolognaAyarlari
+        {
+            TemelAdres = string.IsNullOrWhiteSpace(bolognaBolumu["TemelAdres"]) ? BolognaAyarlari.VarsayilanAdres : bolognaBolumu["TemelAdres"]!,
+            EsZamanliIstek = int.TryParse(bolognaBolumu["EsZamanliIstek"], out var es) && es is > 0 and <= 3 ? es : 3,
+            ZamanAsimiSaniye = int.TryParse(bolognaBolumu["ZamanAsimiSaniye"], out var za) && za > 0 ? za : 20,
+            Programlar = bolognaBolumu.GetSection("Programlar").GetChildren()
+                .Where(c => !string.IsNullOrWhiteSpace(c.Value)).ToDictionary(c => c.Key, c => c.Value!, StringComparer.OrdinalIgnoreCase),
+        };
+        services.AddSingleton(bologna);
+        services.AddSingleton<Application.DersAktarimi.IDersVeriKaynagi>(sp => new BolognaWebDersVeriKaynagi(
+            BolognaHttp(), bologna, sp.GetRequiredService<ILogger<BolognaWebDersVeriKaynagi>>()));
+        services.AddSingleton<Application.DersAktarimi.IKaynakOkumaIsleri, Sds.Infrastructure.DersAktarimi.KaynakOkumaIsleri>();
         services.AddSingleton<Application.DersAktarimi.IDersVeriSablonu>(sp => sp.GetRequiredService<ExcelDersVeriKaynagi>());
         services.AddSingleton<Application.DersAktarimi.IGeciciSifreListesi, GeciciSifreListesiRaporu>();
 
@@ -103,5 +117,13 @@ public static class DependencyInjection
         services.AddSingleton<IRaporOlusturucu<DonemExcelVerisi>, DonemExcelRaporu>();
 
         return services;
+    }
+
+    /// <summary>Bologna sitesi için HTTP istemcisi: zaman aşımı istek başına kaynakta; kişisel bilgi içermeyen genel bir User-Agent.</summary>
+    private static HttpClient BolognaHttp()
+    {
+        var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("SDS-DersAktarimi/1.0");
+        return http;
     }
 }
