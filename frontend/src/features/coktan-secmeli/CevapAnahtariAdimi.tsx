@@ -13,6 +13,7 @@ import {
   kitapcikSayisiniDegistir,
   MAKS_PUAN_EN_FAZLA,
   maksPuaniDegistir,
+  otomatikKaydedilmeli,
   puanBicimi,
   SORU_EN_FAZLA,
   soruSayisiniDegistir,
@@ -60,7 +61,8 @@ type DuzenleyiciProps = Props & {
 
 function AnahtarDuzenleyici({ s, baslangic, sunucu, satirlar, geri, ileri, sifirlandi }: DuzenleyiciProps) {
   const [form, setForm] = useState<AnahtarFormu>(() => formdan(baslangic))
-  const [kirli, setKirli] = useState(false)
+  // Optikten otomatik dolan, hiç kaydedilmemiş anahtar ilk açılışta kendiliğinden kaydedilir (kirli başlar).
+  const [kirli, setKirli] = useState(() => otomatikKaydedilmeli(baslangic))
   const [sifirlaAcik, setSifirlaAcik] = useState(false)
   const [azaltma, setAzaltma] = useState<number | null>(null)
   const [hata, setHata] = useState<string | null>(null)

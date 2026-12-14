@@ -25,6 +25,14 @@ export function formdan(dto: CevapAnahtari): AnahtarFormu {
   }
 }
 
+/**
+ * Hiç kaydedilmemiş anahtar sunucudan dolu gelebilir (optikteki cevap anahtarı satırı otomatik seçilir).
+ * Bu durumda hoca hiçbir şeye dokunmasa da anahtar taslağa kaydedilmelidir; yoksa adım "Cevap anahtarı girilmedi" der ve İleri kapalı kalır.
+ */
+export function otomatikKaydedilmeli(dto: Pick<CevapAnahtari, 'kaydedildi' | 'kitapciklar'>): boolean {
+  return !dto.kaydedildi && dto.kitapciklar.some((k) => k.kaynakSatirNo !== null || k.cevaplar.some((c) => c.length > 0))
+}
+
 function boyutla<T>(liste: readonly T[], uzunluk: number, dolgu: T): T[] {
   return Array.from({ length: uzunluk }, (_, i) => (i < liste.length ? liste[i] : dolgu))
 }

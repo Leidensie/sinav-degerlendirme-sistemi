@@ -4,6 +4,7 @@ import {
   dinamikPuaniDegistir,
   kitapcikSayisiniDegistir,
   maksPuaniDegistir,
+  otomatikKaydedilmeli,
   puanToplami,
   sikDegistir,
   soruSayisiniDegistir,
@@ -163,5 +164,25 @@ describe('eşleştirme yardımcıları', () => {
     expect(okunamayanHaneGoster('BOS-01')).toBe('BOS-01')
     expect(okunamayanHaneGoster('243312045')).toBe('243312045')
     expect(haneParcalari('2433120 5', 7)).toEqual(['2433120', '?', '5'])
+  })
+})
+
+describe('otomatikKaydedilmeli (optikten dolan anahtar)', () => {
+  const kitapcik = (kaynakSatirNo: number | null, cevaplar: string[]) => ({ kitapcik: 'A', kaynakSatirNo, cevaplar, puanlar: cevaplar.map(() => 4) })
+
+  it('hiç kaydedilmemiş ve optikteki anahtar satırından dolmuşsa kendiliğinden kaydedilir', () => {
+    expect(otomatikKaydedilmeli({ kaydedildi: false, kitapciklar: [kitapcik(1, ['D', 'C', 'D']), kitapcik(2, ['C', 'C', 'E'])] })).toBe(true)
+  })
+
+  it('kısmen dolu başlangıç da kaydedilir (eksikleri İleri engeli olarak görünür)', () => {
+    expect(otomatikKaydedilmeli({ kaydedildi: false, kitapciklar: [kitapcik(null, ['A', '', ''])] })).toBe(true)
+  })
+
+  it('boş başlangıç kaydedilmez: hoca bir şey girene kadar "Henüz kaydedilmedi"', () => {
+    expect(otomatikKaydedilmeli({ kaydedildi: false, kitapciklar: [kitapcik(null, ['', '', ''])] })).toBe(false)
+  })
+
+  it('zaten kaydedilmiş anahtar yeniden kaydedilmez', () => {
+    expect(otomatikKaydedilmeli({ kaydedildi: true, kitapciklar: [kitapcik(1, ['D', 'C', 'D'])] })).toBe(false)
   })
 })
